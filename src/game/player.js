@@ -2,10 +2,12 @@ import {vec,rot,clamp,FORWARD,TOOLS} from './common.js'
 import {clearAerial} from './navigation.js'
 import {weight} from './gravity.js'
 import {attachGrapple,followGrapple} from './grapple.js'
-import {HARBOR,limitToLand,onLand} from './world.js'
+import {limitToWorld,onLand} from './world.js'
 import {PlayerTraffic} from './player-traffic.js'
 import {board,alight,bearing} from './pilot.js'
 import {toggleMask,easeMask,maskShare} from './mask.js'
+import {stride,swim} from './footing-walk.js'
+import {inCountry,skyLift} from './terrain-contact.js'
 
 // Radians per second at which X still keeps up with what crosses the view.
 const KEEPS_UP=3
@@ -43,7 +45,8 @@ export class Player {
     this.yaw=-.335
     this.pitch=-.28
     this.flying=true
-    this.gliding=false
+    this.gliding=this.swimming=false
+    this.sliding=0
     this.tether=null
     this.grounded=false
     this.dx=this.dy=0
@@ -168,6 +171,7 @@ export class Player {
     // Keep driver perception independent of whether pursuit is enabled.
     if(arena.trafficGrid)arena.trafficGrid.player=this
     if(arena.indoors?.ride.holding)return
+    if(arena.cableway?.walk(this,dt,input))return
     this.arrival=Math.max(0,this.arrival-dt)
     this.waterRescue=Math.max(0,this.waterRescue-dt)
     if((this.waterGuard||this.waterRescue)&&onLand(this.eye.x,this.eye.z)){
@@ -198,26 +202,28 @@ export class Player {
       this.gliding=this.flying&&!this.grounded&&!side&&!forward&&!ascend
       if(this.gliding)desired.set(-Math.sin(this.yaw)*GLIDE,-GLIDE*.62,-Math.cos(this.yaw)*GLIDE)
     }
-    if(this.eye.y>CEILING)desired.y=Math.min(desired.y,-14)
+    if(this.eye.y>CEILING+skyLift(this.eye.z))desired.y=Math.min(desired.y,-14)
     if(this.tether)desired.multiplyScalar(.72).add(this.tether.clone().sub(this.eye).setLength(57*(arena.perks?.grapple??1)**.5))
     if(this.waterRescue>0){
       v.y=Math.max(0,v.y)
       desired.y=Math.max(this.eye.y<2.5?7.2:0,desired.y)
     }
-    const mix=1-Math.exp(-dt*(this.tether?10:this.flying?6.6:14))
+    const hold=this.flying?1:stride(this,desired,v,dt,arena)
+    const mix=(1-Math.exp(-dt*(this.tether?10:this.flying?6.6:14)))*hold
     v.x+=(desired.x-v.x)*mix
     v.z+=(desired.z-v.z)*mix
     v.y=this.flying ? v.y+(desired.y-v.y)*mix : Math.max(-55,v.y-26*weight*dt)
     // Aircraft fly on over the open water for a while. Whoever leaves one there is put
     // back to the edge of the world first: that jump must not count as speed below.
-    limitToLand(this.eye,HARBOR,1)
+    limitToWorld(this.eye,1)
     const previous=this.eye.clone(),requestedY=v.y
-    this.grounded=arena.physics.move(this.eye,v.clone().multiplyScalar(dt))
+    this.grounded=arena.physics.move(this.eye,v.clone().multiplyScalar(dt),this.grounded&&!this.flying)
     // Let a broken deck drop away first. Recover below road level, then
     // ease into a hover high enough to fly back over the seawall. Holding
     // descent during the fall cannot retrigger the rescue every half second.
-    if(this.eye.y<=.15&&!onLand(this.eye.x,this.eye.z)){
-      this.eye.y=.15
+    if(this.eye.y<=.15&&!onLand(this.eye.x,this.eye.z)&&!inCountry(this.eye.x,this.eye.z)){
+      // Whoever swims out of the lake country is lifted, not thrown.
+      this.eye.y=Math.min(.15,Math.max(this.eye.y,previous.y)+.2)
       this.waterGuard=true
       this.waterRescue=.5
       this.flying=true
@@ -228,6 +234,7 @@ export class Player {
     // sprint speed into a wall and drive the HUD and sound from real travel.
     v.subVectors(this.eye,previous).divideScalar(dt)
     if(this.grounded&&requestedY<0&&ascend<0)this.flying=false
+    swim(this,arena,-requestedY)
     if(v.y>Math.max(0,requestedY)+.03){
       this.liftSample=v.y
       this.liftCarry=Math.max(0,requestedY)

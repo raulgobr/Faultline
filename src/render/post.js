@@ -54,5 +54,8 @@ export class Post{
     gl.enable(gl.DEPTH_TEST)
     gl.depthMask(true)
   }
-  release(){this.reset()}
+  release(){
+    this.reset()
+    this.mask.warm.forget()
+  }
 }

@@ -1,6 +1,6 @@
-# Renderer (0.8)
+# Renderer
 
-Deferred, linear HDR, WebGL 2. `gl.js` holds the WebGL helpers, `glsl.js` the shared shader code.
+New in 0.8.0, and since 0.14.0 made for a land of 3 x 3.9 km with mountains, forests and animals. Deferred, linear HDR, WebGL 2. `gl.js` holds the WebGL helpers, `glsl.js` the shared shader code.
 The game runs from one offline file in Firefox and Chrome. `EXT_color_buffer_float` is required.
 `OES_texture_float_linear` is used when the browser has it. Browsers without WebGL 2 get the canvas
 renderer in `src/game/software.js` instead.
@@ -15,7 +15,10 @@ renderer in `src/game/software.js` instead.
 | 1a | View of all roofs from above, only while it rains, a few times a second | `rain-cover.js` | depth texture that keeps rooms, tunnels and bridges dry |
 | 2 | Room interiors and their occupants | `geometry-pass.js` (`renderRooms`) | `officeView` RGBA8 |
 | 3 | Geometry | `geometry-pass.js`, `materials/*` | `gAlbedo` srgb8a8, `gNormal` rgba16f, `gEmit` r11g11b10f, `gTrack` r8 (number of the moving body), `gDepth` depth24 |
+| 3+ | The open country in the north and the land behind it, two calls | `country.js`, `country-sheet.js`, `country-maps.js`, `materials/country.js`, `materials/country-ground.js` | same buffers, and a map of the shadow that the mountains throw on the land behind |
+| 3+ | The water of a flood, and that of the valley of Stillwater Dam in one call | `flood-pass.js`, `reservoir-pass.js`, `materials/reservoir.js`, `materials/reservoir-wave.js` | same buffers |
 | 3a | People as smooth bodies, one instanced draw per model and level of detail | `people.js`, `people-shaders.js`, `people-model.js` | same buffers. Their `gEmit` holds how many pixels the body moved since the last picture, for pass 12 |
+| 3a | Wild animals in the same way, the near ones with layers of hair | `beasts.js`, `beast-shaders.js`, `materials/fur.js` | same buffers |
 | 3b | Glass shards into the geometry buffers | `particles.js`, `particles-shards.js` | same buffers |
 | 3c | Loose paper and leaves, only in a storm | `rain-litter.js` | same buffers |
 | 4 | Ambient occlusion, contact shadows | `occlusion.js` | half-size `rgba16f`: r = ambient occlusion, g = contact shadow, b = distance |
@@ -26,15 +29,34 @@ renderer in `src/game/software.js` instead.
 | 9 | Light pools and contact shade on the ground | `ground-pass.js` | blended into the lit image |
 | 10 | Haze, dust volume, light shafts | `volume.js`, `dust.js` | blended into the lit image |
 | 10b | Heat picture of the vision mask, only while it is worn | `post-mask.js` | an image of its own, which passes 11 and 12 use in place of the lit one |
+| 10a | Street lamps, then the lamps of the airport, one call each | `lamp-glow.js`, `airfield-lights.js` | blended into the lit image |
+| 10c | The blast of a reactor and its cloud, only while there is one | `nuke.js` and `nuke-*.js`, see [The great explosion](#the-great-explosion) | a lit image of its own, which the passes after it use |
 | 11 | Particles, fire, tracers, glass shards | `particles.js` | blended into the lit image |
 | 11a | Channel of a lightning bolt while it glows | `rain-bolt.js` | blended into the lit image. Its light on city, clouds and haze is part of passes 8 and 10 |
 | 11b | Drops, splashes, spray and far rain, only while it rains | `rain.js`, `rain-shaders.js`, `rain-spray.js` | an `rgba16f` layer that the last step of pass 12 lays over the filtered picture, because the filter would wash the drops out |
 | 12 | Temporal filter, exposure, bloom, tone map, finish | `post.js` and `post-*.js` | canvas |
 
+## A large world
+
+The land measures 3 x 3.9 km. What nobody can see from where the player stands costs no draw call and no work on lists.
+
+- **Static sectors** (`src/game/static-sectors.js`): a wood, a hillside or a dam comes as batches with a ball around each. Those out of view or beyond their `reach` are left out. A system offers them with `sectors(scene)`, a district with `kit.sector()`.
+- **Distance bands**: towers have four levels (`tower-parts.js`; the last one begins at 820 m on high), structures three (`steelwork-view.js`), street furniture keeps its large parts only (`street-props.js`). `afar.js` decides what is left of any list of parts. Markings, kerbs and gratings are in the lists only around the player (`ground-cells.js`).
+- **Light between the houses** (`block-map.js`, `city-light*.js`): a window of 1664 x 2048 m at one metre per texel that moves with the player in steps of 384 and 512 m (`block-frame.js`). Its store wraps around, so a place keeps its texel and only the new strip is drawn, spread over some dozen pictures. Over the island it lies where it always did. Outside it the light is that of an open field.
+- **Shadows** (`shadows.js`): the near map, the wide one (522 x 446 m around the player, as high as the slope he stands on) and one of the whole land with two metres per texel (`src/game/land-casters.js`). That one is drawn once for a look and again three seconds after something large has come down.
+- **Shadow of the mountains** (`ridge-shade.js`): the shadow maps hold what stands on the ground, but not the ground. One sweep for each look works out the height below which a ridge keeps the sun out, every 16 m. `ridgeLight(p)` in `shade.js` reads it once per pixel.
+- **Lamps** (`lamp-field.js`): the table reaches over the whole land, and its strip of lamps holds 8,192 of them. A cell keeps the twelve that light it most.
+- **Horizon**: the sea ends where `hazeDepth` in `volume-haze.js` has hidden it, 13 km away. Sky pixels fade into the same haze.
+
+`tools/gpu/lab.html` with `lab.steady()` gives draw calls, triangles and milliseconds for a place. One draw call costs Firefox about eight microseconds.
+
 ## Files
 
 - Core: `renderer.js` (the `Renderer` class), `frame.js` (per-frame uniform block), `gl.js` (`RenderContext`, `Program`, `Target`), `glsl.js` (shared shader chunks), `modules.js` (the one list of implementations), `textures.js` (GPU copies of the pictures and PBR arrays), `art.js` (loads the pictures), `lights.js` (up to 32 point lights).
 - Geometry and shadows: `geometry-pass.js`, `materials/` (one file per family of surfaces), `shadows.js`, `shade.js`. `furnish()` in the geometry pass uploads the [baked models](#baked-models).
+- Open country: `country.js`, `country-sheet.js`, `country-maps.js` (the ground), `cover-map.js` (plants trodden down or blown flat by a rotor), `nursery.js` (grows the near shapes of the trees), `reservoir-pass.js` (lake and wave), `ridge-shade.js`, `block-frame.js`.
+- Animals: `beasts.js`, `beast-shaders.js`. The bones come from `src/game/wildlife-pose.js`, the strokes of a coat from `src/game/wildlife-coats.js`. Birds and farm animals are parts in the batches, see [Living things](#living-things).
+- Airport and blast: `airfield-lights.js`, `nuke*.js`.
 - People: `src/game/crowd-bones.js` turns the joints of the pose code into seventeen bones per person, one row of a float texture that `people.js` uploads once per picture (the last picture's rows stay in a second one). `people-file.js` unpacks the meshes of `src/assets/people.*`, `people-shaders.js` bends them. `materials/people.js` puts cloth, gear and blood together, `people-skin.js` has skin and eyes, `people-hair.js` hair and its cards, `people-cloth.js` what cloth and gear are made of. `src/game/crowd-figure.js` gives the nearest people, at most 14 within 4, 6 or 9 m (Low, Medium, High), a close-up of 20,000 triangles in the geometry pass, shadows take the three old levels. While one mesh takes over from the other both are drawn, and the noise of `ign` gives every pixel to one of them. Without those files, and in the canvas renderer, people are drawn from parts.
 - Light: `lighting.js`, `environment*.js` (sky and sun), `city-light*.js` (streets and bounced light), `occlusion.js`, `reflections.js`, `screen-space.js`, `block-map.js`.
 - Ground and air: `ground-pass.js` (light pools on the street), `volume*.js` (haze), `dust*.js` (dust volume), `particles*.js` (fire, smoke, sparks, shards), `turbulence.js`.
@@ -107,12 +129,18 @@ The processor sets the frame rate, not the graphics card. Put detail into one ri
 | Army | `tank`, `apc`, `heli`, `jet`, `weapons`, `boss` (Goliath) |
 | Ships and boats | `ships`, `ferry`, `boats`, `landing` |
 | Elevated railway | `rail`, `stations` |
-| Plants | `trees`, `green` |
+| Plants | `trees`, `green`, `conifers` (trees of the mountain forest), `undergrowth` (grass, crops, reed, stones, bales) |
+| Animals | `animals` (wild), `livestock` (farm animals and pets), `birds`, `sealife` (dolphins, fish, water birds) |
+| Aircraft and fire fighting | `airliners`, `ramp` (vehicles and bridges at the stands), `wildfire` (flying boat and water bucket) |
 | Towers | `masonry`, `curtain`, `shops`, `lobby`, `escapes`, `roofs` |
 | Rooms | `rooms`, `furniture` |
-| Districts | `west` (Fort Calder), `docks`, `industry` (Cinder Point), `power` (Dynamo Flats), `east` (Lantern Quarter), `pier`, `airport`, `terminal`, `hills` (Fernhill), `hospital` (Northbank), `petrol` |
+| Districts | `west` (Fort Calder), `docks`, `industry` (Cinder Point), `power` (Dynamo Flats), `east` (Lantern Quarter), `pier`, `airport`, `terminal`, `hills` (Fernhill), `hospital` (Northbank), `petrol`, `concourse` and `cargo` (Breakwater International), `meridian`, `meridian-halls`, `reactor` (Dynamo Flats), `highmoor`, `pinewood`, `goldfield`, `quarry`, `cableway`, `reservoir` (Stillwater Dam) |
 
-Trees have no file: `src/game/flora-grow.js` grows them when the game starts, and `flora-mesh.js` packs them in the same format.
+The trees of the city have no file: `src/game/flora-grow.js` grows them when the game starts, and `flora-mesh.js` packs them in the same format.
+For the forest the middle and far shapes are in `conifers`. The near ones would be two megabytes, so `nursery.js` grows them
+while one plays, .8 ms per picture. Until one is ready its name shows the middle shape.
+
+`airfield` is in the list and has no file, which is allowed.
 
 **Fronts of towers.** `src/game/close-facades.js` splits a tower within 18, 30 or 45 m (Low, Medium, High) in two. The
 storeys around the eye are packed again as the player moves, at most one tower per picture. In them each bay of 5.2 x 4 m
@@ -131,6 +159,40 @@ it consists of (`pieces`), or say that it is too small to be seen from further a
 **Lawns and beds.** `src/game/meadow.js` lays blades of grass on every lawn within 10, 16 or 23 m, in cells of 4 m and three sizes of
 tiles. Hedges, shrubs, flower beds and vegetables are packed in the same cells. `src/game/greens.js` holds what the models, the lawns and `materials/greens.js` have to agree on.
 
+## The open country
+
+`tools/terrain/` shapes the mountains once, on the developer's machine: `plan.mjs` says where peaks, crests, water and roads lie, `erosion.mjs` lets water cut valleys and rock slide, `finish.mjs` keeps every terrace, road, field and shore at its height and names the biomes. `node tools/terrain/bake.mjs --look=<folder>` writes `src/game/terrain-data.js` (the ground, every 5 m) and `terrain-far-data.js` (the land to the horizon, every 40 m), and a picture of each. Two tools follow it, each run once and in this order. `node tools/terrain/slopes.mjs` lays the hill back behind the field below the dam. `node tools/terrain/trails.mjs` gives the streams a level bed and lets footpaths find their own way over the new ground.
+
+`terrain.js` hands the same heights to the solver, to everybody who asks `heightAt()` and to `country.js`, which keeps them as textures. One patch of 16 by 16 squares is drawn many times. The vertex stage reads the heights, and every second point of a fine patch sinks onto the coarse surface before the patch is replaced by a coarse one, so neither gaps nor jumps appear. The land behind dives under the edge of the ground.
+
+A map that is drawn once holds slope, openness to the sky and curvature (`factsFragment`). A second one (`ridgeFragment`), drawn anew when the sun moves, says how high the shadow of the mountains reaches on the land behind. Everything closer, with trees, houses and people, gets that shadow from `ridge-shade.js`. `country-ground.js` holds one function per kind of ground. Fields take their plots from `country-cover-field.js`, so the ground goes on in the colour of the plants where these end. The fire tells `country.js` through `arena.wildfire.cells` and `revision` what has burnt.
+
+Footpaths and streams are narrower than the grid. Their lines are in `terrain-trails.js`. `country-maps.js` writes into two textures how close the next one is and on which side of it a place lies, and the material works out the distance in metres from both. `tools/terrain/streams.mjs` finds the streams: it lets the rain of a year run down the grid.
+
+**What grows on it.** Three rings of square tiles lie around the eye, at most 11, 30 and 74 m out on High (`RINGS` in `src/game/country-cover-kinds.js`). Crops go
+on to almost three times that distance, in squares of 10 m (`country-cover-fields.js`). One tile is one mesh with some hundred plants. Its rotation is no rotation, but holds the heights of its four corners, so the tile follows
+the slope while the plants stand upright. Its color says how much grows. Single things such as ferns, boulders and logs use the
+same material (`COVER`, 45) with a `param` from 64 on and a real rotation.
+
+**Forest.** A tree stands in one of four lists, from the near shape to a few faces far away, and a list is one call however many trees it has
+(`src/game/forest-view.js`, `forest-rows.js`). Only rows that change are sent to the card. A tree is one part with the material `TREE` (9) and the `param` 8 + kind + 8 * state. With a smaller `param` the number 9 means a leaf of
+the city, whose shader would throw the trunk away. `ofTheForest()` tells the two apart.
+
+**Dug ground.** A crater in a slope is a surface of its own (`materials/dug-hill.js`). Its `uv` holds the share of damage and 100 plus
+the meters below the slope, which decides between topsoil, loam and rock.
+
+## Living things
+
+- **Wild animals** are smooth bodies with 29 bones (`src/game/wildlife-kinds.js`), one instanced draw per kind and level. The mesh
+  `animal-<name>+` is for near ones, `animal-<name>` and `animal-<name>-far` for the others.
+- **Farm animals and pets** consist of parts that move (`src/game/livestock-rig.js`). From afar one baked mesh per step stands for the whole
+  animal. A `param` from 900 on names the row of its coat in `materials/coats.js`, and 50 more turns the hair along the leg.
+- **Birds** are one instance each. The vertex stage of `materials/plumage.js` beats the wings and lets them walk and peck.
+- **Animals of the water** (`materials/sealife.js`, material `HIDE`, 61, from `src/game/sealife-models.js`) are one baked mesh each. The
+  vertex stage bends it along the spine. The pose is one whole number in the opacity of the row, see `poseCode()`.
+- The finishes for hides, feathers, bark, rock, straw, snow and charcoal are `FUR` (58) to `GLOW` (72) in `src/game/finishes.js`, drawn in
+  `materials/finishes-nature.js`. `PANE`, `FRAME` and `OPENING` (55 to 57) belong to the facades.
+
 ## Module shape
 
 ```js
@@ -142,10 +204,14 @@ export class Something {
 }
 ```
 
+A module that remembers anything of a city has to let go of it in `release()`, and `releaseRun()` in `renderer.js` has to
+call that. Otherwise the finished city stays in memory (`test/soak-renderer.test.js` finds it).
+
 Some modules take only the size in `resize`, and `shadows.js` takes only the quality. `frame` (`frame.js`) has the
 same names as the `Frame` uniform block, plus `dt`, `arena`, `view`, `quality`. Call `ctx.mark('name')` at the start
 of each pass so the GPU lab can time it. Leave GL state as you found it: depth test on, depth writes on, blending
-off, back-face culling on.
+off, back-face culling on. Texture units are no part of this. A program that lets others draw in between notes its
+textures with `fresh()` and binds them anew with `again()` (`gl.js`), as the geometry pass does around the land.
 
 Passes 9 to 11 draw into the lit image alone. Scene depth is a texture they may read, never an attachment: WebGL
 refuses a draw that does both. A shader may use sixteen textures, the most WebGL 2 guarantees. The tests in
@@ -195,6 +261,23 @@ sunset and after rain `hour` is zero, and everything below is multiplied by it, 
 - Lit windows: `materials/facade-rooms.js` (rooms), `skyline.js` (far away), `facade-street.js` (shops). The light between
   the buildings knows about them (`cityWindows`, `cityShops`) and is traced again around a block that loses its power.
 
+## The great explosion
+
+`nuke.js` draws the blast of the reactor between `glow` and `particles`. It reads `fx.nuke` from
+`src/game/effects-reactor.js`, which is null while the station runs: no program, no image, no work. With the alarm it
+compiles one shader per picture, fills the map of the ground (`nuke-ground.js`, ten metres to a point) and tries each
+shader once in two pixels, so the blast itself compiles nothing.
+
+- `src/game/effects-reactor-plan.js`: every size, heat and light as a function of the seconds since the blast. Any moment
+  can be drawn without the moments before. Change the look of a phase here first.
+- `nuke-shape.js`: the cloud as a density in space (head, stem, foot, front). `nuke-march.js` marches it at half size and
+  blends it over time, carried along with the cloud. `nuke-light.js` lights the finished picture: shadows from the fire,
+  water, shock wave, shade and brown air, then the cloud on top. `nuke-ash.js`, `nuke-beam.js`: ash, and the blue shaft before.
+- `nuke-wind.js`: one uniform that bends trees of the city and of the forest while the front passes them.
+- `nuke.behind(g)` gives the particle pass a depth in which the dense cloud is a surface, so fires behind it stay hidden.
+- Pictures: `cloud`, `cloudFilm`, `cloudLooks`, `cloudClose`, `cloudBefore`, `cloudAsh` in `tools/gpu/cloud.mjs`, without the
+  simulation, and `cloudReal` with it. `jump(fx,p,seconds)` holds one moment.
+
 ## Materials
 
 Each file in `materials/` exports GLSL with functions `void nameSurface(inout Surface s)`. They describe the surface,
@@ -222,9 +305,22 @@ Helpers in `materials/common.js`: `noise2(p)`, `noise21(p)`, `lineAA(x, half, aa
 sets `s.rough` and bends `s.normal`, and `photo(LAYER, uv)` for the raw linear colour. Layers come from `PBR_LAYERS` in
 the same file, in the order of `public/art/pbr/manifest.json`: `ASPHALT ASPHALT_PATCHED CONCRETE CONCRETE_ROUGH SIDEWALK BRICK
 LIMESTONE METAL_PANEL ROOFING GRASS SOIL RUBBLE BARK PLANKS RUST PLASTER BRICK_OLD STUCCO SANDSTONE GRANITE CORRUGATED SHINGLES
-CLAY_TILES GRAVEL FABRIC LEATHER BARK_PLANE LITTER`. `pieceTile[LAYER]` is the width of a layer in metres, so `metres/pieceTile[LAYER]`
+CLAY_TILES GRAVEL FABRIC LEATHER BARK_PLANE LITTER TWIGS`. `TWIGS` is no tile but the sheet of twigs of the forest (`src/game/forest-atlas.js`). `pieceTile[LAYER]` is the width of a layer in metres, so `metres/pieceTile[LAYER]`
 is a `uv` at true size. In `pbr` the top of a picture is +v: corrugation, roof tiles and bark run along v, courses along u.
 `photo` and the bare samplers hold the rows from the top, so there +v is down.
+
+**Numbers of a part.** Many surfaces share one material id and are told apart by the `param` of the part (`seed` in a shader).
+A moving part of concrete adds 1024 to its number. These are taken, so look here before you choose a new one:
+
+| Material | `param` | Surface |
+|---|---|---|
+| `PAVING` | 2, 3 | sawn slabs and small setts of Meridian (`plaza.js`) |
+| `CONCRETE` | 280 | fresh rock, on which nothing grows (`finishes-nature.js`) |
+| `CONCRETE` | 290 to 292, 296, 300 to 399 | cast stacks, gravel, cooling towers (`plant.js`) |
+| `CONCRETE` | 297, 299 | floor and haul road of the quarry (`quarry.js`) |
+| `CONCRETE` | 298, and from 400 to 511 | fuel pool, coats and broken walls of the reactors (`reactor.js`) |
+| `CONCRETE` | from 600 on | blocks of Stillwater Dam (`dam.js`) |
+| `PLAIN` (0) | 900 to 999 | row of a coat (`coats.js`) |
 
 Old pictures stay available as samplers: `turbulence` (four octave-shifted noise fields), `labels`, `leaves`
 (the tree atlas), `interiors`, `stores`, `glassMap`, `officeView`, `historyMap`, `excavationMap`.

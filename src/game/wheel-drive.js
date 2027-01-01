@@ -3,6 +3,8 @@ import {vec,quat,clamp,damp,UP} from './common.js'
 import {styleOf} from './automotive-parts.js'
 import {gravity} from './physics.js'
 import {lowerHull,raiseHull} from './wheel-hull.js'
+import {rampDrives} from './ramp-vehicles.js'
+import {quarryDrives} from './areas/quarry-fleet.js'
 
 // A road vehicle on springs and tyres. One ray per wheel finds the road, a spring
 // and a damper carry the body, and the tyre holds until its grip is used up. The
@@ -30,7 +32,16 @@ export const drives={
   patrol:{...light,top:49,launch:7.4,grip:1.14,sag:.08},
   ambulance:{...light,top:40,launch:5,brake:8.8,grip:1,sag:.11,lever:.38},
   engine:{...heavy,top:28,launch:2.8,lever:.48},
-  truck:{...heavy,top:28,launch:3.1,pulls:0,grip:.9}
+  truck:{...heavy,top:28,launch:3.1,pulls:0,grip:.9},
+  lorry:heavy,armytruck:{...heavy,top:28,launch:3.1,pulls:0,grip:.9},
+  logger:{...heavy,top:24,launch:2.2},tipper:{...heavy,top:23,launch:2.1},straw:{...heavy,top:25,launch:2.6},
+  bus:{...heavy,top:26,launch:2.7,lever:.4},
+  camper:{...light,top:35,launch:3.9,brake:8.2,grip:.92,sag:.11,lever:.44},
+  ...rampDrives(light,heavy),
+  ...quarryDrives(heavy),
+  tractor:{...heavy,top:14,launch:3.4,pulls:0,grip:1.05,lock:.72,lever:.34},
+  combine:{...heavy,top:9.5,launch:2.2,pulls:0,grip:1,lock:.66,lever:.3},
+  groomer:{...heavy,top:12,launch:3.6,back:5,brake:7.5,grip:1.1,lock:.66,gears:3,sag:.05,lever:.24,pulls:0}
 }
 
 // Everything that can carry a wheel. Only chips disappear under it.
@@ -49,6 +60,11 @@ const COAST=.55
 const LIMP=.6              // grip of a tyre without air, and how it drags, as a share of its load
 const DRAG=.16
 const RATIO=[.17,.33,.52,.75,1]
+// Off the road, in the open country: less grip, a softer ground that takes more the
+// faster it goes, and turf that is never even.
+const WILD=.8,SOFT=.4,BOG=.045
+const LUMPS=.021
+const lumps=(x,z)=>LUMPS*(Math.sin(x*1.9+z*.7)+Math.sin(z*2.3-x*1.1))
 
 const p=vec(),q=quat(),com=vec(),v=vec(),w=vec()
 const fwd=vec(),up=vec(),right=vec(),down=vec(),normal=vec(),along=vec(),across=vec()
@@ -74,7 +90,8 @@ function hubsOf(obj){
 //             is the height that a burst tyre has lost
 //   steer     angle of the front wheels, positive to the left
 //   gear, revs (0 to 1), throttle (-1 to 1), speed along the heading
-//   grounded  share of the wheels on the road, sliding  0 to 1, braking
+//   grounded  share of the wheels on the road, wild  share of them off the road, in the
+//             open country, sliding  0 to 1, braking
 export function putOn(arena,obj){
   const spec=drives[obj.kind],{body}=obj,wheels=hubsOf(obj)
   raiseHull(arena,obj,wheels[0].r)
@@ -104,7 +121,7 @@ export function putOn(arena,obj){
   obj.resting=false
   obj.v=vec()
   return obj.tyres={spec,wheels,base:pivot-nose,steer:0,gear:1,shifting:0,revs:0,throttle:0,speed:0,
-    pace:0,top:0,stuck:0,grounded:1,gripping:1,sliding:0,braking:false,lying:0,struck:null,expected:vec().copy(body.linvel())}
+    pace:0,top:0,stuck:0,wild:0,grounded:1,gripping:1,sliding:0,braking:false,lying:0,struck:null,expected:vec().copy(body.linvel())}
 }
 // An ordinary object again, on its axle boxes.
 export function takeOff(arena,obj){
@@ -191,8 +208,9 @@ function carry(scene,targets,obj,a,t,dt){
   if(normal.y<.4)normal.copy(up)
   // A round tyre climbs a kerb, it does not jump on it.
   const climb=(.6+.7*Math.abs(t.speed))*dt
-  a.press=Math.min(length-hit.timeOfImpact,a.press+climb)
   start.addScaledVector(down,hit.timeOfImpact)
+  const lump=a.ground?.country?lumps(start.x,start.z)*Math.min(1,Math.abs(t.speed)*.3):0
+  a.press=Math.min(length-hit.timeOfImpact+lump,a.press+climb)
   arm.subVectors(start,com)
   slip.crossVectors(w,arm).add(v)
   // The deck of a ship takes along whatever stands on it.
@@ -243,7 +261,7 @@ export function rollOn(arena,obj,controls,dt){
   wish.drive*=1+HEAVE*t.stuck
   steering(t,controls.side,controls.loose||controls.hand,dt)
   push.set(0,0,0);twist.set(0,0,0)
-  let touching=0,sliding=0,gripping=0
+  let touching=0,sliding=0,gripping=0,wild=0
   t.top=-Infinity
   for(const a of t.wheels){
     a.sliding=false
@@ -254,8 +272,9 @@ export function rollOn(arena,obj,controls,dt){
     gripping+=a.pull
     a.at.copy(start)
     force.set(0,0,0)
-    const rear=a.z>0
-    rub(obj,a,t,load,spec.grip*(rear?controls.loose?SLICK:1.07:1)*(a.flat?LIMP:1),rear&&controls.hand,dt)
+    const rear=a.z>0,off=a.ground?.country
+    if(off)wild++
+    rub(obj,a,t,load,spec.grip*(rear?controls.loose?SLICK:1.07:1)*(a.flat?LIMP:1)*(off?WILD:1),rear&&controls.hand,dt)
     if(a.sliding)sliding++
     push.addScaledVector(normal,load)
     twist.add(hold.crossVectors(arm,normal).multiplyScalar(load))
@@ -268,9 +287,10 @@ export function rollOn(arena,obj,controls,dt){
   // A wheel in the air leaves its drive to the others.
   t.gripping=Math.max(.34,gripping)
   t.sliding=damp(t.sliding,sliding/t.wheels.length,12,dt)
+  t.wild=wild/t.wheels.length
   const pace=t.pace=v.length()
   if(pace>.01){
-    const coast=touching?ROLL+(controls.forward?0:COAST*Math.min(1,pace/3)):0
+    const coast=touching?ROLL+(controls.forward?0:COAST*Math.min(1,pace/3))+t.wild*(SOFT*Math.min(1,pace)+BOG*pace):0
     push.addScaledVector(v,-mass*Math.min((wind(spec,pace)+coast)/pace,1/dt))
   }
   steady(t,controls,obj)

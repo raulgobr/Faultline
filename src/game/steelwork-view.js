@@ -1,12 +1,16 @@
 import {MAT,quat,vec} from './common.js'
 import {Batch} from './batches.js'
 import {flat} from './steelwork-model.js'
+import {afar} from './afar.js'
 
 // Drawing of what stands. Each structure is one owner in the resident lists: it is
-// packed when it has changed or when it crosses the distance at which its trim shows.
+// packed when it has changed or when it crosses the distance at which its trim shows,
+// or the one from which only its large parts do. Whoever moves a member by himself, such
+// as the dome of an observatory, marks it with `apart` and draws it.
 
 const FINE=150,MARGIN=12   // metres
 const CLOSE=FINE*FINE,AWAY=(FINE+MARGIN)*(FINE+MARGIN)
+const farBands=[340,500,680]   // metres at low, medium and high detail
 const draft=new Batch()
 // Metres between the distance at which a close-up comes and the one at which it goes.
 const PLAY=2
@@ -15,11 +19,18 @@ const coarse=a=>!a.fine&&!a.cosmetic
 
 function pack(s,keep,closest){
   const batch=draft.reset()
-  for(const m of s.members)if(m.standing){
+  for(const m of s.members)if(m.standing&&!m.apart){
     const into=m.close&&closest?batch.close:batch
     into.parts(keep?m.parts.filter(keep):m.parts,s.p,s.q)
     if(!keep&&m.marks)batch.parts(m.marks,s.p,s.q)
+    if(!keep&&m.open&&m.rooms)into.parts(m.rooms,s.p,s.q)
   }
+  return batch
+}
+// A member with many models of its own may bring `distant`, a list of plain parts.
+function outline(s){
+  const batch=draft.reset()
+  for(const m of s.members)if(m.standing&&!m.apart)batch.parts(m.distant??afar(m.parts),s.p,s.q)
   return batch
 }
 // Marks the members that stand near enough for their close-ups. True if one of them
@@ -45,9 +56,9 @@ export class SteelView{
     this.gone=[]
     this.city=null
   }
-  fresh(){return {distance:0,near:false,drawn:-1,cast:-1}}
+  fresh(){return {distance:0,near:false,far:false,drawn:-1,cast:-1}}
   place(scene){
-    const {eye,world}=scene
+    const {eye,world}=scene,band=farBands[scene.detail??2]
     // Another setup of the scene has emptied its lists.
     if(this.city!==scene.props){
       this.city=scene.props
@@ -58,13 +69,15 @@ export class SteelView{
       const d=Math.max(0,Math.sqrt(dx*dx+dz*dz)-s.radius),up=Math.max(0,eye.y-p.y-s.height)
       entry.distance=d*d+up*up
       const near=entry.distance<(entry.near?AWAY:CLOSE),reach=scene.close??0
+      const far=entry.distance>(band+(entry.far?0:MARGIN*2))**2
       // Whoever has just left it takes its close-ups along.
       const beside=entry.distance<(reach+PLAY)**2,moved=(beside||entry.beside)&&approach(s,eye,reach)
       entry.beside=beside
-      if(entry.drawn===s.revision&&entry.near===near&&!moved)continue
+      if(entry.drawn===s.revision&&entry.near===near&&entry.far===far&&!moved)continue
       entry.near=near
+      entry.far=far
       entry.drawn=s.revision
-      world.put(entry,pack(s,near?null:coarse,true))
+      world.put(entry,far?outline(s):pack(s,near?null:coarse,true))
     }
   }
   // Called while the scene puts the casters that stand still in its shadow lists.

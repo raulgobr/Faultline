@@ -1,3 +1,10 @@
+import {NATURE} from './world.js'
+import {heightAt} from './terrain.js'
+import {inCountry} from './terrain-contact.js'
+
+// Metres above a mountain that keep it clear of the trees, and between two looks at it.
+const TREES=24,LOOKS=9
+
 // Count distinct obstructed sectors of the orbit. A passing vehicle or
 // one short occlusion cannot repeatedly push an aircraft off its patrol.
 export function adjustOrbit(u,dt,target,blocked){
@@ -66,15 +73,22 @@ function entry(x,z,dx,dz,bx,bz,hx,hz){
 // the climb controller arrests its downward velocity.
 export function flightEnvelope(arena,x,z,dx=0,dz=0,distance=0,altitude=Infinity){
   let floor=16,speed=Infinity,stop=Infinity
-  const roof=(bx,bz,hx,hz,height)=>{
-    const gap=entry(x,z,dx,dz,bx,bz,hx+9.5,hz+9.5)
-    if(gap>distance)return
+  const clear=(gap,height)=>{
     floor=Math.max(floor,height)
     if(height<=altitude)return
     const room=Math.max(0,gap-.72)
     const climbTime=(height-altitude)/21+.58
     speed=Math.min(speed,room/climbTime)
     stop=Math.min(stop,Math.sqrt(2*10*room))
+  }
+  const roof=(bx,bz,hx,hz,height)=>{
+    const gap=entry(x,z,dx,dz,bx,bz,hx+9.5,hz+9.5)
+    if(gap<=distance)clear(gap,height)
+  }
+  // The mountains of the north, with the trees on them.
+  if(z-distance<NATURE.bottom)for(let d=0;d<=distance;d+=LOOKS){
+    const u=x+dx*d,w=z+dz*d
+    if(inCountry(u,w))clear(Math.max(0,d-9.5),heightAt(u,w)+TREES)
   }
   for(const b of arena.city.towers){
     if(!b.rows.length||Math.abs(x-b.x)>distance+b.w*.5+14||Math.abs(z-b.z)>distance+b.d*.5+14)continue

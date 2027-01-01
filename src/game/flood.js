@@ -1,6 +1,6 @@
 import {vec,clamp} from './common.js'
-import {onLand} from './world.js'
-import {FloodField,COURSES} from './flood-field.js'
+import {BAY,HILLS,groundAt,onLand} from './world.js'
+import {FloodField,COURSES,ROWS} from './flood-field.js'
 import {APPEARS,CREST,DRAIN,EBB,FAR,NEAR,RISE,STAND,arrivalAlong,currentAt,drained,fallenBack,smooth,surfaceAt} from './flood-wave.js'
 import {Floats} from './flood-float.js'
 import {Swimmers} from './flood-people.js'
@@ -16,8 +16,8 @@ import {Breach} from './flood-damage.js'
 // of arrival times (flood-field.js), so asking for its height costs next to
 // nothing and an idle flood costs nothing at all.
 
-// Rows of its map that are summed up per step: ready before the wave shows.
-const ROWS=24
+// From here on, seen from the middle of the island, it rises out of the water.
+const OPEN=BAY.bottom+62
 const FROM={south:'the south',east:'the east',west:'the west'}
 // Mud and puddles dry within this many seconds after the water has gone.
 const DRIES=150
@@ -81,7 +81,8 @@ export class Flood{
   // From the open side. What lies behind the start of the wave would stay dry,
   // so that counts first, then what the player is looking at.
   choose(p){
-    const {player}=this,edges={south:868-p.z,east:868-p.x,west:868+p.x}
+    // Behind the hills the only way for it is up from the strait.
+    const {player}=this,edges={south:p.z<HILLS.top?FAR:OPEN-p.z,east:OPEN-p.x,west:OPEN+p.x}
     let best='south',low=Infinity
     for(const from in COURSES){
       const [dx,dz]=COURSES[from],dir=player?.dir
@@ -100,10 +101,10 @@ export class Flood{
     const tau=time-field.arrival(x,z)
     return surfaceAt(tau,field.strength(x,z),time,field.along(x,z),this.ebb,tau<RISE?field.ashore(x,z):1)
   }
-  depthAt(x,z){return this.active?Math.max(0,this.levelAt(x,z)):0}
+  depthAt(x,z){return this.active?Math.max(0,this.levelAt(x,z)-Math.max(0,groundAt(x,z))):0}
   // Metres per second at the surface.
   flowAt(x,z,out){
-    return this.active&&this.levelAt(x,z)>0?this.current(x,z,out):out.set(0,0,0)
+    return this.depthAt(x,z)>0?this.current(x,z,out):out.set(0,0,0)
   }
   // Whatever moves now, the water has set going, and nobody calls the police for
   // that. Only what the player has pushed (`unpaid` is false then) or drives counts.

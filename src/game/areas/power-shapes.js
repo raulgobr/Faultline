@@ -157,28 +157,6 @@ function windBlade(out){
   })
 }
 
-// --- coal --------------------------------------------------------------------
-
-// A length of the heap along z. `end` closes it with half a cone. Facets, so
-// the material shows it as loose lumps.
-export const HEAP={long:20,wide:33,high:11.5}
-function coal(out,end,seed){
-  const rng=seeded(seed),nx=10,nz=end?7:6,{long,wide,high}=HEAP
-  const rough=Array.from({length:(nx+1)*(nz+1)},()=>rng()-.5)
-  const at=(i,j)=>{
-    const u=i/nx*2-1,v=j/nz,edge=i===0||i===nx||end&&j===nz
-    // The angle of repose on both sides, and a crest that has slipped a little.
-    const reach=end?Math.hypot(u,v):Math.abs(u),level=Math.max(0,1-reach)
-    const bumpy=edge||j===0||j===nz&&!end?0:rough[j*(nx+1)+i]
-    const y=Math.min(level*1.16,.92+.08*level)*high+bumpy*1.1
-    return vec(u*wide/2+bumpy*.8,Math.max(edge?-.1:.02,y),(v-(end?0:.5))*long*(end?.8:1))
-  }
-  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
-    const a=at(i,j),b=at(i+1,j),c=at(i+1,j+1),d=at(i,j+1)
-    for(const face of (i+j)%2?[[a,d,b],[b,d,c]]:[[a,d,c],[a,c,b]])panel(out,face)
-  }
-}
-
 let ready=false
 function build(){
   if(ready)return
@@ -195,22 +173,6 @@ function build(){
   bake('pylonHead',pylonHead)
   bake('yardColumn',out=>mast(out,{to:11,low:.62,high:.42,panels:8,leg:.15,brace:.07}))
   bake('yardBeam',out=>girder(out,{long:8.2,high:.8,deep:.8,fields:14,chord:.13,brace:.065}))
-  bake('trestle',out=>{
-    for(const x of [-1,1])for(const z of [-1,1])bar(out,vec(x*2.5,0,z*.9),vec(x*1.5,10,z*.9),.34)
-    for(let n=0;n<3;n++){
-      const y=n*10/3,up=y+10/3,w=y=>2.5-y*.1
-      for(const z of [-1,1]){
-        bar(out,vec(-w(y),y,z*.9),vec(w(up),up,z*.9),.15)
-        bar(out,vec(w(y),y,z*.9),vec(-w(up),up,z*.9),.15)
-        bar(out,vec(-w(up),up,z*.9),vec(w(up),up,z*.9),.18)
-      }
-      for(const x of [-1,1])bar(out,vec(x*w(up),up,-.9),vec(x*w(up),up,.9),.15)
-    }
-  })
-  bake('boom',out=>girder(out,{long:15,high:2.4,deep:2,fields:14,chord:.26,brace:.14}))
   bake('insulator',insulator)
   bake('windBlade',windBlade)
-  bake('coal',out=>coal(out,false,7207))
-  bake('coalB',out=>coal(out,false,1318))
-  bake('coalEnd',out=>coal(out,true,9151))
 }

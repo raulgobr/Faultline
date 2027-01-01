@@ -1,5 +1,6 @@
-// Dynamo Flats, the power station: from the island, from the air and from its
-// yards, the fall of a cooling tower, and a short circuit in the switchyard.
+// Dynamo Flats, the nuclear power station: from the island, from the air and from its
+// yards, the fall of a cooling tower, and a short circuit in the switchyard. What the
+// reactors do is in reactor.mjs.
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 const group=steps=>Object.assign(steps,{areas:['power']})
 
@@ -10,15 +11,15 @@ export const areaPower=group([
   still('power-foot',[697,1.7,-414],[728,24,-456],74),
   still('power-yard',[690.5,1.7,-222],[728,6,-262],70),
   still('power-block',[504,1.8,-360],[560,22,-440],70),
-  still('power-coal',[499,6,-206],[548,8,-280],70)
+  still('power-south',[499,9,-206],[566,12,-330],70)
 ])
 export const areaPowerNear=group([
   {aim:[[480,30,-330],[640,20,-330]]},{tick:900},
   still('power-pier',[430,8,-206],[480,16,-280],60),
   still('power-pylons',[506,1.7,-300],[470,28,-196],66),
   still('power-north',[560,2,-505],[640,20,-530],70),
-  still('power-gas',[588,2,-250],[626,8,-300],66),
-  still('power-heap',[531,3,-214],[546,3,-240],60),
+  still('power-casks',[571,2,-325],[592,2.6,-300],66),
+  still('power-gate',[600,2.4,-328],[597,7,-352],66),
   still('power-sun',[498,2,-470],[478,2,-440],68)
 ])
 

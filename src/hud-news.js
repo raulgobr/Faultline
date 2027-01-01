@@ -1,4 +1,5 @@
-import {CENTRAL,NORTH,areaAt,landAt} from './game/world.js'
+import {CENTRAL,NATURE,NORTH,areaAt,landAt} from './game/world.js'
+import {countryName,sightAt} from './game/country-places.js'
 import {toneOf} from './hud-cards.js'
 
 // What the HUD announces: news in the upper middle, one after the other, and the
@@ -46,7 +47,10 @@ const LOOK=.5             // seconds between two looks. Twice the same counts
 const STAYS=4             // seconds that a name is on the screen
 const AGAIN=25            // before the same one is worth telling again
 const mainland=new Map([[CENTRAL,'Breakwater'],[NORTH,'Northbank']])
-export const districtAt=(x,z)=>areaAt(x,z)?.name??mainland.get(landAt(x,z))??''
+// Out in the country it is a summit, a lake or a range of hills, also on the road
+// through it.
+const countryAt=(x,z)=>z<NATURE.bottom&&(landAt(x,z)||sightAt(x,z))?countryName(x,z).zone:''
+export const districtAt=(x,z)=>areaAt(x,z)?.name??mainland.get(landAt(x,z))??countryAt(x,z)
 
 export function makePlace(){
   const node=$('place'),text=node.lastElementChild,told=new Map()

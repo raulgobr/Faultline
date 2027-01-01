@@ -1,12 +1,12 @@
-# Faultline · Alpha v0.13.0
+# Faultline · Alpha v0.14.0
 
-**[Download Faultline.html · 70.8 MB](https://github.com/raulgobr/Faultline/releases/download/v0.13.0/Faultline.html)** · [30-second trailer of 0.12.0](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Trailer.mp4) · [Controls](#controls) · [Weapons](#weapons-and-powers) · [Troubleshooting](#graphics-saves-and-recovery) · [Build from source](#development)
+**[Download Faultline.html · 83.9 MB](https://github.com/raulgobr/Faultline/releases/download/v0.14.0/Faultline.html)** · [30-second trailer of 0.12.0](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Trailer.mp4) · [Controls](#controls) · [Weapons](#weapons-and-powers) · [Troubleshooting](#graphics-saves-and-recovery) · [Build from source](#development)
 
-Faultline is a first-person destruction sandbox set in Breakwater City. Fly between towers, cut through their supports and follow the falling floors into the next building. Take out all four bridges and watch the army bring its vehicles in by boat.
+Faultline is a first-person destruction sandbox set in Breakwater City. Fly between towers, cut through their supports and follow the falling floors into the next building. Take out all four bridges and watch the army bring its vehicles in by boat. Around the city lie an airport with planes that come and go, forests that catch fire, mountain villages, a dam and a nuclear power station.
 
 ## How to play
 
-1. **Download [Faultline.html](https://github.com/raulgobr/Faultline/releases/download/v0.13.0/Faultline.html)** or choose it under **Assets** on the [release page](https://github.com/raulgobr/Faultline/releases/tag/v0.13.0). This one file contains the entire game and works offline.
+1. **Download [Faultline.html](https://github.com/raulgobr/Faultline/releases/download/v0.14.0/Faultline.html)** or choose it under **Assets** on the [release page](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0). This one file contains the entire game and works offline.
 2. **Open the downloaded file** in a recent desktop version of Chrome or Firefox. Double-click it in Downloads or drag it into a browser window. A keyboard, mouse and hardware acceleration give the best experience.
 3. **Choose Play sandbox** for a city with no time limit. You start hovering above the plaza with **1 · Impulse** equipped. Aim one floor lower on the tower ahead, hold the left mouse button for two shots, then release. Turn slightly left and press **T** to watch the collapse in slow motion. Press **T** again to return to full speed.
 
@@ -19,6 +19,7 @@ Faultline is a first-person destruction sandbox set in Breakwater City. Fly betw
 | Fly over the city | Move with **WASD**, aim with the **mouse**, hold **Shift** to boost, **Space** to rise and **C** to descend. Press **L** if you lose mouse control. |
 | Make a crater | Press **4**, aim at the street and **left-click**. Use **1–0** or the mouse wheel to change tools. |
 | Fly a helicopter | Press **M**. Open **Vehicles & landmarks** and choose **Helicopter · Fort Calder** under **Vehicles to drive**. Select **Street → Reappear**, press **Z** to board and hold **Space** while the rotor spins up. |
+| Ride up the mountain | Press **M**, choose **Highmoor** and double-click the street in front of the cable car. Walk into a cabin and it takes you to the summit. Run over the end of the glider ramp there to sail back down. |
 | Drive a tank | Follow the same map steps with **Battle tank · Fort Calder**. Press **Z** to board, **WASD** to drive and **left-click** to fire. **Z** gets you out. |
 | Change the rules | Press **U** to trigger a tornado, flood or earthquake. For uninterrupted demolition, set **Police stars → None**. Choose **Back to normal** to restore the default rules. |
 | Reset or pause | **R** returns you to the plaza with all the damage intact. **Esc** opens the pause menu. Choose **Controls** for help or **Restart** for a fresh city. |
@@ -27,7 +28,29 @@ For a challenge, choose **Missions** or try to beat your best score in a two-min
 
 [More things to try](#first-flight) · [Vehicles](#vehicle-controls) · [Aircraft](#aircraft-controls) · [Districts and bridges](#districts-bridges-and-terrain) · [Pursuit and scoring](#pursuit-and-scoring)
 
-## What is new in 0.13.0
+## What is new in 0.14.0
+
+The world is almost four times as large. The city has an international airport in the south and a new town in the east, and behind Fernhill the roads climb through farmland and forest into the mountains. Press **M** to go anywhere. The controls are those of 0.13.0.
+
+| What | Where | What to try |
+| --- | --- | --- |
+| Airport | **Breakwater International**, southeast | Airliners land, taxi to their gates, are unloaded and refuelled, and take off again. Ground crews, baggage trains and fire engines work between them. South of the terminal lie two runways of 1.8 km. Bring something down on one and it closes. |
+| Freight and fuel | **Cargo City**, southwest | Freight halls, hangars and a fuel farm. Once its tanks burn, the fire runs across the apron to the parked planes. |
+| New town | **Meridian**, east | Glass towers around a park, with an opera, a museum and an arena. Walk into the glass lift of **The Needle** to ride up. Its mast carries radar and police radio. Without it both are dead for a minute. |
+| Mountains | **Highmoor**, north | A village with a square, a church, an ice rink and a ski jump. Step into a cable car for the ride to **Highmoor Summit**, almost 400 m up. Run over the end of the glider ramp there to sail back down: **W** is faster, **S** slower, **Space** lets go. |
+| Forest fires | Anywhere in the open country | Blasts, burning wrecks and lightning set grass, crops and trees on fire, and the wind carries it on. Rangers, fire crews and a flying boat fight it. Villages in its way can burn. |
+| Reactor | **Dynamo Flats**, northeast | Destroy its pumps or cooling towers and the core overheats. When it melts down you have 25 seconds to get 400 m away. The blast tears down what stands around it, and your armor does not recover inside the zone it leaves. |
+| Dam | **Stillwater Dam**, above Goldfield | Keep hitting the wall until it cracks. Seconds later the lake comes down the valley. |
+| Sawmill, farms and quarry | **Pinewood**, **Goldfield**, **Greyrock Quarry** | A mill at work and log piles that roll. Barns, silos and pastures. Blasting, an excavator and belts in the pit. The crate beside the explosives store holds six more demolition charges. |
+| Vehicles | Quarry, farms and airport | Haul truck, bulldozer, tractor, harvester, and the tugs, loaders, buses and fire tenders of the airport. **Z** gets you in. A fire tender sprays foam with the left mouse button. |
+| Hiding | Everywhere | In the dark, in smoke and mist and under trees police and army see you from less far. Shots and lamps give you away. |
+| Animals | Woods, pastures, streets and the bay | Deer, boars, foxes, hares, wolves and bears. Cows, sheep, goats, horses, hens, dogs and cats. Birds, ducks and dolphins. They run from noise, fire and you. |
+| Map and radar | **M** | The whole world with hills, contour lines, woods, roads and footpaths. Airliners, forest fires, burnt land and the danger circle of the reactor are on it while they last. |
+
+<details>
+<summary>Earlier releases</summary>
+
+## What was new in 0.13.0
 
 Things near you are drawn in far more detail. Rules, weapons and controls are those of 0.12.0.
 
@@ -53,9 +76,6 @@ Things near you are drawn in far more detail. Rules, weapons and controls are th
 
 To see it, choose **Play sandbox**, hold **C** to come down, press **F** to walk and go close. The detailed models appear within 24 m with **Quality** on High, 16 m on Medium and 10 m on Low. On High, fronts of towers have theirs within 45 m, things in your room within 12 m and people within 9 m. They need WebGL 2. The simple CPU renderer keeps the plain shapes.
 
-<details>
-<summary>Earlier releases and district guide</summary>
-
 ## What was new in 0.12.0
 
 - **Press X to pick the most dangerous target again.** Incoming missiles take priority, including ones behind you. Hold **X** to keep tracking a target. If a missile appears while you are tracking another enemy, release and press **X** again.
@@ -75,7 +95,7 @@ To try it, choose **Play sandbox**, press **U**, set **Traffic** to **Normal** a
 - **Upgrades.** Whatever you destroy earns points. Press **I** to spend them. You keep what you buy.
 - **Demolition charges** on **0**. Click a column, then another one. Step back and press **Y**. Hold **Y** to set them all off at once.
 - **Fly a helicopter or a jet.** Stand beside one and press **Z**.
-- **Eight new districts** around the old city: an army base, a container port, a refinery, a power station, an old town, a fairground, an airport and a suburb.
+- **Eight new districts** around the old city: an army base, a container port, a refinery, a power station, an old town, a fairground, an airport and a suburb. See [all districts](#districts-bridges-and-terrain).
 - **Night and thunderstorm.** Press **G** to change the light.
 - **Fire climbs** from floor to floor until a burnt-out tower falls.
 - **Disasters.** Press **U** for an earthquake, a tornado or a flood wave.
@@ -84,21 +104,6 @@ To try it, choose **Play sandbox**, press **U**, set **Traffic** to **Normal** a
 - **An elevated train** that derails when its track breaks.
 - **A seventh star.** Something very big comes for you.
 - **Music** that rises with the stars, and **gamepads**.
-
-### Where to find the new places
-
-| District | Where | What is there |
-| --- | --- | --- |
-| Fort Calder | Northwest | Army base, helipads, airstrip, motor pool and east quay |
-| Ironside Docks | West | Container port with cranes |
-| Cinder Point | Southwest | Refinery. Its tanks burn and blow up |
-| Breakwater Field | South | Civilian airport and long landing runway |
-| Brightwater Pier | Southeast | Fairground with a big wheel |
-| Lantern Quarter | East | Old town |
-| Dynamo Flats | Northeast | Power station. Without it the city goes dark |
-| Fernhill | North, behind Northbank | Houses and gardens |
-
-Press **M** to go to any of them.
 
 ## What was new in 0.10.1
 
@@ -138,7 +143,7 @@ Press **M** to go to any of them.
 
 </details>
 
-**Upgrading?** Finish your current run before reloading. The city resets on reload. Reopen `Faultline.html` and check for **v0.13.0** on the menu. The [previous release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) has the 0.12.0 game, and the [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) an [archive of earlier builds](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-archive.zip).
+**Upgrading?** Finish your current run before reloading. The city resets on reload. Reopen `Faultline.html` and check for **v0.14.0** on the menu. The [previous release](https://github.com/raulgobr/Faultline/releases/tag/v0.13.0) has the 0.13.0 game, and the [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) an [archive of earlier builds](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-archive.zip).
 
 ## First flight
 
@@ -152,8 +157,13 @@ Press **M** to go to any of them.
 8. **Blow up a petrol station.** The yellow marks on the map show them. Shoot a pump from a distance. The cars at the pumps go up as well.
 9. **Put on the mask.** Bring a tower down, stay in the dust and press **N**.
 10. **Take a tower down with charges.** Press **0** and click a few columns on one side of the ground floor. The card on the right says which way it will fall. Step back and press **Y**.
-11. **Play a mission.** Press **O**, pick one and start it. The card shows what is left to do and the time.
-12. **Get back to the plaza.** Press **R** to return to the opening viewpoint with the damage still in place. To restore the city, pause and choose **Restart**.
+11. **Close the airport.** Press **M**, choose **The Runways**, pick **Air** and reappear between the two runways. An airliner starts about once a minute, and the next one is already on its way in. Drop a meteor strike on the pavement. Everybody now uses the other runway until yours is cleared and mended.
+12. **Start a forest fire.** Reappear at the edge of a wood near **Pinewood** and throw a meteor into the trees. Rise and watch which way the wind carries the fire. A helicopter with a bucket and a flying boat come to put it out.
+13. **Melt down the reactor.** At **Dynamo Flats**, tear down the cooling towers or the pumps. A card shows how much cooling is left and then counts down 25 seconds. Hold **Shift** and get at least 400 m away. A large blast right at one of the domes starts the countdown at once.
+14. **Break the dam.** Press **M** and pick **Stillwater Dam** under **Vehicles & landmarks**. Hit the wall until the card says that it is cracking, then rise and watch the lake run down the valley.
+15. **Set off an avalanche.** On **Highmoor Summit** a bank of snow hangs over the western edge. Hit it with an Impulse bolt, step back and watch it run down to the village.
+16. **Play a mission.** Press **O**, pick one and start it. The card shows what is left to do and the time.
+17. **Get back to the plaza.** Press **R** to return to the opening viewpoint with the damage still in place. To restore the city, pause and choose **Restart**.
 
 ## Controls
 
@@ -203,6 +213,22 @@ Press **M** to go to any of them.
 
 When a vehicle is shot to pieces, you are thrown clear.
 
+Almost everything with wheels can be driven. New places to look:
+
+| Vehicle | Where |
+| --- | --- |
+| Haul truck and bulldozer | Greyrock Quarry, in the pit |
+| Tractors and harvester | Goldfield, in the fields and beside the barns |
+| Loaded hay truck | Goldfield, beside the straw stack. A spark or a shot sets its bales on fire. They burn for a minute and light whatever you drive it into. Get out in time: halfway the tank goes up |
+| Baggage tractor, aircraft fueller, apron bus, push-back tug and more | At the gates of Breakwater International, while an airliner stands there |
+| Airfield fire tender | In front of the fire station at Breakwater Field |
+| Timber harvester | At the edge of the wood above the sawmill in Pinewood. It saws off every tree that its head reaches |
+| School bus | Near the shops of Pinewood |
+| Snow groomer | Beside the ski jump in Highmoor |
+| City bus, box truck, log truck, dump truck, hay truck and camper | On the roads to Meridian, Pinewood, Highmoor, Goldfield and the quarry |
+
+In the airfield fire tender the left mouse button works the foam cannon.
+
 ### Aircraft controls
 
 | In the air | Helicopter | Jet |
@@ -217,7 +243,9 @@ When a vehicle is shot to pieces, you are thrown clear.
 | Aim at the most dangerous enemy | Hold X | Hold X |
 | Get out, also in the air | Z | Z |
 
-All parked helicopters and jets are at Fort Calder. The two jets point east over the water. Hold **W** and **Shift**, then press **Space** at 225 km/h. To land, hold **S** and come in low over the long runway at Breakwater Field. Below 70 m the wheels come out once you are slow enough, and a mark shows the start of the runway. If you get out in the air, you glide down, and Space lets you fly on.
+The **hang glider** on Highmoor Summit needs no key. Run over the end of its ramp, and it flies where you look. **W** makes it faster, **S** slower, and **Space** lets go. Wind that rises along a slope and the hot air over a fire carry it.
+
+Helicopters wait at Fort Calder, at the mountain rescue in Highmoor and beside the business jets in Cargo City. The two fighter jets are at Fort Calder and point east over the water. Hold **W** and **Shift**, then press **Space** at 225 km/h. To land, hold **S** and come in low over one of the two runways south of the airport. Below 70 m the wheels come out once you are slow enough, and a mark shows the start of the nearest runway. If you get out in the air, you glide down, and Space lets you fly on.
 
 ### Gamepad and touch
 
@@ -264,13 +292,38 @@ A grabbed object follows the aim point with its own inertia. Watch for **Pulling
 
 ## Districts, bridges and terrain
 
-The central island has 79 destructible buildings. Northbank adds 30 more across 24 blocks, with a waterfront promenade, two hospitals, markets, apartments, a library and parks. The city starts with 800 pedestrians in central Breakwater and 240 in Northbank. The distant skyline is scenery.
+| District | Where | What is there |
+| --- | --- | --- |
+| Breakwater | In the middle | The island with the towers, the plaza and the south quay |
+| Northbank | North of the island | Promenade, hospitals, markets and apartments |
+| Fort Calder | Northwest | Army base, helipads, airstrip, motor pool and east quay |
+| Ironside Docks | West | Container port with cranes |
+| Cinder Point | Southwest | Refinery. Its tanks burn and blow up |
+| Dynamo Flats | Northeast | Power station with reactors. Without it the city goes dark |
+| Lantern Quarter | East | Old town |
+| Brightwater Pier | Southeast | Fairground with a big wheel, and a stadium |
+| Meridian | Far east, over two causeways | New town with glass towers, opera, museum and arena |
+| Breakwater Field | South | The old terminal, with small planes and hangars |
+| Breakwater International | South, east of the old terminal | New terminal with two piers and twelve gates |
+| Cargo City | South, west of the old terminal | Freight halls, hangars, control tower and fuel farm |
+| The Runways | Far south | Two runways and the taxiways between them |
+| Fernhill | North, behind Northbank | Houses and gardens |
+| Pinewood | Northwest, in the forest | Timber town with a sawmill, cabins and a camp |
+| Highmoor | Far north, below the summit | Mountain village with the cable car |
+| Goldfield | Northeast | Farms with barns, silos and pastures |
+| Greyrock Quarry | Far northeast | Quarry with a cement works |
+
+Between them lies open country with **Highmoor Summit**, **Larch Lake**, **Stillwater Reservoir** and its dam, and two lookouts, **Pinewood Lookout** and **Crag Tower**.
+
+The central island has 79 destructible buildings. Northbank adds 30 more across 24 blocks, with a waterfront promenade, two hospitals, markets, apartments, a library and parks. The city starts with 800 pedestrians in central Breakwater and 240 in Northbank. The skyline and the mountains on the horizon are scenery.
 
 The city simulates traffic in detail near you. Drivers on distant streets wait until you approach, so you can travel across the whole city without simulating every vehicle at once. The map shows where a crossing has lost support.
 
 **Northbank Bridge** links the island to Northbank. **West Harbor Bridge**, **East Harbor Bridge** and **South Harbor Bridge** carry traffic to the outer districts. All four crossings have walkable decks, individual roadway sections, cable stays, anchors and supporting piers. A hit can tear out part of a lane while adjacent lanes remain. Losing enough support can make the deck sag, twist and fail in sequence. Drivers brake for queues, wrecks and holes. Cars that lose wheel support carry their momentum into the fall.
 
-**M** opens a live map with an **Overview** and individual views for **Breakwater**, **Northbank** and the eight outer districts. Use a bridge button to inspect gaps and the **Open**, **Damaged** or **Closed** status. A red cross marks where a road ends. Landmark labels track damage. The map also shows petrol stations, vehicles that are free to drive (blue squares, the ships at the quay among them), fires, fire crews, ambulances, police (diamonds), army (triangles), landing craft and ground rubble. A legend beside it explains the marks.
+**M** opens a live map of the whole world. Hills are shaded and have contour lines. Woods, lakes, snow and fields have their own colors, and the runways carry their numbers. The buttons beside it lead to an **Overview** and to every district. Turn the wheel to zoom, drag to look around and click where you want to go: a street, the summit, a runway. Where nobody can stand, such as in a lake or inside a house, it picks the nearest clear spot and says so.
+
+Use a bridge button to inspect gaps and the **Open**, **Damaged** or **Closed** status. A red cross marks where a road ends. Landmark labels track damage. The map also shows petrol stations, vehicles that are free to drive (blue squares, the ships at the quay among them), airliners, cable cars, fires, burnt forest, fire crews, ambulances, police (diamonds), army (triangles), landing craft and ground rubble. The legend beside it explains what is in the picture at that moment. The radar in the corner shows the same around you, and animals close by as well.
 
 Choose **Street** for a road, intact deck or accessible crater floor, **Roof** for a surviving roof, or **Air** to set an altitude. Check the proposed landing before confirming. The game searches for a clear spot and can switch to flight over gaps or water. If the surface changes just as you confirm, check the revised landing and press **Reappear** again.
 
@@ -310,9 +363,19 @@ These intervals apply once enough damage has been reported. Patrol officers enga
 
 **The F-16s** come in from more than a kilometre away, fire up to two missiles each on the way, pass low overhead and turn around for the next run. A missile follows you while it sees you. The HUD shows **Missile incoming**, a marker shows where it is, and beeps get faster as it comes closer. Break its view with a building, vanish with **V**, or shoot it down. Press **X** when the warning sounds and hold it to follow the missile. If several are in clear sight, the one expected to reach you soonest comes first. A direct hit costs about 8% armor. What it hits instead of you takes real damage, and that damage gives you no points and no stars. A jet that is shot down trails smoke and crashes into whatever is below. It is worth 1,500 points.
 
+**What you destroy is missing later.**
+
+- Tanks, trucks, helicopters and jets that you blow up at Fort Calder are missing from the attacks for five minutes.
+- With most of the tanks at Cinder Point gone, the army drives slower for the rest of the run. Two minutes later the petrol stations are dry and no longer blow up.
+- Without the radar dome at Fort Calder and the control tower of the airport, aircraft come later and have to get closer to find you.
+- For a minute after the television mast in Fernhill has fallen, the search for you does not widen.
+- Meridian, Pinewood, Highmoor and the airport have police, fire or rescue stations of their own. One that is torn down sends nobody any more, and help has to come from the tunnels.
+- A large transformer that blows up within 25 m of Goliath stops it for six seconds, with its cooling vents open. The boxes at street corners are too small for that.
+- A **Gravity well** pulls police cars, trucks and helicopters along.
+
 **Smoke empties the streets.** People on the pavement who can see a fire, an explosion or the dust of a collapse are frightened, up to about 180 m away. Buildings hide it from them. They run until it is out of sight and calm down after that. Police cars and fire engines still get through: drivers and pedestrians make way for a siren.
 
-**V** and **M** preserve your stars while you disappear. Vanishing releases held objects and grapples. Pursuers search around your last known location, then widen their search after you return. They can spot you again or trace your gunfire. A melee hit on a person or response unit also gives away your position. Staying quiet and out of sight eventually lowers the wanted level.
+**V** and **M** preserve your stars while you disappear. Vanishing releases held objects and grapples. Pursuers search around your last known location, then widen their search after you return. They can spot you again or trace your gunfire. A melee hit on a person or response unit also gives away your position. Staying quiet and out of sight eventually lowers the wanted level. In the dark, in mist, in smoke and under trees they see you from less far. A fire close by and the lamps of your own vehicle give you away.
 
 Red and orange rings mark enemies. Gold marks the current focus. **X** locks the most dangerous enemy in clear sight, also one behind you.
 
@@ -335,7 +398,7 @@ Hits use the detailed pose. A glancing hit can cause a stagger, an interrupted s
 - **Compatibility graphics.** If WebGL 2 is unavailable, the game starts with simpler CPU graphics at Low detail and muted audio. Use the speaker button to enable sound. Press **G** to change the sky and colors in this mode. If the graphics context fails during play, the game tries to switch renderers while keeping the run alive.
 - **Lost mouse aim.** Press **L** after a screenshot or focus change to request capture without firing. Ordinary cursor movement and the arrow keys still work without capture.
 - **Stuck or falling.** Use **Space** to launch, **R** to return to the plaza, or **M** to select a clear arrival. Falling through a broken span engages flight over the water. Release **C** before descending again.
-- **Run interrupted.** If a message appears, record the displayed version and error. Close it and start a fresh run. If the portable file is missing or damaged, download [a fresh copy](https://github.com/raulgobr/Faultline/releases/download/v0.13.0/Faultline.html).
+- **Run interrupted.** If a message appears, record the displayed version and error. Close it and start a fresh run. If the portable file is missing or damaged, download [a fresh copy](https://github.com/raulgobr/Faultline/releases/download/v0.14.0/Faultline.html).
 - **Saved records.** Restarting, reloading or returning to the main menu ends the current city. All-time totals, settings and the Time attack best use local browser storage when permitted. A different browser, profile or file location can show different records. Private browsing and clearing site data can remove saved records.
 
 ## How the simulation works
@@ -383,15 +446,15 @@ For a broader check, run each command separately. The simulation scripts run wit
 | `node --max-old-space-size=512 --expose-gc tools/sim/restart.mjs` | Loads Dynamo Flats, draws one frame and closes the city while keeping the renderer alive. Reports heap use and any tracked objects still held after four collections. Pass a checkout directory to compare an older build in a separate process. |
 | `npm run audit` | Validates the findings and rebuilds `reports/Faultline-audit.html` from the saved frames, templates and measurements in `audit/`. Rebuilding does not remeasure anything. |
 
-See the [0.13.0 test results](SESSION_NOTES.md#results-of-0130) for the frame rates and gameplay checks, and the [0.12.0 results](SESSION_NOTES.md#results-of-0120) with their [recorded measurements](reports/Faultline-0.12.0.json) to compare. The [0.7.5 realism results](reports/Faultline-Realism-Results.md) describe the earlier [audit evidence](audit/realism-075/README.md). For the interactive report or to run `npm run audit` in a fresh clone, extract [Faultline-reports.zip](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-reports.zip) into the project folder first. It contains the saved images and video used by the audit.
+See the [0.14.0 test results](SESSION_NOTES.md#results-of-0140) and their [recorded measurements](reports/Faultline-0.14.0.json) for the frame rates and gameplay checks, and the [0.13.0 results](SESSION_NOTES.md#results-of-0130) with their [recorded measurements](reports/Faultline-0.13.0.json) to compare. The [0.7.5 realism results](reports/Faultline-Realism-Results.md) describe the earlier [audit evidence](audit/realism-075/README.md). For the interactive report or to run `npm run audit` in a fresh clone, extract [Faultline-reports.zip](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-reports.zip) into the project folder first. It contains the saved images and video used by the audit.
 
 ### Folders
 
-The [0.13.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.13.0) has the offline game and its [SHA-256 checksum](https://github.com/raulgobr/Faultline/releases/download/v0.13.0/SHA256SUMS.txt).
+The [0.14.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) has the offline game and its [SHA-256 checksum](https://github.com/raulgobr/Faultline/releases/download/v0.14.0/SHA256SUMS.txt). The [0.13.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.13.0) has the previous game.
 
-The [0.12.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) has the previous game, the trailer and a [media pack with ten screenshots](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Reddit.zip). Extract the media pack into `reports/` to restore the promotional files.
+The [0.12.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) has that game, the trailer and a [media pack with ten screenshots](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Reddit.zip). Extract the media pack into `reports/` to restore the promotional files.
 
-The [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) has that game and three optional ZIP files. To restore the older files in a fresh clone, save the two games as `archive/v0.12.0/Faultline.html` and `archive/v0.11.1/Faultline.html` and extract the ZIP files into the project folder. `Faultline-archive.zip` contains earlier games, `Faultline-reports.zip` contains reports and audit evidence, and `Faultline-captures.zip` contains early screenshots and graphics tests.
+The [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) has that game and three optional ZIP files. To restore the older files in a fresh clone, save the three games as `archive/v0.13.0/Faultline.html`, `archive/v0.12.0/Faultline.html` and `archive/v0.11.1/Faultline.html` and extract the ZIP files into the project folder. `Faultline-archive.zip` contains earlier games, `Faultline-reports.zip` contains reports and audit evidence, and `Faultline-captures.zip` contains early screenshots and graphics tests.
 
 | Name | What is in it |
 | --- | --- |
@@ -401,6 +464,7 @@ The [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1)
 | `src/`, `public/`, `index.html` | The game's code, pictures, sounds and fonts. |
 | `src/assets/models/` | The detailed models for close views, one file per subject. A script writes them, nobody edits them by hand. |
 | `tools/models/` | The code those models are made from. It is not part of the game. |
+| `tools/terrain/` | The code that shapes the mountains. It writes the files `src/game/terrain-*.js` with data in them. |
 | `test/`, `tools/`, `scripts/` | Tests, measuring tools and the build. |
 | `audit/` | Measurements behind the reports. |
 | `dist/`, `node_modules/` | Made by `npm`. Nothing in there is edited by hand. |
@@ -409,17 +473,19 @@ The [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1)
 
 Each tool lives in `tools/`. Browser tools start a headless browser on the graphics card; run one at a time.
 
-- `tools/gpu`: GPU captures of scenes and render pass timings in headless Chrome. `node tools/gpu/run.mjs city --out=tools/gpu/out/city --look=day --quality=high`. Scene groups: showroom, damage, units, city, tower, dust, blast, ground, crater, settled, meteor, finish, parks, cars. Add `--bench` or `--passes` for timings.
+- `tools/gpu`: GPU captures of scenes and render pass timings in headless Chrome. `node tools/gpu/run.mjs city --out=tools/gpu/out/city --look=day --quality=high`. Scene groups: showroom, damage, units, city, tower, dust, blast, ground, crater, settled, meteor, finish, parks, cars, and since 0.14.0 highmoor, goldfield, pinewood, meridian, halls, quarryPit, runways, flights, ramp, concourse, cargo, country, forest, undergrowth, wildfire, animals, livestock, birds, sealife, cableway, reservoir, meltdown, cloud. `tools/gpu/scenes.mjs` lists all of them. `--areas=highmoor` builds that district only and loads much faster. Add `--bench` or `--passes` for timings.
 - `tools/gpu/model.mjs`: shows one baked model by itself from five sides. `SHAPE=turfA node tools/gpu/run.mjs model --only=model-front,model-near --out=<folder>`. `MAT`, `COLOR` and `PARAM` set the material number, the colour and the parameter of the part. `FAR=2` steps back, `AT=.8` looks higher. Several names with commas stand in a row. `tools/gpu/studio.mjs` does the same for a freshly baked file and stays open between pictures. Its head explains the options.
 - `tools/models`: the detailed models. `node tools/models/bake.mjs <set>` runs `tools/models/<set>.mjs`, prints the triangles of each model and writes `src/assets/models/<set>.bin`. `--dry` only prints. `kit.mjs` has small pieces for all of them, such as bolts, hinges, lamps, hoses and grilles, and lists them at its head. See [Baked models](src/render/README.md#baked-models).
+- `tools/terrain`: the shape of the open country. `node tools/terrain/bake.mjs` works out the hills, the lake and what grows where, then `slopes.mjs` lays one hill back behind its field and `trails.mjs` adds the footpaths and streams. `--look=<folder>` also writes pictures of the land from above.
 - `tools/sim`: CPU cost of the simulation and of drawing, with no browser. `node --max-old-space-size=512 tools/sim/bench.mjs idle,tower,barrage`. Also `tools/sim/draw.mjs` (`--against=<folder>` compares another checkout) and `tools/sim/crowd-build.mjs` (`--root=<folder>`).
 - `tools/sky`: measures the photographed sky module on the graphics card. `node tools/sky/run.mjs --browser=chrome --look=day,gold,rain --shots`.
 - `tools/audio`: renders the sound mixer offline and writes a WAV, a spectrogram and numbers for each scene. `node tools/audio/run.mjs mayhem,siren-street --out=<folder>`. Use `--list` to see every scene.
+- `tools/gpu/map.mjs`: draws the map and the radar with the real districts and says how long each picture took. `node tools/gpu/map.mjs --areas=all --shots=overview,airfield,radar:0:60:1064 --out=<folder>`.
 - `tools/hud`: draws the HUD, the map and the menus in many states and window sizes, and lists panels that cover each other. `node tools/hud/run.mjs --out=<folder> --size=1366x768,1879x922`. Add a **t** to a size for a touchscreen.
 - `tools/people`: builds the models of the people in `src/assets/`.
 - `tools/shell`: opens the portable file the way a player does and reports time to menu, time to first frame and long frames. `node tools/shell/run.mjs Faultline.html --browser=firefox --wait`. Needs `playwright-core`.
 - `tools/e2e` plays the portable file with real keys and mouse in Firefox and Chrome. Run `node tools/e2e/play.mjs Faultline.html --browser=both --seconds=45`. Compare two saved results with `node tools/e2e/compare.mjs old.json new.json`. For this release, `node tools/e2e/tour.mjs Faultline.html --browser=firefox --only=flood,sandbox --strict` checks the flood and sandbox controls. Omit `--only=flood,sandbox` for the whole tour. `node tools/e2e/rate.mjs old.html new.html --browser=firefox` compares the frame rate of two builds in turns. `node tools/e2e/places.mjs game.html` measures one picture at fixed places of all districts, `node tools/e2e/strain.mjs game.html --only=quake,boss` during the big events.
-- `tools/art`: rebuilds the pictures. `python3 tools/art/build-sky.py <folder>` for the skies, `python3 -I tools/art/build-pbr.py <folder> --fetch` for the surfaces, `python3 -I tools/art/canopy.py <folder> public/art/canopy.webp` for the trees. See [ARTWORK.md](ARTWORK.md).
+- `tools/art`: rebuilds the pictures. `python3 tools/art/build-sky.py <folder>` for the skies, `python3 -I tools/art/build-pbr.py <folder> --fetch` for the surfaces, `python3 -I tools/art/canopy.py <folder> public/art/canopy.webp` for the trees, `tools/art/build-needles.py` for the twigs of the forest. See [ARTWORK.md](ARTWORK.md).
 
 ### Source guide
 
@@ -428,24 +494,31 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
 - `src/graphics.js` owns the canvas and the WebGL context, loads the pictures, and switches to the CPU renderer when WebGL is missing or lost.
 - `src/faults.js` skips a frame that throws an error, and ends the run only when errors keep coming.
 - `src/capture.js` saves screenshots as PNG files, with or without the HUD.
-- `src/ui.js`, `src/map.js`, `src/stats.js`, the style sheets and `index.html` hold the menus, HUD, map, settings and reports. `src/hud-craft.js` and `src/hud-air.js` have the prompts and the panel for vehicles, `src/hud-cards.js` the cards on the right, `src/hud-news.js` the news and the names of the districts, `src/hud-marks.js` the marks on places, `src/hud-keys.js` the names of the keys, `src/hud-room.js` knows where the words of the HUD are, `src/console.js` is the frame of the pages Missions, Upgrades and Sandbox, `src/help.js` has the page with all controls, `src/guide.js` decides when a hint is due, and `src/map-marks.js` draws the marks of the map and its legend.
+- `src/ui.js`, `src/map.js`, `src/stats.js`, the style sheets and `index.html` hold the menus, HUD, map, settings and reports. `src/hud-craft.js` and `src/hud-air.js` have the prompts and the panel for vehicles, `src/hud-cards.js` the cards on the right, `src/hud-news.js` the news and the names of the districts, `src/hud-marks.js` the marks on places, `src/hud-keys.js` the names of the keys, `src/hud-room.js` knows where the words of the HUD are, `src/console.js` is the frame of the pages Missions, Upgrades and Sandbox, `src/help.js` has the page with all controls, `src/guide.js` decides when a hint is due.
+- The map has files of its own. `src/map.js` shows the opened map and the radar. `src/map-sheets.js` keeps what stands still as pictures and repaints only the pieces that have changed. `src/map-paint.js`, `src/map-relief.js`, `src/map-country.js`, `src/map-lines.js` and `src/map-airfield.js` paint those pictures. `src/map-layers.js` and `src/map-live.js` draw what moves, `src/map-marks.js` the symbols, `src/map-names.js` the names and `src/map-legend.js` the legend. `src/map-places.js` lists where one can travel to.
 - `src/assets/people.bin` and `people.json` hold the models of the people, `src/assets/models/*.bin` the detailed models of everything else.
 - `src/render/` is the deferred renderer. Its passes, module shape and shader rules are in [src/render/README.md](src/render/README.md). `src/render/materials/` has one file per family of surfaces.
 - `src/game/` holds the simulation and the rules. Its files are grouped by name:
   - Loop and player: `clock.js`, `performance.js`, `viewport.js`, `input.js`, `player.js`, `flight.js`, `navigation.js`, `settings.js`, `looks.js`, `next-run.js` (the city that waits behind the menu), `progress.js`, `card.js`.
-  - City: `arena.js` with `arena-tools.js` (the tools of the player) and `arena-blast.js` (blasts and cuts), `district.js`, `boroughs.js`, `northbank*.js`, `harbor.js`, `boats.js` (courses and hulls), `boat-damage.js`, `hull-mesh.js`, `fleet-motion.js`, `fleet-view.js`, `flotsam.js`, `flora*.js` (how trees grow and what is drawn of them), `street-props.js`, `street-plan.js`, `street-furniture.js`, `sculptures.js`, `road-course.js`, `signals.js`, `world.js`, `interior.js`, `vessels.js` (ships at the quay), `ship-*.js` (how a large ship is drawn), `ferry-model.js`, `launch-model.js`, `tug-model.js` and `barge-model.js` (boats on the rivers), `station-*.js` (stations of the elevated railway), `roof-looks.js` and `roof-things.js` (what is drawn on a roof), `outer-roads.js` (the tunnels), `far-*.js`.
-  - Districts: `areas/` has a family of files for each of the outer districts. `areas/*-models.js` say where the baked models of a district belong.
+  - Systems: `systems.js` lists everything that goes on beside the crowd and the police, such as fire, trains, air traffic or the reactor, and says what such a system may offer.
+  - City: `arena.js` with `arena-tools.js` (the tools of the player) and `arena-blast.js` (blasts and cuts), `district.js`, `boroughs.js`, `northbank*.js`, `harbor.js`, `boats.js` (courses and hulls), `boat-damage.js`, `hull-mesh.js`, `fleet-motion.js`, `fleet-view.js`, `flotsam.js`, `flora*.js` (how trees grow and what is drawn of them), `street-props.js`, `street-plan.js`, `street-furniture.js`, `sculptures.js`, `road-course.js`, `signals.js`, `world.js`, `interior.js`, `vessels.js` (ships at the quay), `ship-*.js` (how a large ship is drawn), `ferry-model.js`, `launch-model.js`, `tug-model.js` and `barge-model.js` (boats on the rivers), `station-*.js` (stations of the elevated railway), `roof-looks.js` and `roof-things.js` (what is drawn on a roof), `outer-roads.js` and `tunnel-cover.js` (the tunnels), `far-*.js`.
+  - Open country: `world.js` (which places are flat, where streets leave them and where one may go), `terrain.js` with `terrain-data.js` and `terrain-file.js` (heights and what grows there), `terrain-far.js` (mountains on the horizon), `flat-seam.js` (the ground under towns), `terrain-contact.js` and `footing-*.js` (feet, wheels and wreckage on a slope, loose boulders), `country-cover*.js` (grass, crops, bushes, stones), `country-places.js` (names of sights).
+  - Forest and fire: `forest*.js` (which trees stand where, how they break and burn, what is drawn of them), `wildfire*.js` (fire in the open country and those who fight it), `waterbomber.js`, `firecopter.js`, `timber-fire.js` (burning timber houses).
+  - Animals: `wildlife*.js` (deer, boars, foxes, hares, wolves, bears), `livestock*.js` (farm animals and pets), `birds*.js`, `sealife*.js` (ducks, swans, dolphins, fish, seals, a whale).
+  - Airport: `airfield-plan.js` (runways, taxiways and stands, used by everybody), `airfield.js` (whether a runway is clear, its lamps), `airtraffic*.js` (landings, taxiing and departures), `airliner-*.js` (the aircraft), `ramp*.js` (work at the stands and the fire brigade of the airport).
+  - Power station, dam and cable cars: `reactor*.js` (cooling, meltdown, blast and the zone after it), `reservoir*.js` (the wall, the lake and the wave), `cableway*.js` (line, cabins, summit and hang glider).
+  - Districts: `areas/` has a family of files for each of the outer districts, `areas/index.js` lists them. `areas/kit.js` has what a builder of a district may use. `areas/ways*.js` and `areas/shore.js` build roads, causeways and banks. `areas/*-models.js` say where the baked models of a district belong.
   - Destruction: `structure.js`, `collapse.js`, `front.js`, `crush-front.js`, `block.js`, `snap.js`, `crumple.js`, `footing.js`, `spoil.js`, `debris.js`, `burial.js`, `physics.js`, `solver.js`, `column-impact.js`, `masonry.js`, `tower-parts.js`, `bearings.js`, `crush.js`, `fracture-detail.js`, `section-contact.js`, `pile-contact.js`, `roof-support.js`, `held-impact.js`, `meteor-roof.js`, `craters.js`, `crater-mesh.js`, `ruins.js`, `ruin-model.js`, `wreckage.js`, `rubble-impact.js`.
   - Bridges: `bridge-*.js`.
   - Driving: `pilot.js` (getting in and out, controls, hits), `pilot-tank.js`, `pilot-boat.js`, `pilot-car.js` (one file per family), `pilot-tools.js` and `lens-room.js` (the camera behind a vehicle), `tank-*.js`, `wheel-drive.js`, `car-road.js`, `car-show.js`, `boat-handling.js`, `boat-contact.js`, `boat-crew.js`, `deck-gun.js`, `garage.js` and `army-post.js` (tanks that wait for you).
   - Inside buildings: `floor-plan.js` (rooms, doors and stairs of a tower), `indoors.js`, `openings.js`, `stairs.js`, `indoor-*.js` (damage inside), `window-holes.js` (ways in through a broken front), `wall-tear.js`, `ride.js` (falling along with a building), `tenants.js` and `tenant-hit.js` (who sits in the rooms), `furnish*.js`, `furniture*.js`, `room-*.js`.
   - Petrol stations: `petrol.js`, `petrol-lots.js` (where they stand), `petrol-model.js`.
-  - Vehicles: `automotive*.js`, `traffic*.js`, `quay-traffic.js`, `junctions.js`, `obstacles.js`, `driving.js`, `guided-cars.js`, `car-*.js` (doors, panels, explosions), `driver-alarm.js`, `player-traffic.js`, `newcomers.js` (cars that replace lost ones), `siren-lane.js`, `shove.js`, `street-graph.js`, `route-legs.js`, `transit.js`, `wheel-hull.js`, `movers.js`, `fleet*.js`, `helicopter-*.js`, `rail-shapes.js` (the baked pieces of the railway), `truck-*.js` (what the tanker and the trucks share), `cabin-*.js` (the inside of cars and who drives them).
-  - People: `crowd*.js` (simulation, routing, mood, reactions, crews, bodies, outfits), `smoke-sight.js` (who sees which smoke), `wardrobe.js`, `walker.js`, `person-contact.js`, `street-population.js`, `occupants.js`, `drivers.js`, `evacuation.js`, `ragdoll.js`, `fall*.js`, `struggle.js`, `wounded.js`, `blood.js` (how people fall).
+  - Vehicles: `automotive*.js`, `traffic*.js`, `quay-traffic.js`, `junctions.js`, `obstacles.js`, `driving.js`, `guided-cars.js`, `car-*.js` (doors, panels, explosions), `driver-alarm.js`, `player-traffic.js`, `newcomers.js` (cars that replace lost ones), `siren-lane.js`, `shove.js`, `street-graph.js`, `route-legs.js`, `transit.js`, `wheel-hull.js`, `movers.js`, `fleet*.js`, `automotive-country.js` (lorries, buses, tractors and campers), `district-traffic.js` (which cars belong to which district), `farm-machines.js`, `helicopter-*.js`, `rail-shapes.js` (the baked pieces of the railway), `truck-*.js` (what the tanker and the trucks share), `cabin-*.js` (the inside of cars and who drives them).
+  - People: `crowd*.js` (simulation, routing, mood, reactions, crews, bodies, outfits; `crowd-exodus.js` knows the way out of a place in danger), `smoke-sight.js` (who sees which smoke), `wardrobe.js`, `walker.js`, `person-contact.js`, `street-population.js`, `occupants.js`, `drivers.js`, `evacuation.js`, `ragdoll.js`, `fall*.js`, `struggle.js`, `wounded.js`, `blood.js` (how people fall).
   - Weapons: `device.js`, `autocannon.js`, `melee*.js`, `grapple.js`, `gun.js`, `targets.js` (rings and the lock of X), `threat.js` (who is how dangerous), `sighting.js`, `head-mesh.js`, `body-mesh.js`, `weapon-mesh.js`, `shotgun*.js`, `wall-bite.js`, `mask.js`.
-  - Pursuit: `difficulty.js` (dispatch intervals and unit limits), `response.js` (stars and units), `response-fire.js`, `response-losses.js`, `response-withdraw.js`, `arrivals.js` (the way into the city), `landing-*.js` and `slipway.js` (boats that bring vehicles), `army-*.js`, `soldier*.js`, `ambulance.js`, `medic*.js`, `sortie.js` (how the F-16s fly), `missiles.js`, `fighter-*.js` (their models), `unit-wrecks.js`, `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`.
+  - Pursuit: `difficulty.js` (dispatch intervals and unit limits), `response.js` (stars and units), `response-fire.js`, `response-losses.js`, `response-withdraw.js`, `arrivals.js` (the way into the city), `landing-*.js` and `slipway.js` (boats that bring vehicles), `army-*.js`, `soldier*.js`, `ambulance.js`, `medic*.js`, `sortie.js` (how the F-16s fly), `missiles.js`, `fighter-*.js` (their models), `unit-wrecks.js`, `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`, `stations.js` (police, fire and rescue stations of the new districts), `fort-strength.js`, `fuel.js`, `command.js` (what the army lacks once its places are destroyed), `visibility.js` (how well the player can be seen).
   - Effects and sound: `effects*.js`, `audio*.js`, `dust-feed.js`, `labels.js`.
-  - Drawing support: `render-scene.js`, `batches.js` and `resident-batch.js` prepare the lists of objects the renderer draws. `pile-queue.js` spreads the models of growing rubble piles over several pictures. `occlusion.js` and `shadow-projection.js` leave out what cannot be seen. `motion.js` and `tracks.js` tell the temporal filter where moving bodies were a picture ago. `ground-light.js` and `history-map.js` mark the ground. `software*.js` are the CPU fallback: `software.js` rasterizes, `software-solids.js`, `software-city.js` and `software-sprites.js` draw shapes, towers and effects, `software-materials.js` bakes the textures.
+  - Drawing support: `render-scene.js`, `batches.js` and `resident-batch.js` prepare the lists of objects the renderer draws. `static-sectors.js` holds what never moves in pieces that are only drawn when they are in view, `afar.js` leaves only the large parts of what is far away, `ground-cells.js` only the road markings around the player, and `land-casters.js` packs the shadows of the whole land. `pile-queue.js` spreads the models of growing rubble piles over several pictures. `occlusion.js` and `shadow-projection.js` leave out what cannot be seen. `motion.js` and `tracks.js` tell the temporal filter where moving bodies were a picture ago. `ground-light.js` and `history-map.js` mark the ground. `software*.js` are the CPU fallback: `software.js` rasterizes, `software-solids.js`, `software-city.js` and `software-sprites.js` draw shapes, towers and effects, `software-materials.js` bakes the textures.
   - Close views: `close-ups.js` (which shapes have a detailed twin), `finishes.js` (the numbers of the surfaces a baked model can name), `model-file.js` (the file format), `close-bays.js` and `close-facades.js` (detailed windows and walls on the towers near the player), `close-towers.js` and `masonry-bays.js` (which models the glass and the brick towers use), `front-fittings.js` (fire escapes, balconies, air conditioners), `portal.js` (street doors), `shop-bays.js` (shops with goods and a room behind), `room-close.js` (furniture near the player), `greens.js` and `meadow.js` (grass, hedges and flower beds).
   - Shared: `common.js` (math, shapes and material numbers), `geometry.js`, `sculpt.js`, `bake.js` (meshes made at the start).
 

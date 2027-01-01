@@ -3,6 +3,8 @@ import {pavement} from './crowd-routing.js'
 import {keepAshore} from './crowd-streets.js'
 import {JOINTS,CHEST,SHOULDER,KNEE,HEAD} from './ragdoll.js'
 import {onSofa} from './tenants.js'
+import {NATURE} from './world.js'
+import {gradient,inCountry} from './terrain-contact.js'
 
 // Everything that one falling body can touch: the ground below each joint, a
 // few solids nearby and the vehicles around it. Looking for solids costs a
@@ -16,6 +18,9 @@ const BURIED=.34
 const probe={p:vec(),onRubble:false}
 const middle={x:0,y:0,z:0},half={x:0,y:0,z:0}
 const spot={x:0,y:0,z:0}
+const hill={x:0,z:0}
+// The steepest ground that a joint rolls down. Anything above stops it like a wall.
+const steepest=rise=>Math.max(-1.6,Math.min(1.6,rise))
 
 // Side view of a vehicle from its nose to its tail: the share of its length
 // and the height of the metal there. The physics world knows two boxes that
@@ -60,12 +65,20 @@ export class Ground{
   height(x,y,z){return floorAt(this.crowd,this.person.indoor,x,y,z)}
   level(body){
     const {p,o,v,base,radius,slope}=body,field=this.crowd.arena.craters,open=!!field?.list?.length
-    body.sloped=false
+    // On a hillside they roll and slide down until it is level enough to lie.
+    const wild=p[2]<NATURE.bottom&&!this.person.indoor&&inCountry(p[0],p[2])
+    body.sloped=wild
     for(let i=0,j=0;i<JOINTS;i++,j+=3){
       const x=p[j],y=p[j+1],z=p[j+2],foot=y-radius[i]
       let level=this.height(x,y,z)
       slope[i*2]=slope[i*2+1]=0
-      if(level>foot+LEDGE){
+      if(wild){
+        if(level>foot-.05){
+          gradient(x,z,hill,.3,this.crowd.arena)
+          slope[i*2]=steepest(hill.x)
+          slope[i*2+1]=steepest(hill.z)
+        }
+      }else if(level>foot+LEDGE){
         // Beside a kerb or the edge of a floor. Stop there instead of jumping up.
         const before=this.height(o[j],y,o[j+2])
         if(before<level-LEDGE*.7){
@@ -77,8 +90,8 @@ export class Ground{
       }else if(open&&level>foot-.05){
         const gx=field.heightAt(x+.07,z),gz=field.heightAt(x,z+.07),at=field.heightAt(x,z)
         if(at!=null&&gx!=null&&gz!=null){
-          slope[i*2]=Math.max(-1.6,Math.min(1.6,(gx-at)/.07))
-          slope[i*2+1]=Math.max(-1.6,Math.min(1.6,(gz-at)/.07))
+          slope[i*2]=steepest((gx-at)/.07)
+          slope[i*2+1]=steepest((gz-at)/.07)
           body.sloped=true
         }
       }

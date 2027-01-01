@@ -1,0 +1,2379 @@
+{
+ "version": "0.14.0",
+ "sha256": "247ee035ae8f414ec54aef726fc09e999e40636dc87b2ad7941341a096ab53f0",
+ "bytes": 83946004,
+ "date": "1 January 2027",
+ "tour": {
+  "browser": "Firefox 162.0",
+  "renderer": "AMD Radeon RX 7800 XT (radeonsi, navi32, LLVM 20.1.2, DRM 3.64, 7.0.0-56-generic)",
+  "results": [
+   {
+    "name": "mask",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "a tower came down",
+     "dust reached the player",
+     "N puts the mask on",
+     "N takes it off",
+     "detail 35.9 / 7.4 / 33.3 / 9.4, contrast 48.8 / 20.5 / 46.1 / 23.6, brightness 90 / 77 / 90 / 71 (clear air / dust / mask / dust)",
+     "the dust hides the street",
+     "the mask shows more detail",
+     "and more contrast"
+    ],
+    "seconds": 26,
+    "frames": {
+     "slow": [
+      {
+       "from": 10419.26,
+       "ms": 395,
+       "t": 1.2,
+       "p": [
+        3,
+        2,
+        61
+       ],
+       "kinds": {
+        "arrival": 1
+       }
+      }
+     ],
+     "city": 10,
+     "fps": 34,
+     "median": 33.2,
+     "p95": 50.2,
+     "worst": 382.8,
+     "script": 21.5,
+     "scriptP95": 32.7
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "shotgun",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "the display names it",
+     "a wall in sight",
+     "two shots",
+     "pumped after each",
+     "the wall took damage at 7 m",
+     "cases dropped",
+     "4 shots in 2.7 s",
+     "a car near by",
+     "the car took 57 % damage from 10 m"
+    ],
+    "seconds": 17,
+    "frames": {
+     "slow": [],
+     "city": 15,
+     "fps": 58,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 83.4,
+     "script": 8,
+     "scriptP95": 12.3
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "people",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "8 people around",
+     "killed with the katana",
+     "the body lies there",
+     "still there 7 s later",
+     "killed with the axe",
+     "killed with the shotgun",
+     "killed with the 50 mm gun",
+     "somebody was hit",
+     "the first body is still there after 16 s",
+     "2 stains of blood, up to 1.56 % of a picture"
+    ],
+    "seconds": 27,
+    "frames": {
+     "slow": [],
+     "city": 25,
+     "fps": 59,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 99.4,
+     "script": 8.3,
+     "scriptP95": 12.6
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "ambulance",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "people near the western bridge",
+     "there are casualties, 1 dead and 1 hurt",
+     "an ambulance is on its way at zero stars",
+     "it comes in from outside the city",
+     "it stopped 20 m from them",
+     "two paramedics got out",
+     "somebody is taken aboard",
+     "it drives away",
+     "called +0 s, there +37 s, crew out +38 s, with a patient +46 s, stretcher +47 s, loaded +73 s, leaves +76 s"
+    ],
+    "seconds": 84,
+    "frames": {
+     "slow": [],
+     "city": 82,
+     "fps": 59,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 133.6,
+     "script": 7.2,
+     "scriptP95": 10.2
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "army",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "an army truck came",
+     "soldiers got out of it",
+     "they fire their rifles",
+     "nearest 57 m away",
+     "on duty: apc apc helicopter helicopter patrol patrol tank tank truck truck",
+     "the player holds out, armour 87 %"
+    ],
+    "seconds": 43,
+    "frames": {
+     "slow": [],
+     "city": 41,
+     "fps": 59,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 149.7,
+     "script": 10.2,
+     "scriptP95": 12.4
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "missile",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "X picked a helicopter",
+     "held the same helicopter through 44 frames under attack",
+     "the first of several inbound missiles approached from behind with the helicopter still in range",
+     "fresh X turned to the first to arrive at 598 m"
+    ],
+    "seconds": 11,
+    "frames": {
+     "slow": [],
+     "city": 8,
+     "fps": 57,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 149.7,
+     "script": 7.7,
+     "scriptP95": 13.7
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "tank",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "7 parked tanks at Fort Calder",
+     "got in with Z",
+     "in a Battle tank",
+     "drove 60 m at up to 11 m/s",
+     "a building in sight of the gun",
+     "main gun fired",
+     "hit a building 66 m away",
+     "out beside it at 2.5 m",
+     "standing free"
+    ],
+    "seconds": 27,
+    "frames": {
+     "slow": [],
+     "city": 16,
+     "fps": 53,
+     "median": 17.1,
+     "p95": 33.2,
+     "worst": 249.6,
+     "script": 12.3,
+     "scriptP95": 18
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "hijack",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "an enemy tank came",
+     "took it with Z",
+     "it no longer fights for them",
+     "drove 35 m under fire",
+     "armour 929 of 960",
+     "out beside it at 2.0 m",
+     "standing free"
+    ],
+    "seconds": 50,
+    "frames": {
+     "slow": [],
+     "city": 47,
+     "fps": 58,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 234.2,
+     "script": 9,
+     "scriptP95": 13.4
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "car",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "got into a Hatchback with Z",
+     "drove 80 m at up to 66 km/h",
+     "still at the wheel",
+     "crashes leave dents",
+     "car at 70 %",
+     "out beside it at 1.7 m",
+     "standing free"
+    ],
+    "seconds": 16,
+    "frames": {
+     "slow": [],
+     "city": 14,
+     "fps": 57,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 100.5,
+     "script": 10,
+     "scriptP95": 15
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "ship",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "got aboard with Z, steering a Container ship",
+     "sailed 24 m, 11 km/h after 16 s",
+     "Z lets the player out",
+     "the cutter waits at Fort Calder",
+     "got aboard with Z, steering a Coast guard cutter",
+     "the cutter sailed 26 m",
+     "the deck gun fired 7 shells",
+     "Z lets the player out"
+    ],
+    "seconds": 35,
+    "frames": {
+     "slow": [],
+     "city": 32,
+     "fps": 59,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 166.8,
+     "script": 7.7,
+     "scriptP95": 11.4
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "building",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "walked through the lobby to the stairs",
+     "inside on the ground floor",
+     "the glass door slid open",
+     "climbed 8 storeys",
+     "all 8 storeys up to the top",
+     "out on the roof, 34 m up"
+    ],
+    "seconds": 33,
+    "frames": {
+     "slow": [],
+     "city": 31,
+     "fps": 59,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 99.4,
+     "script": 7.8,
+     "scriptP95": 13.4
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "boat",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "got aboard with Z, steering a Motor boat",
+     "sailed 314 m at up to 75 km/h",
+     "still at the helm",
+     "the boat took damage at the pier",
+     "pier at 100 %",
+     "Z lets the player out",
+     "dry, above the water"
+    ],
+    "seconds": 43,
+    "frames": {
+     "slow": [
+      {
+       "from": 10374.98,
+       "ms": 381,
+       "t": 1.1,
+       "p": [
+        28,
+        2,
+        234
+       ],
+       "kinds": {
+        "arrival": 1
+       }
+      }
+     ],
+     "city": 33,
+     "fps": 58,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 383.7,
+     "script": 9,
+     "scriptP95": 15.1
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "petrol",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "a place with a view of the pumps",
+     "a pump in sight",
+     "the pump burns after a burst from 26 m",
+     "the station blew up",
+     "explosion of size 22 after 5.9 s",
+     "counted as destroyed",
+     "left a crater",
+     "took 5 cars with it",
+     "the player lives, armour 100 %"
+    ],
+    "seconds": 18,
+    "frames": {
+     "slow": [],
+     "city": 14,
+     "fps": 51,
+     "median": 17.1,
+     "p95": 33.3,
+     "worst": 100.5,
+     "script": 11.4,
+     "scriptP95": 24
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "bridges",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "all 4 bridges are broken",
+     "a landing craft is on its way",
+     "with engine and patrol",
+     "its ramp came down on the quay",
+     "the vehicle drives ashore",
+     "5 land vehicles, every one first seen on a craft"
+    ],
+    "seconds": 48,
+    "frames": {
+     "slow": [],
+     "city": 43,
+     "fps": 55,
+     "median": 17.1,
+     "p95": 17.2,
+     "worst": 133.7,
+     "script": 10.8,
+     "scriptP95": 16.9
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "destroy",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "destroyed a tank",
+     "sank a boat",
+     "a landing craft came",
+     "sank a landing craft",
+     "its cargo went down with it",
+     "6 s for the craft"
+    ],
+    "seconds": 14,
+    "frames": {
+     "slow": [],
+     "city": 10,
+     "fps": 48,
+     "median": 17.1,
+     "p95": 34.1,
+     "worst": 183.8,
+     "script": 12.5,
+     "scriptP95": 19
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "fort",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "on the ground at -784,2,-336",
+     "the display says Fort Calder",
+     "9 of 11 cars drive",
+     "39 of 40 people walk",
+     "walked 15 m",
+     "a landmark",
+     "a view of Radio mast",
+     "Radio mast from 104 m"
+    ],
+    "seconds": 24,
+    "frames": {
+     "slow": [
+      {
+       "from": 12195.36,
+       "ms": 303,
+       "t": 2.8,
+       "p": [
+        -784,
+        2,
+        -336
+       ],
+       "kinds": {
+        "arrival": 1
+       }
+      },
+      {
+       "from": 19202.48,
+       "ms": 278,
+       "t": 9.3,
+       "p": [
+        -784,
+        2,
+        -336
+       ],
+       "kinds": {}
+      }
+     ],
+     "city": 13,
+     "fps": 51,
+     "median": 17.1,
+     "p95": 33.2,
+     "worst": 299.6,
+     "script": 12.7,
+     "scriptP95": 19.2
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "docks",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "on the ground at -672,2,56",
+     "the display says Ironside Docks",
+     "17 of 25 cars drive",
+     "96 of 103 people walk",
+     "walked 15 m",
+     "a landmark",
+     "a view of CRANE 2",
+     "CRANE 2 from 143 m"
+    ],
+    "seconds": 12,
+    "frames": {
+     "slow": [],
+     "city": 24,
+     "fps": 55,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 116.7,
+     "script": 7.8,
+     "scriptP95": 12.2
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "refinery",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "on the ground at -672,2,336",
+     "the display says Cinder Point",
+     "17 of 33 cars drive",
+     "57 of 58 people walk",
+     "walked 15 m",
+     "a landmark",
+     "a view of North chimney",
+     "North chimney from 100 m"
+    ],
+    "seconds": 11,
+    "frames": {
+     "slow": [],
+     "city": 35,
+     "fps": 56,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 116.7,
+     "script": 7.2,
+     "scriptP95": 9.3
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "power",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "on the ground at 672,2,-336",
+     "the display says Dynamo Flats",
+     "16 of 17 cars drive",
+     "40 of 42 people walk",
+     "walked 15 m",
+     "a landmark",
+     "a view of Cooling tower",
+     "Cooling tower from 132 m"
+    ],
+    "seconds": 11,
+    "frames": {
+     "slow": [
+      {
+       "from": 47494.34,
+       "ms": 337,
+       "t": 35.5,
+       "p": [
+        672,
+        2,
+        -336
+       ],
+       "kinds": {
+        "arrival": 1
+       }
+      }
+     ],
+     "city": 46,
+     "fps": 55,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 332.6,
+     "script": 8.2,
+     "scriptP95": 10.8
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "oldtown",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "on the ground at 672,2,-56",
+     "the display says Lantern Quarter",
+     "25 of 45 cars drive",
+     "81 of 93 people walk",
+     "walked 15 m",
+     "a landmark",
+     "a view of LANTERN TOWER",
+     "LANTERN TOWER from 47 m"
+    ],
+    "seconds": 12,
+    "frames": {
+     "slow": [],
+     "city": 58,
+     "fps": 55,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 116.6,
+     "script": 7.6,
+     "scriptP95": 10.7
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "pier",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "on the ground at 561,2,337",
+     "the display says Brightwater Pier",
+     "12 of 25 cars drive",
+     "170 of 194 people walk",
+     "walked 15 m",
+     "a landmark",
+     "a view of Wheel frames",
+     "Wheel frames from 71 m"
+    ],
+    "seconds": 11,
+    "frames": {
+     "slow": [],
+     "city": 68,
+     "fps": 56,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 149.8,
+     "script": 7.6,
+     "scriptP95": 11.5
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "airport",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "on the ground at -56,2,560",
+     "the display says Breakwater Field",
+     "26 of 39 cars drive",
+     "79 of 114 people walk",
+     "walked 15 m",
+     "a landmark",
+     "a view of Control tower",
+     "Control tower from 85 m"
+    ],
+    "seconds": 12,
+    "frames": {
+     "slow": [],
+     "city": 80,
+     "fps": 56,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 200,
+     "script": 6.7,
+     "scriptP95": 9.5
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "hills",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "on the ground at 56,2,-1008",
+     "the display says Fernhill",
+     "15 of 49 cars drive",
+     "82 of 90 people walk",
+     "walked 15 m",
+     "a landmark",
+     "a view of Television mast",
+     "Television mast from 150 m"
+    ],
+    "seconds": 12,
+    "frames": {
+     "slow": [
+      {
+       "from": 94156,
+       "ms": 297,
+       "t": 79.9,
+       "p": [
+        56,
+        2,
+        -1008
+       ],
+       "kinds": {
+        "arrival": 1
+       }
+      }
+     ],
+     "city": 90,
+     "fps": 54,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 299.5,
+     "script": 9.6,
+     "scriptP95": 12.6
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "looks",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "G leaves day",
+     "G leaves gold",
+     "G leaves rain",
+     "G leaves night",
+     "lightning in the storm",
+     "G leaves storm",
+     "G shows day, gold, rain, night, storm",
+     "and comes back to day",
+     "brightness day 85, gold 82, rain 84, night 45, storm 46",
+     "night is dark but not black",
+     "the storm brings rain",
+     "a clear day is dry",
+     "after rain: rain 0.3"
+    ],
+    "seconds": 25,
+    "frames": {
+     "slow": [],
+     "city": 23,
+     "fps": 59,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 67.3,
+     "script": 8.3,
+     "scriptP95": 11.4
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "quake",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "it begins",
+     "warning: EARTHQUAKE / EARTHQUAKE 0:25 Magnitude 7.1",
+     "at its height: 7 storeys and 1 whole houses gone, 1 cars wrecked, 6 people hurt, 238 more are afraid",
+     "calm 12.6 ms a picture (57 fps, city at 95 %), during 15.7 ms a picture (50 fps, city at 83 %)",
+     "it stays playable",
+     "it ends after 25 s",
+     "damage: 54 storeys and 3 whole houses gone, 25 cars wrecked, 49 people hurt",
+     "it leaves traces",
+     "the player lives",
+     "the city goes on, 82 of 172 cars drive, 146 of 150 people walk",
+     "nobody blames the player for it"
+    ],
+    "seconds": 111,
+    "frames": {
+     "slow": [
+      {
+       "from": 17613.82,
+       "ms": 1549,
+       "t": 6.9,
+       "p": [
+        10,
+        2,
+        101
+       ],
+       "kinds": {}
+      },
+      {
+       "from": 23075.56,
+       "ms": 1459,
+       "t": 7,
+       "p": [
+        10,
+        2,
+        101
+       ],
+       "kinds": {}
+      },
+      {
+       "from": 21678.26,
+       "ms": 1397,
+       "t": 7,
+       "p": [
+        10,
+        2,
+        101
+       ],
+       "kinds": {}
+      }
+     ],
+     "city": 73,
+     "fps": 42,
+     "median": 17.1,
+     "p95": 34.2,
+     "worst": 1549.9,
+     "script": 12.2,
+     "scriptP95": 29.5
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "tornado",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "it begins",
+     "warning: TORNADO / TORNADO 1:10 340 m, coming closer",
+     "60 things in the air",
+     "at its height: 5 storeys and 0 whole houses gone, 38 cars wrecked, 68 people hurt, 362 more are afraid",
+     "calm 8.5 ms a picture (60 fps, city at 100 %), during 22.4 ms a picture (34 fps, city at 57 %)",
+     "it stays playable",
+     "it ends after 70 s",
+     "damage: 24 storeys and 2 whole houses gone, 74 cars wrecked, 77 people hurt",
+     "it leaves traces",
+     "the player lives",
+     "the city goes on, 63 of 184 cars drive, 152 of 162 people walk",
+     "nobody blames the player for it"
+    ],
+    "seconds": 115,
+    "frames": {
+     "slow": [],
+     "city": 90,
+     "fps": 48,
+     "median": 17.1,
+     "p95": 34.1,
+     "worst": 234.1,
+     "script": 15.7,
+     "scriptP95": 23.2
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "flood",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "it begins",
+     "warning: FLOOD WAVE / FLOOD WAVE 0:34 980 m away, from the east",
+     "the water stands 2.4 m deep where the player is",
+     "at its height: 0 storeys and 0 whole houses gone, 15 cars wrecked, 0 people hurt, 569 more are afraid",
+     "calm 17.5 ms a picture (39 fps, city at 81 %), during 20.2 ms a picture (38 fps, city at 72 %)",
+     "it stays playable",
+     "it ends after 140 s",
+     "damage: 44 storeys and 12 whole houses gone, 35 cars wrecked, 3 people hurt",
+     "it leaves traces",
+     "the water is gone",
+     "the player lives",
+     "the city goes on, 0 of 130 cars drive, 309 of 318 people walk",
+     "the traffic comes back, 42 of 85 cars drive",
+     "nobody blames the player for it"
+    ],
+    "seconds": 397,
+    "frames": {
+     "slow": [
+      {
+       "from": 197185.38,
+       "ms": 957,
+       "t": 120.8,
+       "p": [
+        -121,
+        2,
+        119
+       ],
+       "kinds": {}
+      },
+      {
+       "from": 16247.84,
+       "ms": 657,
+       "t": 1.1,
+       "p": [
+        10,
+        2,
+        101
+       ],
+       "kinds": {
+        "arrival": 1
+       }
+      }
+     ],
+     "city": 260,
+     "fps": 35,
+     "median": 33.1,
+     "p95": 49.5,
+     "worst": 966.5,
+     "script": 20.4,
+     "scriptP95": 31.4
+    },
+    "commit": "5d300f01"
+   },
+   {
+    "name": "train",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "reached the roof of a car",
+     "stands on it, 12.6 m up",
+     "it takes the player along, 44 m in 5 s",
+     "card \"Loop Line: Next stop: Pine Street\"",
+     "the track is broken in front of a moving train",
+     "it leaves the rails, 3 cars",
+     "3 cars off the rails, the lowest 4.9 m up",
+     "trains counted: 3"
+    ],
+    "seconds": 73,
+    "frames": {
+     "slow": [],
+     "city": 57,
+     "fps": 53,
+     "median": 17.1,
+     "p95": 33.2,
+     "worst": 233.3,
+     "script": 10.1,
+     "scriptP95": 23.7
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "blaze",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "the blast of a petrol station sets a house on fire",
+     "BAKERY with 6 storeys, 3 s: 3 bays, storeys 1 to 1; 39 s: 11 bays, storeys 1 to 4; 75 s: 37 bays, storeys 1 to 6; out, 0 storeys left",
+     "2 fire engines, 91 and 240 m away",
+     "the display says \"House on fire\", \"House about to fall\"",
+     "the fire climbs from storey 1 to 6"
+    ],
+    "seconds": 122,
+    "frames": {
+     "slow": [],
+     "city": 117,
+     "fps": 58,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 116,
+     "script": 9.2,
+     "scriptP95": 15.9
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "streets",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "a hydrant that was shot off spouts water",
+     "five meteors into the street opened no gas line",
+     "a substation",
+     "the substation takes 12 blocks off the net",
+     "and the windows go dark, 7.8 to 1.8 in a thousand points shine"
+    ],
+    "seconds": 92,
+    "frames": {
+     "slow": [
+      {
+       "from": 12977.88,
+       "ms": 411,
+       "t": 1.2,
+       "p": [
+        5,
+        2,
+        138
+       ],
+       "kinds": {
+        "arrival": 1
+       }
+      }
+     ],
+     "city": 52,
+     "fps": 36,
+     "median": 32.8,
+     "p95": 49.6,
+     "worst": 416.8,
+     "script": 19,
+     "scriptP95": 30.9
+    },
+    "commit": "e904bc70",
+    "before": {
+     "commit": "9438e3a3",
+     "verdict": "FAIL",
+     "reason": "not and the windows go dark, 3.7 to 14.2 in a thousand points shine (3.7 to 14.2)"
+    }
+   },
+   {
+    "name": "helicopter",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "a helicopter stands ready",
+     "helicopter at Fort Calder",
+     "the display offers \"Z • Fly helicopter\"",
+     "Z gets in",
+     "undamaged on boarding",
+     "Space lifts it to 105 m",
+     "undamaged after takeoff",
+     "something to fire at",
+     "still in the cockpit",
+     "rockets hit it (4 blast, 31 impact)",
+     "still in the cockpit",
+     "nose gun hit it (20 impact, 14 pierce)",
+     "F throws flares",
+     "arrived in one piece",
+     "flew 968 m",
+     "landed, 100 % of its strength left",
+     "got out beside it, eye 1.9 m up"
+    ],
+    "seconds": 75,
+    "frames": {
+     "slow": [
+      {
+       "from": 10726.3,
+       "ms": 278,
+       "t": 1.3,
+       "p": [
+        -659,
+        2,
+        -386
+       ],
+       "kinds": {
+        "arrival": 1
+       }
+      }
+     ],
+     "city": 64,
+     "fps": 58,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 266.4,
+     "script": 7.6,
+     "scriptP95": 12.5
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "jet",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "a jet stands ready",
+     "jet at Fort Calder",
+     "the display offers \"Z • Fly jet\"",
+     "Z gets in",
+     "took off after 105 m at 64 m/s",
+     "flies at 124 m/s, 144 m up",
+     "a house ahead",
+     "still in the cockpit",
+     "still in the cockpit",
+     "cannon hit it (18 pierce, 16 impact)",
+     "3 bombs fall",
+     "and go off",
+     "bailed out 213 m up",
+     "alive, armour 100, 166 m up"
+    ],
+    "seconds": 34,
+    "frames": {
+     "slow": [
+      {
+       "from": 77430.72,
+       "ms": 367,
+       "t": 1.2,
+       "p": [
+        -753,
+        2,
+        -510
+       ],
+       "kinds": {
+        "arrival": 1
+       }
+      }
+     ],
+     "city": 31,
+     "fps": 58,
+     "median": 17.1,
+     "p95": 17.1,
+     "worst": 366.8,
+     "script": 8.6,
+     "scriptP95": 13
+    },
+    "commit": "9438e3a3"
+   },
+   {
+    "name": "pad",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "the left stick walks, 8.5 m",
+     "the right stick turns, 2.1 rad",
+     "the right trigger fires",
+     "Y takes the next tool",
+     "A jumps",
+     "Back opens the map",
+     "Start pauses",
+     "and goes on"
+    ],
+    "seconds": 12,
+    "frames": {
+     "slow": [],
+     "city": 7,
+     "fps": 40,
+     "median": 17.1,
+     "p95": 34.2,
+     "worst": 116.3,
+     "script": 16,
+     "scriptP95": 26.8
+    },
+    "commit": "e904bc70",
+    "before": {
+     "commit": "9438e3a3",
+     "verdict": "FAIL",
+     "reason": "Browser closed; the page does not answer"
+    }
+   },
+   {
+    "name": "missions",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "19 missions on offer",
+     "the button starts \"cooling\"",
+     "it puts the player 89 m from the tower",
+     "the card says \"Cooling off\", \"Bring down the cooling tower\", 4:00",
+     "won after 9 s, medal 3, 4000 points",
+     "4020 points in the career",
+     "the button starts \"neighbor\"",
+     "second mission: Bring down the Ferry House / Union Hospital must stay whole",
+     "the hospital is there",
+     "damage to the hospital loses it: \"Union Hospital was hit\"",
+     "the city goes on"
+    ],
+    "seconds": 47,
+    "frames": {
+     "slow": [
+      {
+       "from": 13996.94,
+       "ms": 258,
+       "t": 1.1,
+       "p": [
+        392,
+        30,
+        -219
+       ],
+       "kinds": {
+        "arrival": 1
+       }
+      }
+     ],
+     "city": 23,
+     "fps": 39,
+     "median": 17.2,
+     "p95": 34,
+     "worst": 250,
+     "script": 16.7,
+     "scriptP95": 29.5
+    },
+    "commit": "e904bc70"
+   },
+   {
+    "name": "charges",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "into the lobby of a house",
+     "4 charges stick to columns of the ground floor",
+     "the card says \"Charges 3/6 Falls north-west. Y to set off in order, hold Y for all at once.\"",
+     "4 go off, 0.35 s apart",
+     "one after the other",
+     "the house fell, 0 of 8 storeys left",
+     "counted: 1 towers, 8 floors"
+    ],
+    "seconds": 26,
+    "frames": {
+     "slow": [
+      {
+       "from": 50796.92,
+       "ms": 311,
+       "t": 1.2,
+       "p": [
+        -28,
+        2,
+        102
+       ],
+       "kinds": {
+        "arrival": 1
+       }
+      }
+     ],
+     "city": 16,
+     "fps": 38,
+     "median": 17.2,
+     "p95": 49.9,
+     "worst": 300,
+     "script": 17,
+     "scriptP95": 30.3
+    },
+    "commit": "e904bc70"
+   },
+   {
+    "name": "upgrades",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "destruction earned 2015 points",
+     "enough for the 6000 of the first upgrade",
+     "bought: level 1, 6201 points left",
+     "the barrel now lasts 36 rounds instead of 30",
+     "level 1 and 6874 points are still there after loading",
+     "and the upgrade works in the new city"
+    ],
+    "seconds": 48,
+    "frames": {
+     "slow": [],
+     "city": 1,
+     "fps": null,
+     "median": null,
+     "p95": null,
+     "worst": null,
+     "script": null,
+     "scriptP95": null
+    },
+    "commit": "e904bc70"
+   },
+   {
+    "name": "sandbox",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "three stars bring 1 units",
+     "no stars any more",
+     "the streets are empty of 705 cars",
+     "dense traffic: 817 cars instead of 705",
+     "on the moon a fall gathers 4.3 m/s in a second instead of 25.2",
+     "back to normal, 702 cars",
+     "and with ordinary weight"
+    ],
+    "seconds": 37,
+    "frames": {
+     "slow": [
+      {
+       "from": 12504.14,
+       "ms": 392,
+       "t": 1.2,
+       "p": [
+        10,
+        2,
+        101
+       ],
+       "kinds": {
+        "arrival": 1
+       }
+      }
+     ],
+     "city": 20,
+     "fps": 46,
+     "median": 17.1,
+     "p95": 33.8,
+     "worst": 382.6,
+     "script": 11.7,
+     "scriptP95": 20.9
+    },
+    "commit": "e904bc70"
+   },
+   {
+    "name": "boss",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "seven stars",
+     "Goliath comes",
+     "and is announced",
+     "it walks up to the player, from 179 to 104 m",
+     "calm 10.6 ms a picture (58 fps, city at 97 %), with it 20.7 ms a picture (42 fps, city at 69 %)",
+     "no wall in front of it in 100 % of 27 looks, dust on the line of sight: houses 68 %, own shots 24 %, its rockets 4 %, army 3 %, its steps 1 %, wrecks 0 %",
+     "bolts hurt it, 0 % left",
+     "the player lives, armour 38",
+     "knocked out 1 times and set back over the plaza",
+     "bossStep 25, bossCharge 5, bossFire 5, bossFall 1",
+     "it can be brought down",
+     "7 stars afterwards"
+    ],
+    "seconds": 128,
+    "frames": {
+     "slow": [],
+     "city": 84,
+     "fps": 40,
+     "median": 17.1,
+     "p95": 50,
+     "worst": 165.9,
+     "script": 16.4,
+     "scriptP95": 32.2
+    },
+    "commit": "e904bc70"
+   },
+   {
+    "name": "difficulty",
+    "verdict": "PASS",
+    "reason": "",
+    "notes": [
+     "easy in the city at first start",
+     "Settings shows easy",
+     "medium saved, limits 3/4/3",
+     "medium in the city after Play sandbox",
+     "Settings shows medium",
+     "hard saved, limits 4/5/4",
+     "hard in the city on resume",
+     "Restart starts a fresh city",
+     "hard in the city after Restart",
+     "Settings shows hard",
+     "easy saved, limits 2/3/2",
+     "easy in the city on resume"
+    ],
+    "seconds": 18,
+    "frames": {
+     "slow": [],
+     "city": 1,
+     "fps": 13,
+     "median": 33.2,
+     "p95": 533.3,
+     "worst": 666.4,
+     "script": 0,
+     "scriptP95": 21.4
+    },
+    "commit": "e904bc70"
+   }
+  ]
+ },
+ "play": {
+  "firefox": {
+   "browser": "Firefox 162.0",
+   "renderer": "AMD Radeon RX 7800 XT (radeonsi, navi32, LLVM 20.1.2, DRM 3.64, 7.0.0-56-generic)",
+   "pass": true,
+   "failed": [],
+   "load": {
+    "menu": 902,
+    "start": 4860,
+    "total": 5762,
+    "restart": 2130
+   },
+   "heap": {
+    "start": 209,
+    "end": 239,
+    "restart": 309
+   },
+   "errors": {
+    "page": 0,
+    "console": 0,
+    "webgl": 0,
+    "lost": 0,
+    "warnings": 15
+   },
+   "busy": [
+    9.1,
+    6.4
+   ],
+   "phases": {
+    "idle": {
+     "frames": 395,
+     "fps": 60,
+     "median": 17.1,
+     "p95": 17.1,
+     "p99": 17.1,
+     "worst": 33.2,
+     "over16": 1,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 11.6,
+     "workP95": 14.3,
+     "cpu": 12
+    },
+    "collapse": {
+     "frames": 392,
+     "fps": 45,
+     "median": 17.1,
+     "p95": 50.2,
+     "p99": 66.3,
+     "worst": 67.4,
+     "over16": 101,
+     "over33": 24,
+     "long": 1,
+     "longest": 52,
+     "workMedian": 14.1,
+     "workP95": 33.6,
+     "cpu": 17.8,
+     "floors": 13
+    },
+    "after": {
+     "frames": 282,
+     "fps": 54,
+     "median": 17.1,
+     "p95": 33.2,
+     "p99": 34.1,
+     "worst": 183.9,
+     "over16": 25,
+     "over33": 1,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 15.3,
+     "workP95": 19.1,
+     "cpu": 16.7
+    },
+    "meteor": {
+     "frames": 116,
+     "fps": 48,
+     "median": 17.1,
+     "p95": 34.2,
+     "p99": 50.2,
+     "worst": 83.4,
+     "over16": 22,
+     "over33": 4,
+     "long": 1,
+     "longest": 72,
+     "workMedian": 14.3,
+     "workP95": 24,
+     "cpu": 18.6
+    },
+    "street": {
+     "frames": 191,
+     "fps": 28,
+     "median": 33.2,
+     "p95": 66.5,
+     "p99": 100.5,
+     "worst": 116.9,
+     "over16": 145,
+     "over33": 45,
+     "long": 6,
+     "longest": 120,
+     "workMedian": 28.3,
+     "workP95": 47.8,
+     "cpu": 32.2,
+     "floors": 25
+    }
+   }
+  },
+  "chrome": {
+   "browser": "Chrome 159.0.8154.112",
+   "renderer": "ANGLE (AMD, AMD Radeon RX 7800 XT (radeonsi navi32 LLVM 20.1.2), OpenGL 4.6)",
+   "pass": true,
+   "failed": [],
+   "load": {
+    "menu": 284,
+    "start": 4469,
+    "total": 4753,
+    "restart": 1501
+   },
+   "heap": {
+    "start": 251,
+    "end": 282,
+    "restart": 266
+   },
+   "errors": {
+    "page": 0,
+    "console": 0,
+    "webgl": 0,
+    "lost": 0,
+    "warnings": 2
+   },
+   "busy": [
+    6.4,
+    5.8
+   ],
+   "phases": {
+    "idle": {
+     "frames": 395,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "worst": 16.8,
+     "over16": 0,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 11.6,
+     "workP95": 13.9,
+     "cpu": 12
+    },
+    "collapse": {
+     "frames": 448,
+     "fps": 52,
+     "median": 16.7,
+     "p95": 33.4,
+     "p99": 49.9,
+     "worst": 66.7,
+     "over16": 62,
+     "over33": 6,
+     "long": 2,
+     "longest": 69,
+     "workMedian": 15,
+     "workP95": 28.3,
+     "cpu": 16.9,
+     "floors": 19
+    },
+    "after": {
+     "frames": 305,
+     "fps": 59,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 33.3,
+     "worst": 33.4,
+     "over16": 6,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 13.5,
+     "workP95": 18.8,
+     "cpu": 14.7
+    },
+    "meteor": {
+     "frames": 137,
+     "fps": 58,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 33.3,
+     "worst": 66.7,
+     "over16": 3,
+     "over33": 1,
+     "long": 1,
+     "longest": 68,
+     "workMedian": 13.8,
+     "workP95": 20.6,
+     "cpu": 15.7
+    },
+    "street": {
+     "frames": 235,
+     "fps": 41,
+     "median": 16.7,
+     "p95": 33.4,
+     "p99": 50,
+     "worst": 66.7,
+     "over16": 106,
+     "over33": 4,
+     "long": 1,
+     "longest": 62,
+     "workMedian": 22.3,
+     "workP95": 34,
+     "cpu": 24.5,
+     "floors": 25
+    }
+   }
+  }
+ },
+ "rate": {
+  "method": "Second game of the same page, 0.13.0 first, then 0.14.0, times in milliseconds",
+  "firefox": {
+   "scenes": {
+    "street": {
+     "0.13.0": {
+      "fps": 59.0,
+      "median": 17.1,
+      "slow5": 17.1,
+      "worst": 33.2,
+      "script": 7.8,
+      "scriptSlow5": 11.9,
+      "cpu": 8.7
+     },
+     "0.14.0": {
+      "fps": 60.0,
+      "median": 17.1,
+      "slow5": 17.1,
+      "worst": 17.1,
+      "script": 7.3,
+      "scriptSlow5": 9.7,
+      "cpu": 8.1
+     }
+    },
+    "collapse": {
+     "0.13.0": {
+      "fps": 47.0,
+      "median": 17.1,
+      "slow5": 34.1,
+      "worst": 83.4,
+      "script": 15.2,
+      "scriptSlow5": 24.9,
+      "cpu": 16.8
+     },
+     "0.14.0": {
+      "fps": 45.0,
+      "median": 17.1,
+      "slow5": 34.1,
+      "worst": 66.4,
+      "script": 16.7,
+      "scriptSlow5": 27.0,
+      "cpu": 17.7
+     }
+    },
+    "fight": {
+     "0.13.0": {
+      "fps": 59.0,
+      "median": 17.1,
+      "slow5": 17.1,
+      "worst": 66.3,
+      "script": 10.3,
+      "scriptSlow5": 14.5,
+      "cpu": 12.3
+     },
+     "0.14.0": {
+      "fps": 58.0,
+      "median": 17.1,
+      "slow5": 17.1,
+      "worst": 99.6,
+      "script": 11.9,
+      "scriptSlow5": 17.0,
+      "cpu": 14.0
+     }
+    }
+   },
+   "floors": {
+    "0.13.0": 64,
+    "0.14.0": 92
+   }
+  },
+  "chrome": {
+   "scenes": {
+    "street": {
+     "0.13.0": {
+      "fps": 60.0,
+      "median": 16.7,
+      "slow5": 16.8,
+      "worst": 50.0,
+      "script": 5.6,
+      "scriptSlow5": 7.6,
+      "cpu": 6.5
+     },
+     "0.14.0": {
+      "fps": 60.0,
+      "median": 16.7,
+      "slow5": 16.8,
+      "worst": 83.4,
+      "script": 6.7,
+      "scriptSlow5": 9.6,
+      "cpu": 7.7
+     }
+    },
+    "collapse": {
+     "0.13.0": {
+      "fps": 60.0,
+      "median": 16.7,
+      "slow5": 16.8,
+      "worst": 33.4,
+      "script": 10.8,
+      "scriptSlow5": 16.4,
+      "cpu": 11.7
+     },
+     "0.14.0": {
+      "fps": 58.0,
+      "median": 16.7,
+      "slow5": 16.8,
+      "worst": 50.1,
+      "script": 14.6,
+      "scriptSlow5": 20.1,
+      "cpu": 14.7
+     }
+    },
+    "fight": {
+     "0.13.0": {
+      "fps": 60.0,
+      "median": 16.7,
+      "slow5": 16.8,
+      "worst": 16.8,
+      "script": 8.9,
+      "scriptSlow5": 11.4,
+      "cpu": 9.8
+     },
+     "0.14.0": {
+      "fps": 60.0,
+      "median": 16.7,
+      "slow5": 16.7,
+      "worst": 33.4,
+      "script": 8.1,
+      "scriptSlow5": 10.5,
+      "cpu": 9.1
+     }
+    }
+   },
+   "floors": {
+    "0.13.0": 44,
+    "0.14.0": 92
+   }
+  },
+  "nearCollapse": {
+   "method": "Frames per second while a tower falls right across the street, four games in a row in Firefox",
+   "0.13.0": [
+    39,
+    45,
+    55,
+    56
+   ],
+   "0.14.0": [
+    37,
+    40,
+    50,
+    54
+   ]
+  }
+ },
+ "start": {
+  "method": "Pictures in each of the first seconds of a game in Firefox, two runs of each version",
+  "0.13.0": [
+   [
+    45,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60
+   ],
+   [
+    42,
+    59,
+    60,
+    61,
+    59,
+    60,
+    61,
+    59,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60
+   ]
+  ],
+  "0.14.0": [
+   [
+    36,
+    50,
+    54,
+    55,
+    54,
+    58,
+    58,
+    55,
+    58,
+    60,
+    59,
+    60,
+    60,
+    60
+   ],
+   [
+    36,
+    46,
+    55,
+    54,
+    51,
+    59,
+    57,
+    54,
+    59,
+    60,
+    61,
+    59,
+    60,
+    61
+   ]
+  ]
+ },
+ "strain": {
+  "method": "Events of this version in Firefox, second time in the same page, milliseconds per picture",
+  "events": {
+   "apron": {
+    "fps": 60.0,
+    "script": 6.3,
+    "scriptSlow5": 8.0,
+    "scriptSlow1": 8.5,
+    "worst": 9.2,
+    "step": 2.2,
+    "rest": 4.0,
+    "cpu": 6.6
+   },
+   "woods": {
+    "fps": 60.0,
+    "script": 6.5,
+    "scriptSlow5": 9.2,
+    "scriptSlow1": 10.4,
+    "worst": 11.9,
+    "step": 3.0,
+    "rest": 3.5,
+    "cpu": 7.4
+   },
+   "dam": {
+    "fps": 59.0,
+    "script": 10.7,
+    "scriptSlow5": 14.2,
+    "scriptSlow1": 17.6,
+    "worst": 32.1,
+    "step": 6.2,
+    "rest": 4.5,
+    "cpu": 11.7
+   },
+   "reactor": {
+    "fps": 52.0,
+    "script": 9.0,
+    "scriptSlow5": 20.2,
+    "scriptSlow1": 30.3,
+    "worst": 59.2,
+    "step": 5.8,
+    "rest": 3.2,
+    "cpu": 11.4
+   }
+  }
+ },
+ "storms": {
+  "method": "Earthquake and tornado in Firefox, first time in a fresh page, milliseconds per picture. 0.14.0 on the build before the last one",
+  "0.13.0": {
+   "quake": {
+    "fps": 47.0,
+    "script": 14.4,
+    "scriptSlow5": 28.5,
+    "scriptSlow1": 34.2,
+    "worst": 49.4,
+    "step": 8.3,
+    "rest": 6.1,
+    "cpu": 16.4
+   },
+   "tornado": {
+    "fps": 51.0,
+    "script": 13.2,
+    "scriptSlow5": 24.8,
+    "scriptSlow1": 34.8,
+    "worst": 64.1,
+    "step": 8.5,
+    "rest": 4.7,
+    "cpu": 15.7
+   }
+  },
+  "0.14.0": {
+   "quake": {
+    "fps": 46.0,
+    "script": 16.1,
+    "scriptSlow5": 28.8,
+    "scriptSlow1": 33.1,
+    "worst": 48.6,
+    "step": 9.8,
+    "rest": 6.3,
+    "cpu": 17.8
+   },
+   "tornado": {
+    "fps": 45.0,
+    "script": 17.3,
+    "scriptSlow5": 24.5,
+    "scriptSlow1": 31.6,
+    "worst": 56.1,
+    "step": 10.3,
+    "rest": 7.1,
+    "cpu": 18.1
+   }
+  }
+ },
+ "places": {
+  "method": "Places of the new land in Firefox, second visit in the same page, milliseconds per picture",
+  "places": {
+   "plaza": {
+    "fps": 60.0,
+    "script": 10.2,
+    "scriptSlow5": 12.2,
+    "scriptSlow1": 14.3,
+    "worst": 14.4,
+    "step": 3.5,
+    "rest": 6.7,
+    "cpu": 10.3
+   },
+   "gates": {
+    "fps": 60.0,
+    "script": 9.4,
+    "scriptSlow5": 11.4,
+    "scriptSlow1": 12.4,
+    "worst": 14.0,
+    "step": 3.2,
+    "rest": 6.2,
+    "cpu": 9.6
+   },
+   "apron": {
+    "fps": 60.0,
+    "script": 8.2,
+    "scriptSlow5": 10.0,
+    "scriptSlow1": 20.8,
+    "worst": 25.8,
+    "step": 2.9,
+    "rest": 5.3,
+    "cpu": 8.4
+   },
+   "hall": {
+    "fps": 60.0,
+    "script": 8.2,
+    "scriptSlow5": 10.1,
+    "scriptSlow1": 11.0,
+    "worst": 11.0,
+    "step": 3.0,
+    "rest": 5.2,
+    "cpu": 8.5
+   },
+   "cargo": {
+    "fps": 60.0,
+    "script": 6.2,
+    "scriptSlow5": 7.7,
+    "scriptSlow1": 8.2,
+    "worst": 8.6,
+    "step": 2.4,
+    "rest": 3.8,
+    "cpu": 6.3
+   },
+   "meridian": {
+    "fps": 60.0,
+    "script": 7.1,
+    "scriptSlow5": 8.9,
+    "scriptSlow1": 9.7,
+    "worst": 9.8,
+    "step": 3.0,
+    "rest": 4.2,
+    "cpu": 7.3
+   },
+   "highmoor": {
+    "fps": 60.0,
+    "script": 8.9,
+    "scriptSlow5": 11.5,
+    "scriptSlow1": 12.5,
+    "worst": 12.7,
+    "step": 3.1,
+    "rest": 5.9,
+    "cpu": 9.3
+   },
+   "summit": {
+    "fps": 60.0,
+    "script": 7.4,
+    "scriptSlow5": 10.1,
+    "scriptSlow1": 10.8,
+    "worst": 11.4,
+    "step": 2.4,
+    "rest": 5.0,
+    "cpu": 7.8
+   },
+   "forest": {
+    "fps": 60.0,
+    "script": 6.4,
+    "scriptSlow5": 8.4,
+    "scriptSlow1": 9.1,
+    "worst": 9.1,
+    "step": 2.7,
+    "rest": 3.7,
+    "cpu": 6.7
+   },
+   "pinewood": {
+    "fps": 60.0,
+    "script": 6.5,
+    "scriptSlow5": 8.1,
+    "scriptSlow1": 9.1,
+    "worst": 10.2,
+    "step": 2.8,
+    "rest": 3.8,
+    "cpu": 6.8
+   },
+   "goldfield": {
+    "fps": 60.0,
+    "script": 6.8,
+    "scriptSlow5": 8.5,
+    "scriptSlow1": 9.3,
+    "worst": 10.5,
+    "step": 2.8,
+    "rest": 4.0,
+    "cpu": 7.0
+   },
+   "quarry": {
+    "fps": 60.0,
+    "script": 6.9,
+    "scriptSlow5": 8.4,
+    "scriptSlow1": 8.7,
+    "worst": 9.4,
+    "step": 2.1,
+    "rest": 4.8,
+    "cpu": 7.1
+   },
+   "dam": {
+    "fps": 60.0,
+    "script": 5.0,
+    "scriptSlow5": 7.4,
+    "scriptSlow1": 7.8,
+    "worst": 8.0,
+    "step": 2.1,
+    "rest": 2.9,
+    "cpu": 5.6
+   },
+   "reactors": {
+    "fps": 60.0,
+    "script": 7.4,
+    "scriptSlow5": 8.5,
+    "scriptSlow1": 9.0,
+    "worst": 9.3,
+    "step": 3.1,
+    "rest": 4.2,
+    "cpu": 7.4
+   },
+   "ridge": {
+    "fps": 60.0,
+    "script": 7.0,
+    "scriptSlow5": 10.4,
+    "scriptSlow1": 11.6,
+    "worst": 28.2,
+    "step": 2.8,
+    "rest": 4.2,
+    "cpu": 7.5
+   }
+  }
+ },
+ "memory": {
+  "method": "MB. The game's own memory at the start and after six restarts; whole browser at the end and at its peak; graphics card at the end and at its peak",
+  "firefox": {
+   "0.13.0": {
+    "start": 146,
+    "end": 417,
+    "browser": 2478,
+    "browserPeak": 3037,
+    "card": 1164
+   },
+   "0.14.0": {
+    "start": 209,
+    "end": 384,
+    "browser": 3313,
+    "browserPeak": 4270,
+    "card": 1296,
+    "cardPeak": 1813
+   }
+  },
+  "chrome": {
+   "0.13.0": {
+    "start": 177,
+    "end": 183,
+    "browser": 1786,
+    "browserPeak": 2638,
+    "card": 1480
+   },
+   "0.14.0": {
+    "start": 254,
+    "end": 270,
+    "browser": 3058,
+    "browserPeak": 3812,
+    "card": 1866,
+    "cardPeak": 2193
+   }
+  }
+ },
+ "tests": {
+  "files": 506,
+  "pass": 3550,
+  "fail": 0,
+  "note": "The whole suite on the commit of the released page, seven processes at a time"
+ },
+ "randomPlay": {
+  "tool": "tools/sim/soak.mjs",
+  "plays": 22,
+  "seconds": 3240,
+  "stopped": [
+   "cooling tower falls: crash",
+   "steel lands on a bridge: crash",
+   "ladder without a hull: freeze"
+  ],
+  "afterTheRepairs": {
+   "plays": 9,
+   "seconds": 1156,
+   "found": 0
+  },
+  "memoryBetweenCitiesMB": [
+   123,
+   139
+  ]
+ },
+ "replay": {
+  "impacts": 51,
+  "chips": 39,
+  "breaks": 12,
+  "slabs": 9,
+  "loose": 3,
+  "bays": 39,
+  "buildings": 6,
+  "floors": 36,
+  "bestChain": 2,
+  "piles": 24
+ },
+ "replayAverages": {
+  "method": "Five runs of each version with spare boxes outside the city",
+  "0.13.0": {
+   "impacts": 62.8,
+   "floors": 32.4
+  },
+  "0.14.0": {
+   "impacts": 53.4,
+   "floors": 35.4
+  }
+ },
+ "collapse": [
+  {
+   "yaw": -0.335,
+   "pitch": -0.28,
+   "hold": 36,
+   "pieces": 202,
+   "rise": 2.63,
+   "up": 2.58
+  },
+  {
+   "yaw": -0.335,
+   "pitch": -0.28,
+   "hold": 170,
+   "pieces": 203,
+   "rise": 1.41,
+   "up": 2.43
+  },
+  {
+   "yaw": -0.335,
+   "pitch": -0.35,
+   "hold": 36,
+   "pieces": 238,
+   "rise": 2.55,
+   "up": 2.42
+  },
+  {
+   "yaw": -0.335,
+   "pitch": -0.35,
+   "hold": 170,
+   "pieces": 245,
+   "rise": 2.34,
+   "up": 2.42
+  },
+  {
+   "yaw": -0.335,
+   "pitch": -0.43,
+   "hold": 36,
+   "pieces": 247,
+   "rise": 1.77,
+   "up": 2.75
+  },
+  {
+   "yaw": -0.335,
+   "pitch": -0.43,
+   "hold": 170,
+   "pieces": 391,
+   "rise": 1.76,
+   "up": 2.82
+  },
+  {
+   "yaw": -0.335,
+   "pitch": -0.64,
+   "hold": 36,
+   "pieces": 123,
+   "rise": 1.41,
+   "up": 3.95
+  },
+  {
+   "yaw": -0.335,
+   "pitch": -0.64,
+   "hold": 170,
+   "pieces": 125,
+   "rise": 2.21,
+   "up": 2.96
+  },
+  {
+   "yaw": -1.424,
+   "pitch": -0.48,
+   "hold": 36,
+   "pieces": 0,
+   "rise": 0,
+   "up": 0
+  },
+  {
+   "yaw": -1.424,
+   "pitch": -0.48,
+   "hold": 170,
+   "pieces": 0,
+   "rise": 0,
+   "up": 0
+  },
+  {
+   "yaw": -2.625,
+   "pitch": -0.34,
+   "hold": 36,
+   "pieces": 0,
+   "rise": 0,
+   "up": 0
+  },
+  {
+   "yaw": -2.625,
+   "pitch": -0.34,
+   "hold": 170,
+   "pieces": 0,
+   "rise": 0,
+   "up": 0
+  },
+  {
+   "yaw": 0.428,
+   "pitch": -0.62,
+   "hold": 36,
+   "pieces": 0,
+   "rise": 0,
+   "up": 0
+  },
+  {
+   "yaw": 0.428,
+   "pitch": -0.62,
+   "hold": 170,
+   "pieces": 0,
+   "rise": 0,
+   "up": 0
+  },
+  {
+   "yaw": 1.201,
+   "pitch": -1,
+   "hold": 36,
+   "pieces": 0,
+   "rise": 0,
+   "up": 0
+  },
+  {
+   "yaw": 1.201,
+   "pitch": -1,
+   "hold": 170,
+   "pieces": 0,
+   "rise": 0,
+   "up": 0
+  },
+  {
+   "yaw": 1.434,
+   "pitch": -0.12,
+   "hold": 36,
+   "pieces": 0,
+   "rise": 0,
+   "up": 0
+  },
+  {
+   "yaw": 1.434,
+   "pitch": -0.12,
+   "hold": 170,
+   "pieces": 53,
+   "rise": 0.89,
+   "up": 2.32
+  },
+  {
+   "yaw": 2.039,
+   "pitch": -0.25,
+   "hold": 36,
+   "pieces": 307,
+   "rise": 2.14,
+   "up": 2.43
+  },
+  {
+   "yaw": 2.039,
+   "pitch": -0.25,
+   "hold": 170,
+   "pieces": 72,
+   "rise": 1.62,
+   "up": 2.41
+  },
+  {
+   "yaw": -2.068,
+   "pitch": -0.37,
+   "hold": 36,
+   "pieces": 0,
+   "rise": 0,
+   "up": 0
+  },
+  {
+   "yaw": -2.068,
+   "pitch": -0.37,
+   "hold": 170,
+   "pieces": 0,
+   "rise": 0,
+   "up": 0
+  },
+  {
+   "yaw": 0.908,
+   "pitch": -0.37,
+   "hold": 36,
+   "pieces": 0,
+   "rise": 0,
+   "up": 0
+  },
+  {
+   "yaw": 0.908,
+   "pitch": -0.37,
+   "hold": 170,
+   "pieces": 70,
+   "rise": 1.14,
+   "up": 2.4
+  }
+ ],
+ "walkers": [
+  {
+   "seconds": 10,
+   "alive": 1040,
+   "walking": 931,
+   "moved5m": 1023,
+   "travel10m": 942,
+   "streetParts": 389,
+   "indoorDrawn": 390,
+   "MiB": 509
+  },
+  {
+   "seconds": 20,
+   "alive": 1040,
+   "walking": 880,
+   "moved5m": 1035,
+   "travel10m": 1004,
+   "streetParts": 445,
+   "indoorDrawn": 390,
+   "MiB": 510
+  },
+  {
+   "seconds": 30,
+   "alive": 1040,
+   "walking": 879,
+   "moved5m": 1038,
+   "travel10m": 1030,
+   "streetParts": 437,
+   "indoorDrawn": 390,
+   "MiB": 511
+  },
+  {
+   "seconds": 40,
+   "alive": 1040,
+   "walking": 911,
+   "moved5m": 1040,
+   "travel10m": 1039,
+   "streetParts": 451,
+   "indoorDrawn": 390,
+   "MiB": 512
+  },
+  {
+   "seconds": 50,
+   "alive": 1040,
+   "walking": 898,
+   "moved5m": 1040,
+   "travel10m": 1040,
+   "streetParts": 387,
+   "indoorDrawn": 390,
+   "MiB": 512
+  },
+  {
+   "seconds": 60,
+   "alive": 1040,
+   "walking": 891,
+   "moved5m": 1040,
+   "travel10m": 1040,
+   "streetParts": 271,
+   "indoorDrawn": 390,
+   "MiB": 513
+  }
+ ],
+ "stress": {
+  "seconds": 300,
+  "score": 16133189,
+  "peakRubble": 195,
+  "ruins": 120,
+  "rssMiB": 740,
+  "peakStars": 6,
+  "peakUnits": 22,
+  "objects": 4621,
+  "falling": 31,
+  "crowd": 1002,
+  "colliders": 12635,
+  "bridges": 4,
+  "craters": 49,
+  "cells": 4364
+ },
+ "world": {
+  "towers": 227,
+  "structures": 605,
+  "cars": 1112,
+  "objects": 11516,
+  "trees": 20712,
+  "airliners": 21,
+  "bridges": 4,
+  "petrolStations": 3
+ }
+}

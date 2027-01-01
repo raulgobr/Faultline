@@ -2,6 +2,7 @@ import {vec,clamp} from './common.js'
 import {cell} from './crowd-grid.js'
 import {doorway} from './evacuation.js'
 import {MOOD,interrupt,goTo,trip} from './crowd-mood.js'
+import {above} from './terrain-contact.js'
 
 // What a whole neighbourhood reacts to: which way a building is about to fall,
 // how far its dust has rolled, and which streets stay closed afterwards. One
@@ -294,7 +295,7 @@ function keepsAway(a){
 }
 function breathes(a){
   const {crowd,zone}=scan,{time}=crowd
-  if(a.role!=='civilian'||a.indoor||a.airborne||a.p.y>9)return
+  if(a.role!=='civilian'||a.indoor||a.airborne||above(a.p)>9)return
   const d=Math.sqrt(sq(a.p.x-zone.source.x,a.p.z-zone.source.z))
   if(d>zone.front){
     if(scan.fresh&&a.panic>0)seekDoor(crowd,zone,a)

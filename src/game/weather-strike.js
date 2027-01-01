@@ -107,7 +107,8 @@ export class Strikes{
   // Mostly in front of the player, between a hundred and six hundred metres away.
   // Then the highest thing around that place, unless the player is beside it.
   target(){
-    const {rng}=this,eye=this.eye()
+    const {rng}=this,eye=this.eye(),rod=this.arena.meridian?.rod(eye,rng)
+    if(rod&&this.clear(rod.p,eye))return rod
     for(let i=0;i<4;i++){
       const ahead=rng()<.7,yaw=(this.player?.yaw??0)+(ahead?(rng()-.5)*1.5:rng()*TAU),r=100+500*rng()**1.7
       const x=eye.x-sin(yaw)*r,z=eye.z-cos(yaw)*r
@@ -153,7 +154,8 @@ export function highest(arena,x,z,rng){
     if(v>most){most=v;best={tower:b}}
   }
   for(const s of arena.structures?.list??[]){
-    const p=s.p??s,top=s.top??s.height??0
+    // Its height counts from its own ground, which may lie on a mountain.
+    const p=s.p??s,top=s.top??(p.y??0)+(s.height??0)
     if(!(top>12)||Math.abs(p.x-x)>NEAR||Math.abs(p.z-z)>NEAR)continue
     const v=rank(top,x,z,p)
     if(v>most){most=v;best={structure:s,p:vec(p.x,top,p.z)}}

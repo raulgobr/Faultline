@@ -6,8 +6,11 @@
 //
 //   batch          contents                                    rewritten
 //   world          towers, street furniture, bridges, ruins    changed owners
-//   terrain        ground, roads, fixed parts                  never
-//   far[i].batch   far shore sectors and boats, if .visible    never
+//   terrain        ground, roads, fixed parts                  their trim, see
+//                                                              ground-cells.js
+//   far[i].batch   far shores in one piece, and boats          never
+//   sectors.seen   what systems and districts hand in as        marked lists
+//                  sectors, see static-sectors.js
 //   moving         traffic, crews, people, debris, sections,   every frame
 //                  boats that were hit
 //   rooms          people in windows, drivers                  when posed
@@ -23,7 +26,9 @@
 // -1. The first `fixed` instances of a list stay from frame to frame.
 //
 // Static geometry is resident: it is not culled against the view, because
-// submitting it costs the card less than choosing it costs the processor.
+// submitting it costs the card less than choosing it costs the processor. What
+// stands several hundred metres away keeps only its large parts, see afar.js, so
+// the lists stay as long as they are, however many districts there are.
 // The unit of change is an owner (resident-batch.js): one tower, one bridge,
 // one ruin, or the furniture, trees or signal lenses of one block. An owner is
 // packed again when it is damaged or when its distance crosses a detail band,
@@ -37,6 +42,8 @@ import {Batch,bodyModel} from './batches.js'
 import {ResidentBatch} from './resident-batch.js'
 import {StreetProps,treeView,treeLevel,fittings} from './street-props.js'
 import {farSectors} from './far-sectors.js'
+import {GroundCells} from './ground-cells.js'
+import {StaticSectors} from './static-sectors.js'
 import {towerModel,towerCasters,mountedCasters} from './tower-parts.js'
 import {dressed} from './roof-looks.js'
 import {CloseFacades} from './close-facades.js'
@@ -59,12 +66,15 @@ export {exterior} from './tower-parts.js'
 
 const front=vec(), right=vec(), up=vec(), temp=vec(), tq=quat()
 // Metres at low, medium and high detail.
-const towerBands=[68,110,165], skylineBands=[114,190,330]
+const towerBands=[68,110,165], skylineBands=[114,190,330], afarBands=[420,620,820]
 const rubbleNear=[16,40,90], rubbleMid=[54,120,220]
 const mountedReach=[77,94,130]
 const bodyReach=[52,80,120], roadReach=[102,166,250]
 // Casters that stand still cost nothing per frame, so they reach further.
 const casterReach=[91,177,260], moverShade=[91,134,177], debrisReach=[115,200,320]
+// The wide map covers 261 m to each side. A tower throws its shadow into it from
+// four hundred metres further up the sun at most.
+const TOWER_SHADE=680
 // Close-up models (close-ups.js) stand in for plain shapes this near, in metres
 // from the hull of a thing.
 export const closeReach=[10,16,24]
@@ -83,7 +93,8 @@ const beside=(d,half)=>sq(Math.max(0,Math.abs(d)-half))
 export class SceneBatches{
   constructor(){
     this.world=new ResidentBatch()
-    this.terrain=new Batch()
+    this.terrain=new ResidentBatch()
+    this.streets=new GroundCells()
     this.moving=new Batch()
     this.dents=new DentList()
     this.rooms=new Batch()
@@ -103,16 +114,21 @@ export class SceneBatches{
     this.towers=[]
     this.fronts=new CloseFacades()
     this.far=[]
+    this.sectors=new StaticSectors()
     this.ruins=[]
     this.piles=new PileQueue(entry=>this.showRuin(entry))
     this.lost=[]
     this.bridges=[]
     this.storeys=new Map()
   }
+  // The run is over, and the next one gets a scene of its own.
+  release(){
+    for(const batch of Object.values(this))if(batch instanceof Batch)batch.drop()
+  }
   setup(arena){
-    this.terrain.reset()
-    this.terrain.parts(arena.city.fixed.filter(a=>a.sector===undefined))
+    this.streets.setup(arena.city.fixed,this.terrain)
     this.far=farSectors(arena.city)
+    this.sectors.gather(arena,this)
     for(const batch of [this.world,this.shadowCity,this.mounted,this.shadowObjects])batch.empty()
     // `near` is the owner of the storeys that are drawn as close-ups.
     this.towers=arena.city.towers.map(b=>({b,lod:-1,cache:null,distance:0,mounted:false,zone:null,near:{distance:0}}))
@@ -129,6 +145,7 @@ export class SceneBatches{
   }
   camera(cam){
     this.eye=cam.position
+    this.facing=cam.quaternion
     front.set(0,0,-1).applyQuaternion(cam.quaternion)
     right.set(1,0,0).applyQuaternion(cam.quaternion)
     up.set(0,1,0).applyQuaternion(cam.quaternion)
@@ -151,7 +168,10 @@ export class SceneBatches{
     this.camera(cam)
     const eye=cam.position,detail=quality==='high'?2:quality==='medium'?1:0
     this.close=closeReach[detail]
+    this.detail=detail
+    this.streets.place(this.terrain,eye,detail)
     for(const g of this.far)g.visible=this.visible(g.center.x-eye.x,g.center.y-eye.y,g.center.z-eye.z,g.radius)
+    this.sectors.update(this,castShadows)
     this.placeStoreys(arena.indoors,eye,detail)
     this.placeTowers(arena,eye,detail)
     this.placeRuins(arena,eye,detail)
@@ -206,14 +226,16 @@ export class SceneBatches{
       }
       const d=entry.near.distance=entry.distance=beside(b.x-eye.x,b.w*.5)+beside(b.z-eye.z,b.d*.5)+sq(Math.max(0,eye.y-b.top))
       const near=b.rows.length?towerBands:rubbleNear,mid=b.rows.length?skylineBands:rubbleMid
-      const lod=d<sq(near[detail]+(entry.lod===0?6:0))?0:d<sq(mid[detail]+(entry.lod===1?9:0))?1:2
+      const lod=d<sq(near[detail]+(entry.lod===0?6:0))?0:d<sq(mid[detail]+(entry.lod===1?9:0))?1:d<sq(afarBands[detail]+(entry.lod===2?25:0))?2:3
       const shift=lod!==entry.lod
       entry.lod=lod
       const turn=this.fronts.turn(entry,eye)
       if(entry.stale||shift||turn)this.showTower(entry,eye,entry.stale||shift)
-      if(entry.recast){
+      const casts=d<sq(TOWER_SHADE+(entry.casts?25:0))
+      if(entry.recast||casts!==entry.casts){
         entry.recast=false
-        this.shadowCity.put(entry,towerCasters(draft.reset(),b,this.storeys.keys(),entry.zone,entry.sides))
+        entry.casts=casts
+        this.shadowCity.put(entry,casts?towerCasters(draft.reset(),b,this.storeys.keys(),entry.zone,entry.sides):null)
       }
       const mounted=d<sq(mountedReach[detail]+(entry.mounted?9:0))
       if(mounted!==entry.mounted){

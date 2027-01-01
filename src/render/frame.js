@@ -26,7 +26,7 @@ export class FrameState{
     this.data=new Float32Array(FRAME_FLOATS)
     this.power=new PowerBits(new Uint32Array(this.data.buffer,at.power*4,POWER.words))
     this.lightning=0
-    this.camera=new PerspectiveCamera(72,1,.12,2300)
+    this.camera=new PerspectiveCamera(72,1,.12,12000)
     this.deviceCamera=new PerspectiveCamera(57,1,.01,8)
     this.viewProj=new Matrix4()
     this.invViewProj=new Matrix4()

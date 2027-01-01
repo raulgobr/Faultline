@@ -4,8 +4,7 @@ import {SHELL} from '../../game/areas/power-shapes.js'
 // and washed by the rain of decades, bands of paint on a chimney, corrugated
 // steel, wire mesh and solar cells. The number of a part (`seed`) picks one:
 //   concrete 290 cast stack, 291 the same painted, 300+k+16*ring plate of a shell,
-//            292 gravel and 296 a round patch of it, 294 and 295 the same of coal
-//            dust, 293 loose coal
+//            292 gravel and 296 a round patch of it
 //   louver   100+storey corrugated sheet, 200+storey with a glass strip per bay,
 //            110 wire mesh, 120 solar cells
 // Moving concrete adds 1024 to its number, see partParam in batches.js.
@@ -81,50 +80,25 @@ void castRound(inout Surface s,float code){
   relief(s,round*tilt.x+rise*tilt.y);
 }
 
-// Stones laid over the yard, and the dust that the belts have lost. Its edge
-// frays, and weeds grow where no wheel comes.
+// Stones laid over the yard. Their edge frays, and weeds grow where no wheel comes.
 void strewnSurface(inout Surface s,float code){
   if(face.y<.5)discard;
   vec2 p=w.xz,here=local.xz/size.xz*2.,rim=size.xz*.5-abs(local.xz);
   vec4 d=spread(p),broad=texture(turbulence,p*.029),mid=texture(turbulence,p*.15),fine=texture(turbulence,p*.79);
-  float edge=code>=295.?(1.-length(here))*min(size.x,size.z)*.5:min(rim.x,rim.y);
+  float edge=code==296.?(1.-length(here))*min(size.x,size.z)*.5:min(rim.x,rim.y);
   if(edge<1.5*mid.a+.5*fine.g-.75)discard;
-  bool coal=code<296.&&code>293.;
-  Grain g=grain(RUBBLE,p,coal?1.3:.95,.7,d);
+  Grain g=grain(RUBBLE,p,.95,.7,d);
   float shade=luma(g.tone);
-  if(coal){
-    // Thick dust is black, between it the ground shows brown.
-    float thick=smoothstep(.36,.60,broad.g*.5+mid.b*.5)*smoothstep(-.2,2.6,edge-1.5*mid.a);
-    s.albedo=mix(vec3(.082,.073,.061),vec3(.0125,.0122,.0130),.35+.65*thick)*(.45+.6*shade);
-    s.rough=.86;
-  }else{
-    s.albedo=base*mix(vec3(1.),g.tone,.85)*(.72+.42*broad.r+.18*(mid.g-.5));
-    float weeds=smoothstep(.53,.66,mid.b*.6+broad.b*.4)*(.35+.65*smoothstep(7.,.5,edge));
-    s.albedo=mix(s.albedo,vec3(.060,.074,.030)*(.5+.7*fine.r),weeds*.75);
-    s.rough=.93;
-  }
+  s.albedo=base*mix(vec3(1.),g.tone,.85)*(.72+.42*broad.r+.18*(mid.g-.5));
+  float weeds=smoothstep(.53,.66,mid.b*.6+broad.b*.4)*(.35+.65*smoothstep(7.,.5,edge));
+  s.albedo=mix(s.albedo,vec3(.060,.074,.030)*(.5+.7*fine.r),weeds*.75);
+  s.rough=.93;
   s.f0=.04;
   s.ao=clamp(.45+.55*shade,.4,1.);
   s.normal=normalize(s.normal+(EAST*g.slope.x+SOUTH*g.slope.y)*.95);
   streetPart=true;
   if(climate.z>0.)flood(s,1.3*climate.z+2.*(mid.b-.5)-.55,smoothstep(.1,.7,climate.z),.5,.36);
 }
-// The heap: lumps in the hand's size, fresh ones that shine, runs of dust.
-void coalSurface(inout Surface s){
-  vec2 p=w.xz;
-  vec4 d=spread(p),runs=texture(turbulence,vec2(p.y*.19,w.y*.021)),broad=texture(turbulence,p*.037);
-  mat2 other=mat2(.8,.6,-.6,.8);
-  Grain big=grain(RUBBLE,p,2.9,.7,d),small=still(RUBBLE,p*other,.83,spread(p*other));
-  float shade=luma(big.tone)*.55+luma(small.tone)*.45,dust=smoothstep(.50,.72,runs.r*.62+broad.g*.38);
-  s.albedo=mix(vec3(.0100,.0098,.0108),vec3(.030,.0275,.025),dust*.55)*(.28+.75*shade);
-  float glint=hash12(floor(p*19.)+floor(w.y*13.));
-  s.rough=mix(mix(.80,.34,step(.82,glint)),.9,dust);
-  s.f0=.055;
-  s.ao=clamp(.35+.62*shade,.3,1.);
-  vec2 slope=big.slope*1.25+transpose(other)*small.slope*.8;
-  s.normal=normalize(s.normal+EAST*slope.x+SOUTH*slope.y);
-}
-
 void meshSurface(inout Surface s,vec2 at,float px){
   // Rhombs of wire. Too far away for single wires they thin out as noise.
   vec2 g=vec2(at.x+at.y,at.x-at.y)/.092;
@@ -198,8 +172,7 @@ void sheetSurface(inout Surface s,float code){
 void plantSurface(inout Surface s){
   float code=mod(seed,1024.);
   if(id!=1.)sheetSurface(s,code);
-  else if(code==293.)coalSurface(s);
-  else if(code==292.||code>293.&&code<297.)strewnSurface(s,code);
+  else if(code==292.||code==296.)strewnSurface(s,code);
   else castRound(s,code);
 }
 `

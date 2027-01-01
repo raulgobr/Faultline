@@ -1,6 +1,6 @@
 # Faultline artwork
 
-I used the built-in imagegen tool to make the images below, except `canopy.webp`, which is composed from CC0 leaf scans. The game stores the results as WebP files. The buildings, launcher, vehicles and motion come from the game code. Since 0.13.0 that includes [baked models](#models-in-v013).
+I used the built-in imagegen tool to make the images below, except `canopy.webp`, which is composed from CC0 leaf scans. The game stores the results as WebP files. The buildings, launcher, vehicles and motion come from the game code. Since 0.13.0 that includes [baked models](#models-in-v013), since 0.14.0 the [mountains, forests and animals](#models-and-land-in-v014) as well.
 
 Since 0.8.0 the WebGL 2 renderer no longer uses the generated pictures for roads, brickwork, concrete or the sky. It uses the photographs described below instead. The simple CPU renderer, used when WebGL 2 is missing, still uses the generated pictures.
 
@@ -95,7 +95,7 @@ python3 tools/art/build-sky.py <folder for the originals>
 
 ## PBR materials
 
-`public/art/pbr/` holds twenty-eight surface materials for the deferred renderer. They come from [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com), not from the image generator. The licence recorded in `manifest.json` for every one is [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), which asks for no credit. The table gives the sources anyway. The repository does not record when the licence pages were last checked.
+`public/art/pbr/` holds twenty-nine surface materials for the deferred renderer. All but the last one come from [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com), not from the image generator. The last one, `needles`, is our own. The licence recorded in `manifest.json` for every one is [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), which asks for no credit. The table gives the sources anyway. The repository does not record when the licence pages were last checked.
 
 Each material is a pair of seamless 1024-pixel WebP files:
 
@@ -154,6 +154,20 @@ python3 -I tools/art/build-pbr.py ~/scratch/pbr --fetch --sheet ~/scratch/sheet.
 
 The tool evens out brightness, clones over landmarks that would show up as a grid and scales each base colour to a plausible albedo. It also sets the average roughness, so the colours and roughness are tuned values, not measurements. The published normal map of `concrete_floor_worn_001` has X reversed. The tool corrects it and stops if another map has the same fault.
 
+### Surface added in v0.14
+
+| Layer | Name | Source | Licence | Tile edge |
+| ---: | --- | --- | --- | ---: |
+| 28 | `needles` | Our own, drawn by `tools/art/build-needles.py` | CC0-1.0 | 1 m |
+
+This one is no photograph and no tile. It is a sheet of 18 twigs and boughs of spruce, pine, larch, birch and beech, bare and bearded ones among them. The script draws it needle by needle and leaf by leaf, without a source picture. The alpha channel is the leaf. The places of the sprites stand in `src/game/forest-atlas.js`, which the script, the game and the baking tool share. `needles-detail.webp` is one even color, because twigs need no relief.
+
+```sh
+python3 -I tools/art/build-needles.py --preview ~/scratch/needles.png
+```
+
+It needs numpy, scipy and Pillow.
+
 ## People in v0.10
 
 `src/assets/people.bin`, `people.json` and the pictures `people-skin.webp`, `people-wear.webp` and `people-hair.webp`, each with its relief in `*-relief.webp`, hold the bodies, faces and clothes of 28 adults: 20 civilians, four soldiers, and one each of police officer, trooper, firefighter and medic. None of them is a portrait of a real person.
@@ -200,3 +214,38 @@ The files in `src/assets/models/` are baked by the scripts in `tools/models/`, w
 | Drivers behind the windows of cars | `cabin-people.mjs` | The people above |
 
 `public/art/drivers.webp` is a smaller copy of the pictures of the people, for the drivers. All other lettering is drawn from strokes in the scripts. Names of ships, shops and companies are invented, and there are no real insignia.
+
+## Models and land in v0.14
+
+Everything that came with 0.14.0 is our own work. No outside models, scans, photographs, recordings or survey data are in it, and there is no new sky. The model sets are baked by the scripts in `tools/models/`, as before.
+
+| Set in `src/assets/models/` | What is in it | Scripts in `tools/models/` |
+| --- | --- | --- |
+| `airliners` | Hulls, wings, flaps, rudders, engines, landing gear and broken pieces of the aircraft | `airliners*.mjs` |
+| `ramp` | Vehicles of the apron, parts of the jet bridges, containers, bags and signs | `ramp*.mjs` |
+| `concourse` | Roof trusses, glass front, escalators, baggage belts, shops and gates of the terminal | `concourse*.mjs` |
+| `cargo` | Control tower, freight halls, hangar, racks, freight and tools | `cargo*.mjs` |
+| `conifers` | Spruce, pine, larch, birch, beech and dead trees, green and burnt, logs, boughs and splinters | `conifers*.mjs` |
+| `undergrowth` | Grass, heath, crops, reed, fern, bushes, mushrooms, boulders, driftwood and bales | `undergrowth*.mjs` |
+| `wildfire` | The flying boat and the bucket of the helicopter | `wildfire.mjs` |
+| `animals` | Red deer, roe deer, boar, fox, hare, bear and wolf | `animals*.mjs` |
+| `livestock` | Cows, sheep, goats, horses, hens, dogs, cats, fences and troughs | `livestock*.mjs` |
+| `birds` | Pigeon, gull, crow, starling, goose, eagle and swallow, flying and sitting | `birds*.mjs` |
+| `sealife` | Dolphin, whale, seal, fish, duck, swan and heron | `sealife*.mjs` |
+| `cableway` | Cabins, pulleys, stations, observatory and hang glider | `cableway*.mjs` |
+| `reservoir` | Turbines, desk, winches, railings, lamps, horns, windows and the chain of floats of Stillwater Dam | `reservoir*.mjs` |
+| `highmoor` | Chalets, hotel, chapel, market stalls, groomer, gardens and street furniture | `highmoor*.mjs` |
+| `pinewood` | Log cabins, sawmill, timber machines, camp and watch tower | `pinewood*.mjs` |
+| `goldfield` | Barns, silos, greenhouses, wind pump, tractor, harvester and trailers | `goldfield*.mjs` |
+| `quarry` | Rock faces, excavator, drill, haul truck, bulldozer and cement works | `quarry*.mjs` |
+| `meridian` | The Needle, furnished floors and three sculptures | `meridian.mjs`, `meridian-art.mjs`, `meridian-needle.mjs`, `meridian-rooms.mjs` |
+| `meridian-halls` | Opera, arena, museum, arcades, market hall, station and park | `meridian-halls*.mjs` |
+| `reactor` | Reactor vessel, steam generators, crane, turbines and control room | `reactor*.mjs` |
+
+Two older sets changed. `trucks` also holds lorries with timber, logs and bales, tippers, buses, tractors and campers. `power` lost the machines for coal.
+
+- **Near shapes of the trees** are not in a file. The game grows them while one plays (`src/game/forest-grow.js`).
+- **The mountains** are made by `tools/terrain/bake.mjs` from noise, running water and sliding rock. They copy no real place. The heights are in `src/game/terrain-data.js`, those of the horizon in `src/game/terrain-far-data.js`.
+- **Coats, feathers, airline paint, road signs and runway markings** are painted by the shaders in `src/render/materials/`, letters from strokes.
+- **Sounds** of aircraft, animals, fire, machines and the explosion are calculated by the files `src/game/audio-*.js`, like all sounds before them.
+- **Names** of airlines, firms, ships and places are invented.

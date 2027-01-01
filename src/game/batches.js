@@ -24,6 +24,8 @@ function partParam(a,moved){
 // One growing array per shape. The first `fixed` instances survive reset().
 // `dirty` asks for an upload. dirtyFrom is -1 when all of it changed, else
 // only the instances dirtyFrom <= i < min(dirtyTo, count) have to be sent.
+const NOTHING=new Float32Array(0)
+
 export class Instances{
   constructor(capacity=64,shape=''){
     this.shape=shape
@@ -174,6 +176,17 @@ export class Batch{
   hold(){for(const list of this.lists)list.fixed=list.count}
   release(){
     for(const list of this.lists){list.fixed=0;list.reset()}
+  }
+  // For good. A cached model remembers the list it was last placed in, see place(), and
+  // through it a scene that is over, with its whole city.
+  drop(){
+    for(const list of this.lists){
+      list.array=NOTHING
+      list.count=list.fixed=0
+      list.batch=list.sink=null
+    }
+    this.lists.length=0
+    this.shapes.clear()
   }
 }
 class CloseBatch extends Batch{

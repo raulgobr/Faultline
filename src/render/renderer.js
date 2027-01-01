@@ -3,9 +3,11 @@ import {FrameState} from './frame.js'
 import {createTextures,textureSteps} from './textures.js'
 import {GeometryPass} from './geometry-pass.js'
 import {People} from './people.js'
+import {Beasts} from './beasts.js'
 import {GroundPass} from './ground-pass.js'
 import {Shadows} from './shadows.js'
 import {Shade} from './shade.js'
+import {RidgeShade} from './ridge-shade.js'
 import {Lights} from './lights.js'
 import {Lighting} from './lighting.js'
 import {IndoorLight} from './indoor-light.js'
@@ -13,8 +15,10 @@ import {Rain} from './rain.js'
 import {Lightning} from './rain-bolt.js'
 import {LampField} from './lamp-field.js'
 import {LampGlow} from './lamp-glow.js'
+import {FieldLights} from './airfield-lights.js'
 import {Environment,CityLight,Occlusion,Reflections,Volume,Dust,Particles,Post} from './modules.js'
 import {BlazeMap} from './blaze-map.js'
+import {Nuke} from './nuke.js'
 import {SceneBatches} from '../game/render-scene.js'
 import {CraterMesh} from '../game/crater-mesh.js'
 import {PAGES} from '../game/crater-map.js'
@@ -46,14 +50,12 @@ export class DataMap{
     }
   }
   // The marks on the land come in banks of a megabyte, see history-map.js. Only
-  // those that have changed are sent.
-  writeBanks({size,across,down,data,versions}){
+  // those that have changed are sent, and the table that tells where they lie.
+  writeBanks({size,across,down,data,versions,table}){
     const gl=this.ctx.gl,bytes=size*size*4
-    if(this.width!==size*across||this.height!==size*down){
-      this.write(size*across,size*down,null)
-      this.sent=Array.from(versions,()=>0)
-    }else if(this.run!==versions)this.sent=this.sent.map(n=>n?-1:0)
-    // Another run starts on clean ground: what the last one left has to go.
+    if(this.width!==size*across||this.height!==size*down+1)this.write(size*across,size*down+1,null)
+    // Another run starts with an empty table: nobody finds what the last one left.
+    if(this.run!==versions)this.sent=Array.from(versions,()=>0)
     this.run=versions
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D,this.texture)
@@ -63,6 +65,7 @@ export class DataMap{
       gl.texSubImage2D(gl.TEXTURE_2D,0,n%across*size,Math.floor(n/across)*size,size,size,gl.RGBA,gl.UNSIGNED_BYTE,
         data.subarray(n*bytes,(n+1)*bytes))
     }
+    gl.texSubImage2D(gl.TEXTURE_2D,0,0,size*down,table.length/4,1,gl.RGBA,gl.UNSIGNED_BYTE,table)
   }
 }
 
@@ -77,34 +80,39 @@ export class Renderer{
     this.textures=ctx.textures??=createTextures(ctx,images)
     this.geometry=new GeometryPass(ctx,this.textures)
     this.people=new People(ctx)
+    this.beasts=new Beasts(ctx)
     this.ground=new GroundPass(ctx,this.geometry)
     this.shadows=new Shadows(ctx)
-    this.shade=new Shade(ctx)
+    this.ridge=new RidgeShade(ctx)
+    this.shade=new Shade(ctx,this.ridge)
     this.lights=new Lights(ctx)
     this.lighting=new Lighting(ctx)
     this.indoor=new IndoorLight(ctx)
     this.lamps=new LampField(ctx)
     this.environment=new Environment(ctx)
-    this.cityLight=new CityLight(ctx,this.environment)
+    this.cityLight=new CityLight(ctx,this.environment,this.ridge)
     this.occlusion=new Occlusion(ctx)
     this.reflections=new Reflections(ctx)
     this.dust=new Dust(ctx)
     this.volume=new Volume(ctx,this)
     this.glow=new LampGlow(ctx)
+    this.fieldLights=new FieldLights(ctx)
     this.particles=new Particles(ctx,this.geometry,this)
     this.rain=this.geometry.rain=new Rain(ctx)
     this.lightning=new Lightning(ctx)
     this.post=new Post(ctx)
+    this.nuke=new Nuke(ctx,this)
     this.scene=new SceneBatches()
     this.terrain=new CraterMesh()
     this.historyMap=new DataMap(ctx,true)
     this.cutMap=new DataMap(ctx,false)
     this.blazeMap=this.geometry.blaze=new BlazeMap(ctx)
     this.depthDraw=(batch,matrix,sorted)=>this.geometry.drawDepth(batch,matrix,sorted)
-    this.castPeople=(matrix,coarser)=>this.people.cast(matrix,coarser)
+    this.castPeople=(matrix,coarser)=>{this.people.cast(matrix,coarser);this.beasts.cast(matrix,coarser)}
     if(!whole)return
     for(const _ of this.geometry.fill());
     this.geometry.furnish(ctx.images.models)
+    this.beasts.furnish(this.geometry.shapes)
     this.people.furnish(ctx.images.people)
   }
   // Loading in pieces. First all passes and their shaders, without a single
@@ -131,6 +139,7 @@ export class Renderer{
     while(!(step=steps.next()).done)await pause('texture')
     Object.assign(this.textures,step.value)
     this.geometry.furnish(images.models)
+    this.beasts.furnish(this.geometry.shapes)
     images.models=null      // on the card now, and loaded anew after a lost context
     this.people.furnish(images.people)
     this.ctx.images=images
@@ -162,6 +171,7 @@ export class Renderer{
     this.frame.sunColor=this.environment.sunColor
     this.frame.sunOn=1
     this.shadows.setSun(this.frame.sun)
+    this.ridge.setSun(this.frame.sun)
     this.post.reset?.()
     this.frame.index=0
   }
@@ -178,10 +188,12 @@ export class Renderer{
   releaseRun(){
     this.geometry.release()
     this.shadows.release()
+    this.scene.release()
     this.scene=new SceneBatches()
     this.terrain=new CraterMesh()
-    this.people.bodies=null
+    this.people.bodies=this.beasts.herd=null
     this.lamps.release()
+    this.fieldLights.release()
     this.indoor.update(null,0)
     this.blazeMap.update(null)
     this.arena=null
@@ -189,13 +201,14 @@ export class Renderer{
     this.dust.clear()
     this.dust.feed=null
     for(const m of [this.cityLight,this.occlusion,this.reflections,this.volume,this.particles,this.rain,this.post])m.release?.()
+    this.nuke.release()
     this.frame.release()
   }
   enter(arena){
     if(this.arena)this.releaseRun()
     this.arena=arena
     this.scene.setup(arena)
-    this.shadows.reset(arena)
+    this.shadows.reset(arena,this.scene.sectors.lists)
     this.cityVersion=undefined
   }
   // Drops smoke, marks and image history, but keeps the city on the card.
@@ -246,6 +259,7 @@ export class Renderer{
     ctx.upload(ctx.frameBuffer,frame.pack())
     ctx.upload(ctx.trackBuffer,scene.tracks.rows)
     this.people.upload(scene.bodies)
+    this.beasts.upload(scene.beasts)
     ctx.mark('shadows')
     this.shadows.render(frame,scene,this.terrain,this.depthDraw,this.castPeople)
     const shadowed=this.shadows.renderFlash(fx.flashes,arena,scene,this.depthDraw)
@@ -255,12 +269,14 @@ export class Renderer{
     ctx.upload(ctx.frameBuffer,frame.pack())
 
     this.indoor.update(arena.indoors?.storeys,arena.time,frame.power)
+    this.indoor.also(arena.meridian?.floors.open)
     this.lamps.update(frame)
     this.geometry.openStoreys=this.indoor.open
     ctx.mark('geometry')
     this.geometry.renderRooms(frame,scene.rooms)
-    this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none,ripples:fx.ripples,soaked:fx.soaked},weapon,this.historyMap.texture,this.cutMap.texture)
+    this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none,ripples:fx.ripples,soaked:fx.soaked,nuke:fx.nuke},weapon,this.historyMap.texture,this.cutMap.texture)
     this.people.render(frame,this.historyMap.texture)
+    this.beasts.render(frame)
     this.particles.geometry?.(frame,fx)
     this.rain.geometry(frame,this.cityLight)
     const g=this.geometry.buffers
@@ -283,9 +299,10 @@ export class Renderer{
     this.dust.update(frame)
     this.volume.render(frame,g,this.lighting.target)
     this.glow.render(frame,g,this.lighting.target,this.lamps,[this.environment,this.dust])
-    const seen=this.post.seen(frame,g,this.lighting.target)
+    this.fieldLights.render(frame,g,this.lighting.target,[this.environment,this.dust])
+    const seen=this.post.seen(frame,g,this.nuke.render(frame,g,this.lighting.target,fx.nuke))
     ctx.mark('particles')
-    this.particles.render(frame,g,seen,{alpha:fx.alpha??none,glow:fx.glow??none,source:fx})
+    this.particles.render(frame,this.nuke.behind(g),seen,{alpha:fx.alpha??none,glow:fx.glow??none,source:fx})
     this.lightning.render(g,arena.weather,this.particles,seen)
     this.rain.render(frame,g,[this.environment,this.cityLight,this.lamps])
     ctx.mark('post')

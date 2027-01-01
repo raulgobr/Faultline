@@ -8,7 +8,7 @@ import {course} from '../src/game/corridor.js'
 import {OUTER} from '../src/game/street-graph.js'
 import {homeward} from '../src/game/arrivals.js'
 import {replaceLost} from '../src/game/newcomers.js'
-import {OUTER_ROADS,landAt} from '../src/game/world.js'
+import {OUTER_ROADS,flatAt} from '../src/game/world.js'
 import {EDGE,vec} from '../src/game/common.js'
 
 await Physics.ready()
@@ -54,12 +54,13 @@ const places=[[6,96],[118,182],[-180,40],[190,-10],[-20,-200],[56,-640],[200,-52
 
 test('every land vehicle begins in a tunnel outside the city, on a road that never leaves the ground',t=>{
   const {arena,r}=city(t,6,96),at={x:0,z:0,fx:0,fz:0,scale:1},decks=new Set()
-  const carried=({x,z})=>landAt(x,z)||OUTER_ROADS.some(a=>x>a.left&&x<a.right&&z>a.top&&z<a.bottom)||
+  // The tunnel in the north now lies in the open country, which nobody drives on.
+  const carried=({x,z})=>flatAt(x,z)||OUTER_ROADS.some(a=>x>a.left&&x<a.right&&z>a.top&&z<a.bottom)||
     arena.bridges.some(b=>{const on=b.surfaceAt({x,z},.8)!==null;if(on)decks.add(b.k);return on})
   for(const [x,z] of places)for(const kind of ['patrol','engine','apc','truck','tank','ambulance']){
     const u=r.deploy(kind,vec(x,1,z)),name=`${kind} to ${x},${z}`
     assert.ok(u?.route,name)
-    assert.ok(inTunnel(u.p)&&!landAt(u.p.x,u.p.z),name)
+    assert.ok(inTunnel(u.p)&&!flatAt(u.p.x,u.p.z),name)
     let last=null
     for(let d=0;d<=u.route.length;d++){
       const p=course(u.route,d,at)

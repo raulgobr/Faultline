@@ -21,6 +21,7 @@ export function finishes(use,style,rng,ground){
   if(use==='lobby')return {floor:[ROOM.STONE,style.stone,style.home?1:0],wall:wallCode(style.wall,style.home?COVER.DADO:style.lobbyWall),ceiling:'coffer',lamps:'down'}
   if(use==='corridor')return ground?{floor:[ROOM.STONE,style.stone,style.home?1:0],wall:wallCode(style.wall,style.home?COVER.DADO:COVER.PAINT),ceiling:style.home?'plaster':'panels',lamps:'down'}
     :{floor:style.home?[ROOM.CARPET,style.runner,2]:[ROOM.CARPET,style.carpet,1],wall:wallCode(style.wall,style.home?COVER.DADO:COVER.PAINT),ceiling:style.home?'plaster':'panels',lamps:style.home?'globe':'panel'}
+  if(use==='works')return {floor:[ROOM.TILE,0x8d9690,0],wall:wallCode(3),ceiling:'deck',lamps:'strip'}
   if(use==='store')return {floor:[ROOM.RAW,0x9a978f],wall:wallCode(0),ceiling:'plaster',lamps:'strip'}
   if(use==='flat')return {floor:[ROOM.WOOD,style.wood],wall:rng()<.3?accent:wall,ceiling:'plaster',lamps:'globe'}
   if(use==='shop')return {floor:[ROOM.WOOD,style.wood],wall,ceiling:'plaster',lamps:'pendant'}
@@ -196,7 +197,9 @@ export function ceilingLamps(kit,r,style){
     grid(r,long?along:rows,long?rows:along,(x,z,i)=>{
       if(kind==='work'&&i%2)return
       kit.at(x,z,long?0:TAU/4)
-      const h=r.look.ceiling?y-.03:y-.45
+      // Its wires are .44 m long. They end at the bare deck or in the space above a
+      // ceiling, and must not come out of the floor of the storey over it.
+      const h=CEILINGS[r.look.ceiling]?y-.13:y-.45
       fit(kit,'stripLamp',0,h,0,0xfdf6ea,{param:finish(ROOM.LAMP)})
       kit.lamp(0,h-.05,0,style.light,kind==='work'?1.1:2,{reach:7.5})
     })

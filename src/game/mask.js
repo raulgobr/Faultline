@@ -54,7 +54,8 @@ const placeOf=wheel=>wheel.origin?.z??0
 // long row, like a belt, and get a negative radius.
 function runningGear({kind,wheels,s:{z}}){
   let radius=.34,first=-z*.31,last=z*.31
-  if(kind==='tanker'||kind==='lorry'){radius=-.5;first=-3.4;last=3.7}
+  if(kind==='tanker'||kind==='lorry'||kind==='logger'||kind==='tipper'||kind==='straw'){radius=-.5;first=-3.4;last=3.7}
+  else if(kind==='bus'){radius=.5;first=-2.95;last=2.75}
   else if(kind==='armytruck'){radius=-.55;first=-2.8;last=2.8}
   else if(wheels){
     first=last=0
@@ -117,6 +118,11 @@ export class WarmBodies{
   }
   get count(){return this.bodies.count}
   get burning(){return this.fires.count}
+  // Who was warm in the last picture belongs to a city that is over.
+  forget(){
+    for(const list of [this.bodies,this.fires]){list.count=0;list.settle()}
+    this.crew=0
+  }
   // Whatever has gone under is as cold as the river. A `weight` below 1 counts
   // as nearer.
   consider(o,weight=1){

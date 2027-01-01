@@ -5,7 +5,7 @@ import {gravity} from './physics.js'
 import {WATER,onLand,waterPoint} from './world.js'
 import {headingOf} from './pilot-tools.js'
 import {poseGear} from './airframe.js'
-import {isSolid,knock,steepest,tellEdge,turnBack} from './pilot-air-tools.js'
+import {ceilingOver,isSolid,knock,mountainAhead,steepest,tellEdge,turnBack} from './pilot-air-tools.js'
 
 // How the player's jet flies. Nothing but this file moves it, so it can sweep the way
 // ahead before every step: at 260 m/s it covers more than the thickness of a wall in
@@ -152,6 +152,7 @@ function roll(arena,player,craft,controls,dt){
   f.set(-Math.sin(s.yaw),0,-Math.cos(s.yaw))
   // Cars that only follow their lane become solid when something comes close.
   arena.physics.guides?.near(u.p,7+pace*dt)
+  arena.physics.woods?.near(u.p,7+pace*dt)
   if(sweep(arena,craft,speed,dt)||sweepLegs(arena,craft,speed,dt)||craft.hp<=0)return
   u.p.addScaledVector(f,s.speed*dt)
   const front=floorBelow(arena,craft,2.2),back=floorBelow(arena,craft,-2.6)
@@ -211,7 +212,7 @@ function turn(craft,controls,speed,grip,dt){
   u.load=1+Math.hypot(across*share,climb)/gravity
   u.stick.pitch=damp(u.stick.pitch,clamp(climb/60,-1,1),8,dt)
   u.stick.roll=damp(u.stick.roll,rolling/ROLL,9,dt)
-  craft.warning=grip<.86?'Stall':s.height<45&&u.v.y<-18&&u.v.y*2.2<-s.height?'Pull up':''
+  craft.warning=grip<.86?'Stall':s.height<45&&u.v.y<-18&&u.v.y*2.2<-s.height||mountainAhead(u.p,u.v)?'Pull up':''
 }
 function soar(arena,player,craft,controls,dt){
   const {obj:u,flight:s}=craft
@@ -224,7 +225,7 @@ function soar(arena,player,craft,controls,dt){
   speed+=(clamp((target-speed)*HASTE,-24,30)-gravity*.7*f.y)*dt
   d.copy(player.dir)
   // It takes a moment to follow, and climbs on meanwhile.
-  const room=steepest(u.p.y+Math.max(0,u.v.y)*.42,speed/WIDE*1.15)
+  const room=steepest(u.p.y+Math.max(0,u.v.y)*.42,speed/WIDE*1.15,ceilingOver(u.p.z))
   s.over=f.y-room
   if(d.y>room){
     d.y=room

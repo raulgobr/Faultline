@@ -1,5 +1,5 @@
 import {ID,MAT as M,link,part,placed,rot,vec} from '../common.js'
-import {airportPieces,piece} from './airport-mesh.js'
+import {airportPiece,piece} from './airport-mesh.js'
 
 // Small words for the builders of the airfield: solid boxes, members of a
 // structure (see steelwork.js) and the colours that they share.
@@ -16,7 +16,7 @@ export const member=(id,mass,hp,parts,on=[],extra={})=>({id,mass,hp,parts,on,...
 export const trim=a=>Object.assign(a,{cosmetic:true})
 // Every baked mesh is one instance of a unit box, `piece` puts it in its place.
 export {piece}
-export const pieceBox=name=>airportPieces()[name].box
+export const pieceBox=name=>airportPiece(name).box
 
 // Parts of a thing around its own axis, moved to a place in the structure.
 export const at=(parts,x,y,z,q=ID)=>placed(parts,vec(x,y,z),q)

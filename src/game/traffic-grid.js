@@ -77,10 +77,9 @@ export class TrafficGrid {
       if(junction>=0&&!hasSignals(area,i,j))this.unlit[junction]=1
     }
   }
-  // The bridge on this half of the street of a car.
+  // The bridge on this half of the street of a car, if it is open to everybody.
   deckOf(car){
-    const decks=this.decks[car.street]
-    return decks&&decks[Number((car.axis?car.p.x:car.p.z)>0)]
+    return this.decks?.[car.street]?.[Number((car.axis?car.p.x:car.p.z)>0)]??null
   }
   update(active,held,units,ruins,cars,hitBins,craters) {
     const cuts=roadCutouts(craters)

@@ -1,6 +1,7 @@
 import {vec,PITCH} from './common.js'
 import {TILE,tileKey,cell} from './crowd-grid.js'
 import {cover} from './spawn-sight.js'
+import {above} from './terrain-contact.js'
 
 // What stands around a soldier, as upright boxes: corners of buildings, cars,
 // wrecks, rubble and street furniture. A list is good for one search only, so
@@ -24,7 +25,8 @@ function add(x,z,ax,az,length,width,top,obj,penalty,gap,hides=true){
 function vehicle(car,penalty){
   const {p,s,q}=car
   const x=-2*(q.x*q.z+q.w*q.y),z=2*(q.x*q.x+q.y*q.y)-1,l=Math.sqrt(x*x+z*z)
-  if(p.y<3&&l>.8)add(p.x,p.z,x/l,z/l,s.z*.5,s.x*.5,p.y+s.y*.5,car,penalty,.76)
+  const y=above(p)
+  if(y<3&&l>.8)add(p.x,p.z,x/l,z/l,s.z*.5,s.x*.5,y+s.y*.5,car,penalty,.76)
 }
 // Something that is no cover but in the way: a wall, a column, a table.
 export const obstacle=(x,z,length,width)=>add(x,z,1,0,length,width,3,null,0,0,false)

@@ -161,6 +161,23 @@ test('a station counts once, and only when the player had a hand in it',t=>{
   assert.ok(total>=3500)
 })
 
+// An untouched car that goes up while a disaster rages counts for nobody, but these do not
+// go up because of that.
+test('the cars that a station takes with it belong to whoever has set it alight',t=>{
+  for(const unpaid of [true,false]){
+    const s=scene(t),[one]=s.a.petrol,cars=s.a.cars.filter(c=>c.p.distanceTo(one.tank)<20)
+    s.a.disasters={upsets:true}
+    s.a.unpaid=unpaid
+    s.a.activate(s.pumps[0])
+    s.a.unpaid=false
+    s.run(9,()=>!one.alive)
+    s.run(5)
+    assert.ok(cars.some(c=>c.kind==='tanker'&&c.wrecked)&&cars.some(c=>c.kind!=='tanker'&&c.wrecked),'they went up')
+    assert.deepEqual([...new Set(cars.filter(c=>c.wrecked).map(c=>c.unpaid))],[unpaid])
+    assert.equal(s.a.score.counts.traffic>0&&s.a.score.counts.tanker>0,!unpaid)
+  }
+})
+
 test('columns carry the canopy and walls carry the roof of the shop',t=>{
   const s=scene(t),of=role=>s.station.pieces.filter(o=>o.role===role),loose=role=>of(role).filter(o=>o.active).length
   s.a.activate(of('column')[0])

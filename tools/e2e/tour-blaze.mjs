@@ -160,9 +160,13 @@ async function cutPower(stage){
   await stage.wait(3)
   const n=await stage.ask(net)
   stage.check(n.dark>lights.dark+4,'the substation takes '+(n.dark-lights.dark)+' blocks off the net','only '+(n.dark-lights.dark)+' dark, '+(await stage.events(time,'transformerBlow')).length+' transformers blew')
-  await hands.aim(view,120)
-  await stage.wait(1.5)
-  const after=lamps((await stage.shoot('dark')).image)
+  // A rocket of the army may cross the picture, so the darkest of a few counts.
+  let after=Infinity
+  for(let i=0;i<4&&!(after<before*.6);i++){
+    await hands.aim(view,120)
+    await stage.wait(1.5)
+    after=Math.min(after,lamps((await stage.shoot('dark')).image))
+  }
   stage.check(after<before*.6,'and the windows go dark, '+before.toFixed(1)+' to '+after.toFixed(1)+' in a thousand points shine',before.toFixed(1)+' to '+after.toFixed(1))
   await openPage(stage,'KeyU')
   await pick(stage,'look-0')

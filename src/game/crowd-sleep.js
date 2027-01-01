@@ -27,7 +27,9 @@ const HOME=.56,OUT=175,CLOSE=60
 // Room for those who cannot sleep yet, far away, because something is happening
 // to them.
 const SPARE=24
-const FIELDS=3
+// Metres at which those in the open country wake up and doze off.
+const WILD=185,WILD_EDGE=215
+const FIELDS=4
 // After a jump the closest people wake up first.
 const RINGS=[OUT,250,WAKE]
 // Whoever sleeps within OUT metres is asked in every such look, one after the
@@ -47,7 +49,7 @@ export class Sleep{
   constructor(crowd){
     this.crowd=crowd
     this.list=[]
-    // x, z and early() of everybody in the list, side by side. A look at a
+    // x, z, early() and the square of the reach of everybody in the list, side by side. A look at a
     // thousand of them takes about two microseconds.
     this.places=new Float32Array(1024*FIELDS)
     this.eye=vec(NEVER,0,0)
@@ -126,7 +128,7 @@ export class Sleep{
       if(this.cursor<=0||this.cursor>people.length)this.cursor=people.length
       if(!this.cursor)return
       const a=people[--this.cursor],d2=a.p.distanceToSquared(eye)
-      if(d2<=edge*edge){
+      if(d2<=edge*edge&&!(a.wild&&d2>WILD_EDGE*WILD_EDGE)){
         if(early(a)>=home||!calm(a,time))continue
         if(!jump&&(d2<OUT*OUT&&--looks<0||!this.unseen(a.p,d2)))continue
       }else if(!calm(a,time))continue
@@ -140,9 +142,7 @@ export class Sleep{
       crowd.remove(index)
       return
     }
-    crowd.people.splice(index,1)
-    crowd.unindex(a)
-    a.lo=a.hi=UNSET
+    this.stow(index)
     if(o>=this.places.length){
       const places=new Float32Array(2*o)
       places.set(this.places)
@@ -151,7 +151,24 @@ export class Sleep{
     this.places[o]=a.p.x
     this.places[o+1]=a.p.z
     this.places[o+2]=early(a)
+    this.places[o+3]=a.wild?WILD*WILD:NEVER*NEVER
     list.push(a)
+  }
+  // Out of the streets, as somebody who sleeps or has gone aboard a plane.
+  stow(index){
+    const {crowd}=this,[a]=crowd.people.splice(index,1)
+    crowd.unindex(a)
+    a.lo=a.hi=UNSET
+  }
+  bring(a,at=null){
+    const {crowd}=this
+    if(at)a.p.copy(at)
+    a.pending=0
+    a.due=a.stall=0
+    if(a.motion)a.motion.span=0
+    crowd.people.push(a)
+    this.look(a)
+    crowd.index(a)
   }
   // Somebody climbs out of the water into a house, see flood-people.js, and waits
   // there. Later they come back to the pavement of the same block, over what
@@ -181,7 +198,7 @@ export class Sleep{
     this.turn=(this.turn+1)%TURNS
     for(let i=list.length-1;i>=0;i--){
       const {places}=this,px=places[i*FIELDS],pz=places[i*FIELDS+1],d2=(px-x)**2+(pz-z)**2
-      if(d2>=r2||places[i*FIELDS+2]<home)continue
+      if(d2>=r2||d2>=places[i*FIELDS+3]||places[i*FIELDS+2]<home)continue
       if(crowd.people.length>=this.most)return
       if(!jump&&d2<=OUT*OUT&&(i%TURNS!==this.turn||!this.unseen(list[i].p,d2)))continue
       if(!(flood?.depthAt(px,pz)>WET))this.wake(i)
@@ -191,11 +208,23 @@ export class Sleep{
   // stand in the street, nor does anybody who is inside right around the player.
   rouse({x,z},reach){
     const {list,places,crowd,home,eye}=this,{flood}=crowd.arena
-    if(!this.share)return
+    // Nobody gets up in the seconds in which a reactor blows up.
+    if(!this.share||crowd.arena.reactor?.state==='blast')return
     for(let i=list.length-1;i>=0;i--){
       const px=places[i*FIELDS],pz=places[i*FIELDS+1]
       if((px-x)**2+(pz-z)**2>=reach*reach||places[i*FIELDS+2]<home||crowd.people.length>=crowd.maxPeople)continue
       if((px-eye.x)**2+(pz-eye.z)**2>OUT*OUT&&!(flood?.depthAt(px,pz)>WET))this.wake(i)
+    }
+  }
+  // Nobody is left there for the rest of the run, asleep or not.
+  vacate({x,z},reach){
+    const {list,places}=this
+    for(let i=list.length-1;i>=0;i--){
+      if((places[i*FIELDS]-x)**2+(places[i*FIELDS+1]-z)**2>reach*reach)continue
+      const last=list.pop(),n=list.length
+      if(i===n)continue
+      list[i]=last
+      places.copyWithin(i*FIELDS,n*FIELDS,n*FIELDS+FIELDS)
     }
   }
   wake(i){
@@ -204,12 +233,7 @@ export class Sleep{
       list[i]=last
       for(let k=0;k<FIELDS;k++)places[i*FIELDS+k]=places[n*FIELDS+k]
     }
-    a.pending=0
-    a.due=a.stall=0
-    if(a.motion)a.motion.span=0
-    crowd.people.push(a)
-    this.look(a)
-    crowd.index(a)
+    this.bring(a)
   }
   // A ruin may have closed the way in the meantime.
   look(a){

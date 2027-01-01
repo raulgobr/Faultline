@@ -141,9 +141,18 @@ export const twister=arena=>{
   const a=arena.disasters?.active
   return a?.kind==='tornado'&&a.p?a:null
 }
+// How far the blast of a reactor will reach, and the ground that nobody goes back
+// to: [{p,r,tone}], the widest first.
+function reactorRings(c,rings,k,clock){
+  for(const {p,r,tone} of rings??[]){
+    const beat=tone==='bad'?.5+.5*Math.sin(clock*5):0
+    circle(c,p.x,p.z,r,tone==='bad'?'#ff3b2b22':'#e6d23a2b',tone==='bad'?color.enemy:'#e6d23a',(1.6+beat*1.4)*k)
+  }
+}
 // The two largest dangers are drawn over everything else, and stay on the rim of
 // the picture while they are outside.
 export function drawDangers(c,arena,view,k,clock){
+  reactorRings(c,arena.reactor?.rings,k,clock)
   for(const [who,draw] of [[twister(arena),tornado],[giant(arena),walker]])if(who){
     const {x,z,inside}=pin(view,who.p,15*k)
     draw(c,x,z,inside?k:k*.72,clock)

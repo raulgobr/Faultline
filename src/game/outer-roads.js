@@ -4,6 +4,7 @@ import {directions} from './corridor.js'
 import {lettering} from './northbank-buildings.js'
 import {end as DECK_END} from './harbor.js'
 import {OUTER,gates} from './street-graph.js'
+import {tunnelCover} from './tunnel-cover.js'
 
 // The roads that lead into the city from outside end in a tunnel at the outer
 // edge of the world. Whoever comes in sets off inside it, so nobody appears in
@@ -16,18 +17,20 @@ const MOUTH=-9.4,DARK=-6.1,TAIL=58
 const WIDE=21.6,INNER=15.4,WALL=(WIDE-INNER)*.5,CLEAR=5.7
 const concrete=0x8b8579,pale=0xb1aa9b,asphalt=0x626368,yellow=0xe6b14b,paint=0xd5d8d2
 
-function tunnel(sign){
+function tunnel(sign,banked){
   const long=TAIL-MOUTH,middle=(TAIL+MOUTH)*.5,list=[]
-  const box=(...a)=>list.push(part(...a))
+  const box=(...a)=>list.push(part(...a)),firm=(...a)=>list.push({...part(...a),solid:true})
   for(const s of [-1,1]){
-    box(s*(WIDE-WALL)*.5,CLEAR*.5-.2,middle,WALL,CLEAR+.4,long,concrete,M.CONCRETE)
-    // Wing walls hold the bank beside the way in.
-    box(s*(WIDE*.5+4.2),1.5,MOUTH+1.1,8.6,3.4,1.4,concrete,M.CONCRETE)
-    box(s*(WIDE*.5+4.2),3.28,MOUTH+1.1,8.8,.2,1.7,pale,M.CONCRETE)
+    firm(s*(WIDE-WALL)*.5,CLEAR*.5-.2,middle,WALL,CLEAR+.4,long,concrete,M.CONCRETE)
+    // Wing walls beside the way in. Where earth is banked up they are higher.
+    if(!banked){
+      firm(s*(WIDE*.5+4.2),1.5,MOUTH+1.1,8.6,3.4,1.4,concrete,M.CONCRETE)
+      box(s*(WIDE*.5+4.2),3.28,MOUTH+1.1,8.8,.2,1.7,pale,M.CONCRETE)
+    }
     box(s*4.1,CLEAR-.13,(MOUTH+DARK)*.5,.5,.12,2.2,0xffddb4,M.GLOW)
     box(s*(INNER*.5-.06),1.1,(MOUTH+DARK)*.5,.1,.34,3.1,0xe9b04a)
   }
-  box(0,CLEAR+.8,middle,WIDE,1.6,long,concrete,M.CONCRETE)
+  firm(0,CLEAR+.8,middle,WIDE,1.6,long,concrete,M.CONCRETE)
   box(0,CLEAR+1.1,MOUTH-.28,WIDE+.8,2.2,.6,pale,M.CONCRETE)
   box(0,CLEAR+1.72,middle+1,WIDE-2.4,.3,long-4,0x66743f,M.GRASS)
   box(0,CLEAR*.5-.1,DARK+.1,INNER,CLEAR+.2,.2,0x06080a)
@@ -62,9 +65,11 @@ const reach={
 }
 
 export function outerRoads({fixed,expanded},areas=false){
-  for(const {k,x,z,dir} of gates){
+  for(const gate of gates){
+    const {k,x,z,dir}=gate
     if(k===0&&!expanded)continue
-    const {x:fx,z:fz}=directions[dir],list=tunnel(k?'HARBOR':'FERNHILL'),{area,far}=reach[k]
+    const {x:fx,z:fz}=directions[dir],{area,far}=reach[k]
+    const list=[...tunnel(k?'HARBOR':'FERNHILL',k!==1),...tunnelCover(gate,{half:WIDE*.5,high:CLEAR+1.6,from:MOUTH,to:TAIL})]
     // From the bridge or from Northbank into the dark.
     if(areas!==true&&!areas?.includes?.(area))lanes((...a)=>list.push(part(...a)),DARK,far)
     fixed.push(...placed(list,vec(x,0,z),rot(0,Math.atan2(-fx,-fz))))

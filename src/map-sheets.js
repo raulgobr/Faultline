@@ -1,5 +1,6 @@
 import {LANDS} from './game/world.js'
-import {damaged,paintWorld,survey} from './map-paint.js'
+import {rect} from './map-marks.js'
+import {SEA,damaged,paintWorld,survey} from './map-paint.js'
 import {settle,sortSteel,stands} from './map-outlines.js'
 
 // The map does not paint the city again for every picture. A sheet is a picture
@@ -9,6 +10,7 @@ import {settle,sortSteel,stands} from './map-outlines.js'
 //   overview all of the world, for the opened map
 //   close    whatever the opened map looks at, as sharp as the screen
 const TILE=130            // metres, the pieces in which a new sheet is painted
+const PIECES=14           // in a row at most
 const PAD=10              // metres of water around a plate
 const CROWD=14            // more changes than this are painted as one
 
@@ -35,8 +37,12 @@ export class Sheet{
   renew(){
     const {soiled,left,top,right,bottom}=this
     soiled.length=0
-    for(let x=left;x<right;x+=TILE)for(let z=top;z<bottom;z+=TILE)
-      soiled.push({left:x,top:z,right:Math.min(right,x+TILE),bottom:Math.min(bottom,z+TILE)})
+    // Large pieces when a metre has few pixels. The middle comes last in the list and first on the sheet.
+    const tile=Math.max(TILE,Math.max(right-left,bottom-top)/PIECES),x0=(left+right)*.5,z0=(top+bottom)*.5
+    for(let x=left;x<right;x+=tile)for(let z=top;z<bottom;z+=tile)
+      soiled.push({left:x,top:z,right:Math.min(right,x+tile),bottom:Math.min(bottom,z+tile)})
+    const away=a=>(a.left+a.right-2*x0)**2+(a.top+a.bottom-2*z0)**2
+    soiled.sort((a,b)=>away(b)-away(a))
     this.fresh=true
   }
   soil(box){
@@ -88,11 +94,60 @@ export class Sheet{
   draw(c){c.drawImage(this.src,this.left,this.top,this.w,this.h)}
 }
 
+// What the opened map looks at from close by. While that moves, the last pictures
+// slide along. Once it rests, a new one is painted bit by bit on top of them, and the
+// overview shows through wherever there is none.
+const REST=.1             // seconds without a movement
+export class Glass{
+  constructor(){
+    this.sheet=new Sheet()
+    this.old=new Sheet()
+    this.wanted={left:0,top:0,scale:0}
+    this.moved=0
+  }
+  soil(box){for(const a of [this.sheet,this.old])if(a.scale)a.soil(box)}
+  // True if the sheet lies where the map looks. `now` does not wait for a rest.
+  look(left,top,side,scale,t,now){
+    const {wanted,sheet}=this
+    if(wanted.left!==left||wanted.top!==top||wanted.scale!==scale){
+      Object.assign(wanted,{left,top,scale})
+      this.moved=t
+    }
+    if(sheet.scale===scale&&sheet.left===left&&sheet.top===top)return true
+    if(!now&&t-this.moved<REST)return false
+    if(sheet.scale&&!sheet.fresh){
+      this.sheet=this.old
+      this.old=sheet
+    }
+    this.sheet.cover(left,top,side,side,scale)
+    return true
+  }
+  draw(c,overview,box){
+    const {sheet,old,wanted}=this
+    if(sheet.fresh||sheet.scale!==wanted.scale||sheet.left!==wanted.left||sheet.top!==wanted.top){
+      rect(c,(box.left+box.right)*.5,(box.top+box.bottom)*.5,box.right-box.left,box.bottom-box.top,SEA)
+      if(overview.scale)overview.draw(c)
+      if(old.scale)old.draw(c)
+    }
+    sheet.draw(c)
+  }
+}
+
 const PLATE=2             // pixels a metre
-export function plateOf(land){
+const LARGE=4e5,WINDOW=600 // square metres from which a plate holds only a part, and metres of it
+export function plateOf(land,view=null){
   const sheet=new Sheet(land)
-  sheet.cover(land.left-PAD,land.top-PAD,land.right-land.left+2*PAD,land.bottom-land.top+2*PAD,PLATE)
+  fit(sheet,view??{left:land.left,right:land.right,top:land.top,bottom:land.bottom})
   return sheet
+}
+// The runways are too large for one picture. What is kept of them follows the view.
+export function fit(sheet,view){
+  const {land}=sheet,left=land.left-PAD,right=land.right+PAD,top=land.top-PAD,bottom=land.bottom+PAD
+  if((land.right-land.left)*(land.bottom-land.top)<LARGE)return sheet.scale||sheet.cover(left,top,right-left,bottom-top,PLATE)
+  if(sheet.scale&&Math.max(left,view.left)>=sheet.left&&Math.min(right,view.right)<=sheet.right&&
+    Math.max(top,view.top)>=sheet.top&&Math.min(bottom,view.bottom)<=sheet.bottom)return
+  const from=(a,b,least,most)=>Math.max(least,Math.min((a+b)*.5-WINDOW*.5,most-WINDOW))
+  sheet.cover(from(view.left,view.right,left,right),from(view.top,view.bottom,top,bottom),WINDOW,Math.min(WINDOW,bottom-top),PLATE)
 }
 // Lands within `reach` metres of a point.
 export const landsNear=(x,z,reach)=>LANDS.filter(l=>x>l.left-reach&&x<l.right+reach&&z>l.top-reach&&z<l.bottom+reach)

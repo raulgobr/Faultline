@@ -8,6 +8,7 @@ import {STEP} from './floors.js'
 // like. The paths are laid out around them. Later they only stop those who have
 // left the paths. Everything is a rectangle on the ground.
 const HEAD=1.9,WIDE=2.2,SHOULDER=.42,SQUARE=14
+const BARS=new Set(['wall','stall','fence'])
 const axis=vec(),place=vec(),turn=quat()
 
 // Half sizes of a turned box along the axes of the world.
@@ -23,35 +24,41 @@ function reach({s,q=ID}){
   }
   return half
 }
-// The boxes of a member of a structure that somebody on foot would walk into.
-function* footprints({x,z,yaw=0,members=[]},index){
-  const facing=rot(0,yaw)
+// The boxes of a member of a structure that somebody on foot would walk into, on the
+// street or on a floor at the height `base`.
+function* footprints({x,y=0,z,yaw=0,members=[]},index,base){
+  const facing=rot(0,yaw),lift=base?y-base:0
   for(const {id,hulls,parts} of members)for(const box of hulls??parts??[]){
     // Most of a structure is far above everybody's head.
-    if(box.p.y-(box.s.x+box.s.y+box.s.z)*.5>HEAD)continue
+    if(box.p.y+lift-(box.s.x+box.s.y+box.s.z)*.5>HEAD)continue
     place.copy(box.p).applyQuaternion(facing)
     turn.copy(facing).multiply(box.q??ID)
     const [rx,ry,rz]=reach({s:box.s,q:turn})
+    place.y+=lift
     if(place.y-ry<HEAD&&place.y+ry>.4)yield {x:x+place.x,z:z+place.z,rx,rz,of:index,id,member:null}
   }
 }
 
 export class Obstacles{
-  constructor(city){
+  // Of a floor above the street only what is inside `box` counts: {x0,x1,z0,z1}.
+  constructor(city,{base=0,box=null}={}){
     this.cells=new Map()
-    // Walls and structures by tile. The crowd knows buildings and props itself.
+    // Walls and structures by tile. The crowd knows buildings and most props itself.
     this.walls=new Map()
-    for(const b of city.towers)if(b.area)this.add({x:b.x,z:b.z,rx:b.w*.5,rz:b.d*.5})
-    for(const o of city.props)if(o.s.x>WIDE||o.s.z>WIDE){
-      const [rx,,rz]=reach(o)
-      this.add({x:o.p.x,z:o.p.z,rx,rz})
+    const inside=(x,z)=>!box||x>box.x0-SQUARE&&x<box.x1+SQUARE&&z>box.z0-SQUARE&&z<box.z1+SQUARE
+    if(!base)for(const b of city.towers)if(b.area)this.add({x:b.x,z:b.z,rx:b.w*.5,rz:b.d*.5})
+    for(const o of city.props)if((o.s.x>WIDE||o.s.z>WIDE)&&inside(o.p.x,o.p.z)&&o.p.y-o.s.y*.5<base+HEAD&&o.p.y+o.s.y*.5>base+.3){
+      const [rx,,rz]=reach(o),box={x:o.p.x,z:o.p.z,rx,rz,of:-1,id:null,member:null,prop:o}
+      // Too long to be walked around like a bin or a lamp, unless it stands at an angle.
+      if(!base&&BARS.has(o.kind)&&rx*rz*4<o.s.x*o.s.z*1.2)this.stand(box)
+      else this.add(box)
     }
-    for(const a of city.fixed||[])if(a.solid)this.wall(a)
-    for(const [i,def] of (city.structures||[]).entries())for(const box of footprints(def,i))this.stand(box)
+    for(const a of city.fixed||[])if(a.solid&&inside(a.p.x,a.p.z))this.wall(a,base)
+    for(const [i,def] of (city.structures||[]).entries())if(inside(def.x,def.z))for(const box of footprints(def,i,base))this.stand(box)
   }
-  wall(a){
+  wall(a,base){
     const [rx,ry,rz]=reach(a)
-    if(a.p.y+ry>STEP&&a.p.y-ry<HEAD)this.stand({x:a.p.x,z:a.p.z,rx,rz,of:-1,id:null,member:null})
+    if(a.p.y+ry>base+STEP&&a.p.y-ry<base+HEAD)this.stand({x:a.p.x,z:a.p.z,rx,rz,of:-1,id:null,member:null})
   }
   stand(box){
     const {x,z,rx,rz}=box,wide=SHOULDER
@@ -80,7 +87,7 @@ export class Obstacles{
   }
   each(x0,z0,x1,z1,visit){
     for(let i=Math.floor(x0/SQUARE);i<=Math.floor(x1/SQUARE);i++)
-      for(let j=Math.floor(z0/SQUARE);j<=Math.floor(z1/SQUARE);j++)visit(i*256+j)
+      for(let j=Math.floor(z0/SQUARE);j<=Math.floor(z1/SQUARE);j++)visit(i*1024+j)
   }
   // Does the straight way between two places touch something, for somebody who
   // is `wide` metres from the middle to the shoulder?
@@ -94,6 +101,8 @@ export class Obstacles{
 }
 // The structures are made after the crowd, in the order of their definitions.
 function standing(box,structures){
+  // One that has been knocked away is somewhere else now.
+  if(box.prop)return box.prop.p.x===box.x&&box.prop.p.z===box.z
   if(box.of<0||!structures)return true
   box.member??=structures.list[box.of]?.members.find(m=>m.id===box.id)??null
   return box.member?.standing!==false

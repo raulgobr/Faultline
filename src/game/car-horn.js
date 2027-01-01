@@ -2,7 +2,7 @@
 // engines and ambulances have a siren on that key: one press switches it on,
 // the next one off. It belongs to the craft, so it ends when he gets out.
 const AGAIN=.6            // seconds between two blasts while the key is held
-export const SIRENS={patrol:true,engine:true,ambulance:true}
+export const SIRENS={patrol:true,engine:true,ambulance:true,crashtender:true}
 
 export function useHorn(arena,craft,held){
   const pressed=held&&!craft.honking

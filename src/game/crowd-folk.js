@@ -1,5 +1,7 @@
 import {seeded,vec} from './common.js'
 import {underWay} from './crowd-motion.js'
+import {armsFor} from './crowd-haul.js'
+import {vacancy} from './crowd-spots.js'
 
 // Who lives and works in the districts on the shores: how many people walk
 // there, what they do (see crowd-trades.js) and where they start. The rest of
@@ -15,7 +17,16 @@ const FOLK={
   oldtown:{people:560,trades:{visitor:.3},pairs:.25},
   pier:{people:380,trades:{visitor:.78},pairs:.5},
   airport:{people:300,trades:{traveller:.8,worker:.1},pairs:.35},
-  hills:{people:380,trades:{},pairs:.35}
+  hills:{people:380,trades:{},pairs:.35},
+  // The large airport, the new town and the places in the open country.
+  concourse:{people:760,trades:{traveller:.82,aircrew:.08,worker:.06},pairs:.45},
+  cargo:{people:170,trades:{worker:.9},pairs:.1},
+  airfield:{people:90,trades:{worker:.45,visitor:.4},pairs:.4},
+  meridian:{people:1000,trades:{city:.86,shopper:.1},pairs:.22},
+  highmoor:{people:360,trades:{skier:.4,guest:.36,villager:.24},pairs:.5},
+  pinewood:{people:250,trades:{timber:.36,camper:.44,ranger:.04,villager:.16},pairs:.35},
+  goldfield:{people:240,trades:{farmer:.55,shopper:.3},pairs:.3},
+  quarry:{people:170,trades:{worker:.96},pairs:.1}
 }
 const OTHERS={people:250,trades:{},pairs:.2}
 const TRIES=10,BESIDE=.78
@@ -45,7 +56,8 @@ function seedOf(id){
 export function register(district){
   const {runs,area,nodes}=district
   Object.assign(district,boundsOf(nodes,0),{rng:seeded(seedOf(area.id)),sum:runs.reduce((s,r)=>s+r.weight,0),
-    folk:FOLK[area.id]??OTHERS,missing:runs.length?(FOLK[area.id]??OTHERS).people:0,settled:!runs.length})
+    folk:district.folk??FOLK[area.id]??OTHERS,settled:!runs.length})
+  district.missing=runs.length?district.folk.people:0
 }
 function pick(runs,at){
   for(const run of runs)if((at-=run.weight)<0)return run
@@ -66,13 +78,20 @@ export function localStyles(wardrobe,id){
 }
 
 const p=vec()
-function walker(crowd,{rng},trade,from,dest){
+function walker(crowd,{rng,wild},trade,from,dest){
   const a=crowd.add(p.clone(),'civilian',null,rng,null,trade)
   a.from=from
   a.dest=dest
   a.face.subVectors(dest.p,p).setY(0).normalize()
+  a.tow=armsFor(a.style)
+  a.wild=!!wild
   underWay(a)
   return a
+}
+// Somebody who comes out of a plane.
+export function arrival(crowd,d,at,node){
+  p.copy(at)
+  return walker(crowd,d,tradeOf(d.folk,d.rng()),node,node)
 }
 // Returns how many people have come: two, one or nobody if there is no room.
 function place(crowd,d){
@@ -94,10 +113,26 @@ function place(crowd,d){
   }
   return 0
 }
-// Spreads about `count` more people over the pavements and squares.
+// In the terminals nobody waits in a hard hat among the passengers.
+const TERMINALS=new Set(['airport','concourse'])
+export const onDuty=(trade,id)=>trade==='worker'&&TERMINALS.has(id)
+function guest({folk,rng,area}){
+  const trade=tradeOf(folk,rng())
+  return onDuty(trade,area.id)?'traveller':trade
+}
+// Somebody who stands in a line or sits there already.
+function station(crowd,d){
+  const spot=vacancy(d)
+  if(!spot)return 0
+  const {node,trade}=spot.group
+  p.copy(spot.p)
+  crowd.spots.station(walker(crowd,d,trade??guest(d),node,node),spot)
+  return 1
+}
+// Spreads about `count` more people over the pavements, squares and seats.
 export function settle(crowd,d,count){
   while(count>0&&d.missing>0){
-    const came=place(crowd,d)
+    const came=station(crowd,d)||place(crowd,d)
     d.missing-=came||1
     count-=came||1
   }

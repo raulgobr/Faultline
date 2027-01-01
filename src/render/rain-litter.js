@@ -33,9 +33,7 @@ void main(){
   float pace=brolly?.5:mix(.42,.95,h.y),beat=now*mix(.5,1.1,h.x)+h.z*40.;
   float hop=max(0.,sin(beat)+.45*sin(beat*2.3+1.))*(brolly?.35:mix(.35,2.6,h.z*h.x));
   vec2 xz=eye.xz+mod(vec2(h.x,h.y)*${BOX}.+blown*pace+vec2(-gale.y,gale.x)*sin(beat*.7)*1.6-eye.xz+${BOX/2}.,${BOX}.)-${BOX/2}.;
-  ivec2 cell=ivec2(floor(xz-CITY_ORIGIN));
-  bool known=all(greaterThanEqual(cell,ivec2(0)))&&all(lessThan(cell,ivec2(CITY_SPAN_XZ)));
-  float roof=known?texelFetch(cityHeight,cell,0).r:0.;
+  float roof=cityRoof(xz,0.);
   // Neither through walls nor over the water.
   if(roof>1.5||roof<-1.)return;
   vec3 p=vec3(xz.x,roof+.05+hop,xz.y);

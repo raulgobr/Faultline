@@ -1,7 +1,9 @@
 import {vec,quat,ID,clamp,PITCH,seeded} from './common.js'
 import {signalPhase} from './traffic.js'
 import {NORTH,northGrid} from './world.js'
-import {onShores,shoreCurb} from './crowd-streets.js'
+import {inCountry,onShores,shoreCurb} from './crowd-streets.js'
+import {heightAt} from './terrain.js'
+import {above} from './terrain-contact.js'
 
 const sq=(x,z)=>x*x+z*z
 export function curbDistance(x,z){
@@ -16,6 +18,7 @@ export function pavement(x,z,field){
     const y=field.heightAt(x,z)
     if(y!=null)return y
   }
+  if(inCountry(x,z))return heightAt(x,z)
   if(curbDistance(x,z)<=0)return .02
   return Math.max(.22,field?.floors&&onShores(x,z)?field.floors.at(x,z):0)
 }
@@ -103,7 +106,7 @@ export function yieldToPlayer(crowd,path,a,wish){
   if(Math.abs(side)<.22){
     for(let i=0;i<2;i++,sign=-sign){
       aside.set(a.p.x+fz*sign,a.p.y,a.p.z-fx*sign)
-      if((a.p.y<.2||pavement(aside.x,aside.z)>.2)&&!crowd.occupied(aside,.31))break
+      if((above(a.p)<.2||pavement(aside.x,aside.z)>.2)&&!crowd.occupied(aside,.31))break
       if(i===1){wish.multiplyScalar(.22);return true}
     }
   }

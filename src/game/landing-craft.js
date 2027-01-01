@@ -8,6 +8,7 @@ import {clashes,forecast,giveWay} from './landing-traffic.js'
 import {passable,slips,sound} from './slipway.js'
 import {cover} from './spawn-sight.js'
 import {ashore} from './arrivals.js'
+import {sightRange} from './visibility.js'
 export {slips}
 
 // Landing craft bring vehicles over the water when no bridge is left. A craft
@@ -381,7 +382,7 @@ function gunner(arena,o){
   muzzle.x+=1.5
   muzzle.applyQuaternion(o.q).add(o.p)
   const range=line.copy(response.player.eye).sub(muzzle).length()
-  if(range<6||range>VISION||cover(arena,muzzle,line.multiplyScalar(1/range),range-.1,o))return
+  if(range<6||range>sightRange(arena,response.player.eye,VISION)||cover(arena,muzzle,line.multiplyScalar(1/range),range-.1,o))return
   if(response.searching)response.acquire()
   else response.remember()
   if(!response.canEngage('apc',muzzle))return

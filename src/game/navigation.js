@@ -1,9 +1,11 @@
 import R from '@dimforge/rapier3d-simd-compat'
 import {clamp,vec,ID,EDGE,PITCH} from './common.js'
-import {AREAS,CENTRAL,NORTH,WORLD,inWorld,landAt,mainGrid,northGrid} from './world.js'
+import {AREAS,CENTRAL,NATURE,NORTH,WORLD,flatAt,groundAt,inWorld,lakeAt,landAt,limitToWorld,mainGrid,northGrid} from './world.js'
 import {roads,end,deck} from './harbor.js'
 import {avenues,northAvenues,northStreets,streets} from './labels.js'
 import {streetNames} from './areas/names.js'
+import {countryName,sightAt,wayName} from './country-places.js'
+import {normalAt} from './terrain.js'
 import {lotsOf} from './areas/plots.js'
 
 const down=vec(0,-1,0)
@@ -11,6 +13,12 @@ const margin=1.6
 const standingEye=1.735
 const boundX=x=>clamp(x,WORLD.left+margin,WORLD.right-margin)
 const boundZ=z=>clamp(z,WORLD.top+margin,WORLD.bottom-margin)
+// The open country has a height of its own, and so has the lake behind the dam.
+// Everywhere else 0 is the street.
+const inCountry=(x,z)=>z<NATURE.bottom&&!flatAt(x,z)
+const baseAt=(x,z)=>inCountry(x,z)?Math.max(0,groundAt(x,z),lakeAt(x,z)):0
+const WADE=.6             // metres of water in which one can still stand
+const heightOf=(arena,x,z)=>arena.craters?.heightAt(x,z)??(inCountry(x,z)?groundAt(x,z):null)
 // Feet clear the paving by 3 cm. The overlap test is only accurate to about
 // a centimetre against a ground slab half a kilometre wide.
 const capsule=new R.Capsule(.53,.38)
@@ -37,7 +45,8 @@ export function crossingAt(x,z,extra=0){
 
 // The parts of the city that have a name of their own, each with the lines of
 // the lattice around its blocks. The letter in front keeps its blocks apart.
-const letters={fort:'F-',docks:'D-',refinery:'C-',power:'P-',oldtown:'L-',pier:'B-',airport:'A-',hills:'H-'}
+const letters={fort:'F-',docks:'D-',refinery:'C-',power:'P-',oldtown:'L-',pier:'B-',airport:'A-',hills:'H-',
+  concourse:'T-',cargo:'K-',airfield:'R-',meridian:'M-',pinewood:'W-',highmoor:'S-',goldfield:'G-',quarry:'Q-'}
 export const quarters=[
   {id:'central',name:'Breakwater',letter:'',land:CENTRAL,grid:mainGrid},
   {id:'north',name:'Northbank',letter:'N-',land:NORTH,grid:northGrid},
@@ -56,16 +65,16 @@ export function quarterAt(x,z){
   return best
 }
 
-const dams={northDam:'Fernhill Dam',westDam:'Cinder Dam',eastDam:'Brightwater Dam'}
 export function blockName(x,z){
   const land=landAt(x,z),quarter=quarterAt(x,z)
   if(!quarter){
-    if(land)return {block:'Road',zone:dams[land.id]??'Dam'}
+    if(land===NATURE||!land&&z<NATURE.bottom&&sightAt(x,z))return countryName(x,z)
+    if(land)return {block:'Road',zone:wayName(land.id)}
     const crossing=crossingAt(x,z)
     return crossing?{block:'Span',zone:crossing.name}:{block:'Air',zone:'Open water'}
   }
   const {grid}=quarter,i=column(x,grid),j=row(z,grid)
-  const block=quarter.letter+String.fromCharCode(65+i)+(j+1)
+  const block=quarter.letter+(i>25?'A':'')+String.fromCharCode(65+i%26)+(j+1)
   if(quarter.area)return {block,zone:quarter.name}
   if(land===NORTH)return {block,zone:z>=northGrid.bottom*PITCH?'Northbank Quay':'Northbank'}
   const zone=(i===7&&(j===3||j===4))?'Quay Gardens':j===7?'South Quay':i===0?'West Pier':
@@ -102,6 +111,8 @@ export function streetAt(x,z){
 
 export function canStand(arena,eye){
   const physics=arena.physics
+  // A hill is hollow for the solver.
+  if(inCountry(eye.x,eye.z)&&eye.y<heightOf(arena,eye.x,eye.z)+1.5)return false
   physics.guides?.near(eye,2)
   physics.mounting?.reach(eye,2)
   physics.sync()
@@ -125,7 +136,8 @@ export function clearAerial(arena,origin){
     let best,distance=Infinity
     for(const dir of directions){
       candidate.copy(origin).addScaledVector(dir,radius)
-      if(candidate.y<4||candidate.y>231||!inWorld(candidate.x,candidate.z,margin))continue
+      const base=baseAt(candidate.x,candidate.z)
+      if(candidate.y<base+4||candidate.y>base+231||!inWorld(candidate.x,candidate.z,margin))continue
       if(!canStand(arena,candidate))continue
       let low=inner,high=radius
       for(let i=0;i<6;i++){
@@ -181,21 +193,24 @@ function deckSupport(hit){
 // A deformed street can drop below the harbor. Sample the live collision
 // mesh at the requested point, with the terrain height as a range bound.
 // Reject obsolete paving or a collider left behind by a deepening impact.
-function streetSupport(hit,height){
-  if(hit.obj.kind!=='ground'||hit.p.y>.93)return false
-  return height==null?hit.p.y>=-.12:Math.abs(hit.p.y-height)<.12
+function streetSupport(hit,height,base){
+  if(hit.obj.kind!=='ground'||hit.p.y>base+.93)return false
+  return height==null?hit.p.y>=base-.12:Math.abs(hit.p.y-height)<.12
 }
 // The flat tops of tanks, sheds and cranes are as good as a roof. Boards on
 // posts in the water are a street, whether they can break or not.
 const PLATFORM=2.4
-const platform=hit=>hit.obj.kind==='structure'&&hit.p.y>PLATFORM
+const platform=(hit,x,z)=>hit.obj.kind==='structure'&&hit.p.y>baseAt(x,z)+PLATFORM
 const boards=hit=>(hit.obj.kind==='structure'||hit.obj.kind==='ground')&&hit.p.y>=-.12&&hit.p.y<=PLATFORM
-const footing=(arena,hit,x,z)=>landAt(x,z)?streetSupport(hit,arena.craters?.heightAt(x,z)):boards(hit)
+const footing=(arena,hit,x,z)=>landAt(x,z)?streetSupport(hit,heightOf(arena,x,z),baseAt(x,z)):boards(hit)
+// On a slope the round foot of the capsule touches beside the middle.
+const CLIFF=.7,slope=vec()
+const lean=(hit,x,z)=>hit?.normal&&inCountry(x,z)?capsule.radius*(1/Math.max(.8,hit.normal.y)-1):0
 
 // Probe actual scene geometry again when the player confirms the jump.
 // An intact roof can become a hole, a bridge or a debris pile while aiming.
 export function destination(arena,x,z,mode='air',height=72){
-  x=boundX(x); z=boundZ(z)
+  ;({x,z}=limitToWorld({x:boundX(x),z:boundZ(z)},margin))
   const roofs=mode==='roof'?nearbyRoofs(arena,x,z):null
   const high=mode==='air'
   const land=landAt(x,z)
@@ -205,29 +220,32 @@ export function destination(arena,x,z,mode='air',height=72){
   let best=null, bestCost=Infinity
   const sample=(tx,tz,roof)=>{
     tx=boundX(tx);tz=boundZ(tz)
+    if(!inWorld(tx,tz,margin*.5))return
     const cost=(tx-x)**2+(tz-z)**2
     if(cost>=bestCost)return
     if(roof&&(Math.abs(tx-roof.x)>roof.w*.5-.8||Math.abs(tz-roof.z)>roof.d*.5-.8))return
     if(mode==='street'){
       if(land&&landAt(tx,tz,.45)!==land)return
       if(crossing&&(!overDeck||crossingAt(tx,tz)!==crossing))return
+      // Nobody stands on a cliff. Asking the land costs less than asking the solver.
+      if(land===NATURE&&normalAt(tx,tz,slope).y<CLIFF)return
       if(land&&arena.city.towers.some(b=>b.rows[0]&&Math.abs(tx-b.x)<b.w*.5+1&&Math.abs(tz-b.z)<b.d*.5+1))return
     }
-    const terrain=mode==='street'&&land?arena.craters?.heightAt(tx,tz):null
-    const from=vec(tx,mode==='street'?3.3:252,tz)
-    const hit=arena.physics.ray(from,down,from.y+1-Math.min(0,terrain??0),null,true)
-    if(!high&&(!hit||hit.normal?.y<.8))return
+    const base=baseAt(tx,tz),terrain=mode==='street'&&land?heightOf(arena,tx,tz):null
+    const from=vec(tx,base+(mode==='street'?3.3:252),tz)
+    const hit=arena.physics.ray(from,down,from.y-base+1-Math.min(0,(terrain??base)-base),null,true)
+    if(!high&&(!hit||hit.normal?.y<.8||inCountry(tx,tz)&&lakeAt(tx,tz)>hit.p.y+WADE))return
     if(mode==='street'&&(crossing?!deckSupport(hit)||hit.obj.bridge!==bridge:!footing(arena,hit,tx,tz)))return
-    if(mode==='roof'&&(roof?hit.obj!==roof||Math.abs(hit.p.y-roof.top)>.17||hit.roof:!platform(hit)))return
+    if(mode==='roof'&&(roof?hit.obj!==roof||Math.abs(hit.p.y-roof.top)>.17||hit.roof:!platform(hit,tx,tz)))return
     // Open water intentionally has no collision floor.
-    const floor=(hit?.p.y??0)+standingEye
-    const y=high?Math.max(clamp(height,4,230),floor+1.2):floor
-    if(y>231)return
+    const floor=(hit?.p.y??base)+standingEye+(high?0:lean(hit,tx,tz))
+    const y=high?Math.max(base+clamp(height,4,230),floor+1.2):floor
+    if(y>base+231)return
     const p=vec(tx,y,tz)
     if(!canStand(arena,p))return
     bestCost=cost
-    best={p,mode,requested:mode,deck:!!overDeck,adjusted:cost>.04||high&&Math.abs(y-height)>.1}
-    if(terrain!=null&&hit.p.y<-.12)best.craterDepth=-hit.p.y
+    best={p,mode,requested:mode,deck:!!overDeck,adjusted:cost>.04||high&&Math.abs(y-base-height)>.1}
+    if(terrain!=null&&!inCountry(tx,tz)&&hit.p.y<-.12)best.craterDepth=-hit.p.y
     if(mode==='street'&&land&&cost>4)best.yaw=Math.atan2(tx-x,tz-z)
   }
   // Whatever stands right under the point comes before the houses around it.
@@ -267,7 +285,7 @@ export function destination(arena,x,z,mode='air',height=72){
   }
   // The yards on the new shores can fill more than a block, so the last rings
   // there are further apart. A pier over the water is found from close by.
-  const attempts=high?4:mode!=='street'?0:land?(quarterAt(x,z)?.area?32:23):!crossing||overDeck?5:0
+  const attempts=high?4:mode!=='street'?0:land?(land===NATURE||quarterAt(x,z)?.area?32:23):!crossing||overDeck?5:0
   for(let i=1;i<=attempts&&!best;i++){
     const r=high?i*.64:i<=23?i:23+(i-23)*3
     for(let n=0;n<12;n++)sample(x+Math.cos(n*Math.PI/6)*r,z+Math.sin(n*Math.PI/6)*r)
@@ -292,11 +310,11 @@ export function relocate(arena,player,target){
   if(!target||!inWorld(target.p.x,target.p.z,1)||!canStand(arena,target.p))return false
   if(target.mode!=='air'){
     const hit=arena.physics.ray(target.p,down,1.9,null,true)
-    if(!hit||hit.normal?.y<.8||Math.abs(target.p.y-hit.p.y-standingEye)>.12)return false
+    if(!hit||hit.normal?.y<.8||Math.abs(target.p.y-hit.p.y-standingEye-lean(hit,target.p.x,target.p.z))>.12)return false
     if(target.deck){
       if(!deckSupport(hit))return false
     }else if(target.mode==='roof'){
-      if(!platform(hit)&&(hit.obj.kind!=='tower'||hit.roof||Math.abs(hit.p.y-hit.obj.top)>.17))return false
+      if(!platform(hit,target.p.x,target.p.z)&&(hit.obj.kind!=='tower'||hit.roof||Math.abs(hit.p.y-hit.obj.top)>.17))return false
     }else{
       if(!footing(arena,hit,target.p.x,target.p.z))return false
     }

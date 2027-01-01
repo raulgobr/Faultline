@@ -10,8 +10,10 @@
 import {spawn} from 'node:child_process'
 import {readFileSync,writeSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
+import {holders} from './holders.mjs'
 
 const HANGS=10,LOADING=150            // seconds of processor time without a sign of life
+const PATIENCE=/opens a city|looks for the holder$/
 const say=text=>writeSync(1,text+'\n')
 if(process.env.SOAK_CITY)await city()
 else watch()
@@ -32,7 +34,7 @@ function watch(){
     let now
     try{now=used()}catch{return}
     if(beat!==seen){seen=beat;from=now}
-    if(asked||now-from<(beat?HANGS:LOADING))return
+    if(asked||now-from<(beat&&!PATIENCE.test(beat)?HANGS:LOADING))return
     asked=true
     say(`HANGS in step ${beat||'0, while loading'}`)
     child.kill('SIGUSR1')
@@ -107,7 +109,9 @@ async function city(){
     wild.reset()
     return errors.length>ERRORS
   }
+  const beat=what=>{try{writeSync(3,`${step} ${what}\n`)}catch{/* the watcher is behind */}}
   const open=()=>{
+    if(cities)beat('opens a city')
     cities++
     opened=step
     history=[]
@@ -133,7 +137,7 @@ async function city(){
   let told=''
   for(;step<steps;step++){
     clock+=dt*1000
-    if(step%10===0)try{writeSync(3,`${step} ${wild.doing}\n`)}catch{/* the watcher is behind */}
+    if(step%10===0)beat(wild.doing)
     let over=false
     if(step===first)await startProfile()
     if(step===last_)await endProfile()
@@ -156,11 +160,16 @@ async function city(){
       if(over)say(`OVER ${at()}: more than ${ERRORS} errors, the game would end here`)
       const gone=close()
       step++
+      let kept=true
+      for(let i=0;i<4&&kept;i++){
+        await new Promise(setImmediate)
+        globalThis.gc()
+        kept=!!gone.deref()
+      }
+      const path=kept&&holder(game,gone.deref())
+      if(kept&&!path)beat('looks for the holder')
       await new Promise(setImmediate)
-      globalThis.gc()
-      await new Promise(setImmediate)
-      globalThis.gc()
-      if(gone.deref())tell('LEAK','leak','the old city is still in memory, held by '+(holder(game,gone.deref())??'a variable of a module'))
+      if(kept)tell('LEAK','leak','the old city is still in memory, held by '+(path??'a module: '+holders('Arena')[0]))
       heaps.push(Math.round(process.memoryUsage().heapUsed/2**20))
       open()
     }

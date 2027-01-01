@@ -13,9 +13,9 @@ const facing=angle=>({x:0,y:Math.sin(angle/2),z:0,w:Math.cos(angle/2)})
 export function parade(list,gap=3,extra={}){
   return {seconds:list.length*gap+1,eye:corner,look:north,event:1,
     script:list.map(([kind,size=1,away=0,obj=null],i)=>once(1+i*gap,g=>g.play(kind,[away*.25,1.8,corner[2]-away],size,obj))),
-    probe:m=>Object.fromEntries(list.map(([kind,size=1,away=0],i)=>{
+    probe:m=>Object.fromEntries(list.map(([kind,size=1,away=0,obj],i)=>{
       const from=1+i*gap,to=from+gap
-      return [kind+' '+size+' @'+away,{lufs:round(m.momentary(from,to)),peak:m.peak(from,to),centre:m.centre(from,Math.min(to,from+.7)),
+      return [kind+' '+size+' @'+away+(obj?.kind?' '+obj.kind:''),{lufs:round(m.momentary(from,to)),peak:m.peak(from,to),centre:m.centre(from,Math.min(to,from+.7)),
         long:m.loud(from,Math.min(to,from+3.5)),fall20:m.fall(from,to,20)}]
     })),...extra}
 }

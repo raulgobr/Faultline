@@ -4,7 +4,7 @@ import {gravity} from './physics.js'
 import {shedRotor} from './fleet.js'
 import {headingOf} from './pilot-tools.js'
 import {WATER,onLand} from './world.js'
-import {CEILING,isSolid,knock,slowAtEdge,tellEdge} from './pilot-air-tools.js'
+import {ceilingOver,isSolid,knock,slowAtEdge,tellEdge} from './pilot-air-tools.js'
 
 // How the player's helicopter flies. The body stays an ordinary one that the solver
 // moves. The rotor lifts it along its own axis, so it has to lean before it gets
@@ -174,7 +174,7 @@ function climbRate(arena,craft,controls){
   // It touches down gently, however long the key is held, and not at all on water.
   if(s.wet)climb=Math.max(climb,(SPRAY-s.height)*1.1)
   else if(climb<0)climb=Math.max(climb,-1.3-s.height*.85)
-  const left=(CEILING-u.p.y)*.4
+  const left=(ceilingOver(u.p.z)-u.p.y)*.4
   if(climb>left){
     climb=left
     if(left<2)tellEdge(arena,craft,true)

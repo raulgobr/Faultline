@@ -1,5 +1,6 @@
 import {FINISH as F} from '../../game/finishes.js'
 import {PBR_LAYERS} from './common.js'
+import {natureGLSL,natureLooks} from './finishes-nature.js'
 
 // What a baked model is made of, corner by corner: see src/game/finishes.js.
 // Colours are linear. `mirror` is the reflectance at a straight look, 1 for
@@ -61,7 +62,8 @@ const looks={
   [F.TILE]:     {colour:[.62,.63,.6],rough:.12,mirror:.05,grain:30,deep:.004,soil:.7},
   [F.SKIN]:     {colour:[.5,.32,.23],rough:.48,mirror:.03,grain:900,deep:.03,soil:0},
   [F.LEAF]:     {colour:[.062,.13,.024],rough:.55,grain:110,deep:.12,soil:.2},
-  [F.LAMP]:     {colour:[.8,.78,.72],rough:.3,soil:.2}
+  [F.LAMP]:     {colour:[.8,.78,.72],rough:.3,soil:.2},
+  ...natureLooks
 }
 export const FINISHES=Math.max(...Object.values(F))+1
 const num=x=>Number.isInteger(x)?x+'.':String(x)
@@ -147,6 +149,14 @@ void paintedScreen(inout Surface s,vec2 st,float px){
   vec3 tone=lit>.86?vec3(.8,.34,.07):lit>.4?vec3(.42,.52,.56):vec3(.1,.36,.5);
   s.emit=(vec3(.011,.018,.025)+tone*mix(.13,text,near)*(.3+.7*fract(lit*5.)))*mix(1.2,.35,nightTime());
 }
+// Windows of houses that are baked models: after dark somebody is at home behind every
+// second one, as long as the block has power. All panes of a part go together.
+void litPane(inout Surface s){
+  vec3 middle=w-turned(local);
+  float home=hash12(floor(middle.xz*2.+middle.y*5.3)+.5),tone=fract(home*17.);
+  float glow=climate.x*lampLevel()*mix(1.,.6,nightTime())*mix(1.,.45,hour.y);
+  s.emit=mix(vec3(1.,.6,.27),vec3(1.,.78,.5),tone)*step(.46,home)*(.75+.5*tone)*1.7*glow*mains(w.xz);
+}
 // Machined rings around the axle. The pads keep them bright, the rest rusts.
 void turnedDisc(inout Surface s,float blot,float px){
   vec3 m=abs(face);
@@ -198,12 +208,15 @@ void timbered(inout Surface s,bool painted,float cloud,float edge,float px){
   relief(s,aside*(fibre-.5)*.22*close);
   s.rough+=(fibre-.5)*.25;
 }
+${natureGLSL}
 void finishSurface(inout Surface s,int f){
   if(isCharred()){
     if(f==${F.CLEAR})discard;
     // The printed rim of a windscreen goes with the pane.
     if(id==8.)burstPane(s);
     else charred(s);
+    // Straw and wood have nothing that could rust: black, and grey where the ash lies.
+    if(f==${F.STRAW}||f==${F.WOOD}||f==${F.BARK}||f==${F.BARK_SMOOTH})s.albedo=vec3(dot(s.albedo,vec3(.12,.2,.25)));
     return;
   }
   float px=pixelSize(),open=cavity;
@@ -218,6 +231,7 @@ void finishSurface(inout Surface s,int f){
   s.metal=step(.5,feel.x);
   s.f0=min(feel.x,.1);
   relief(s,fine.yzw*feel.z*near);
+  if(f>=${F.FUR}){natureSurface(s,f,cloud.x,blot.x,edge,open,px);return;}
   vec2 lines=vec2(0.),cloth=vec2(0.);
   // Plane of the pattern. Walls keep theirs in the city, so courses line up.
   bool still=mover<.5&&device<.5&&f>=${F.CONCRETE};
@@ -319,6 +333,9 @@ void finishSurface(inout Surface s,int f){
       break;
     case ${F.SCREEN}:
       paintedScreen(s,st,px);
+      break;
+    case ${F.WINDOW}:
+      if(mover<.5&&device<.5)litPane(s);
       break;
     case ${F.LEATHER}:
     case ${F.CLOTH}:

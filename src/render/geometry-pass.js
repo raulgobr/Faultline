@@ -3,12 +3,21 @@ import {materialUniforms,materialCommon,PBR_LAYERS} from './materials/common.js'
 import {materialSource,materialMain} from './materials/index.js'
 import {powerGLSL} from './power-bits.js'
 import {Tremor,tremorGLSL} from './tremor.js'
+import {frontWind} from './nuke-wind.js'
 import {leafSway} from './materials/foliage.js'
+import {forestCut} from './materials/forest.js'
 import {greenSway} from './materials/greens.js'
+import {coverCut,coverSway} from './materials/country-cover.js'
+import {CoverMap} from './cover-map.js'
 import {boatSail} from './materials/wakes.js'
+import {isHide,livingGLSL} from './materials/sealife.js'
+import {isBird,wingBeat} from './materials/plumage.js'
 import {wetGLSL} from './rain-wet.js'
 import {Shoreline} from './materials/shoreline.js'
 import {FloodPass} from './flood-pass.js'
+import {ReservoirPass} from './reservoir-pass.js'
+import {Country} from './country.js'
+import {Nursery} from './nursery.js'
 import {indexed} from './indexed.js'
 import {roomFragment} from './cabin-glsl.js'
 import {geometry} from '../game/geometry.js'
@@ -43,7 +52,7 @@ layout(location=8) in float range;
 vec3 position;
 ${varyings('out')}
 vec3 turn(vec3 p){return p+2.*cross(rotation.xyz,cross(rotation.xyz,p)+rotation.w*p);}
-${leafSway}${greenSway}${boatSail}${tremorGLSL}
+${leafSway}${greenSway}${coverSway}${boatSail}${wingBeat}${livingGLSL}${tremorGLSL}
 void main(){
   position=mould*range;
   finishId=made.x;
@@ -92,7 +101,9 @@ void main(){
     vec2 slope=(vec2(floor(pair/256.),mod(pair,256.))-128.)/32.;
     n=mix(n,normalize(vec3(slope.x,1.,slope.y)),.83);
     tint.rgb=vec3(.515,.418,.32);
-    uv.x=dot(vec3(1.-position.x-position.z,position.x,position.z),vec3(center.w,rotation.w,pigment.a));
+    // Damage in x. In the hills y is 100 plus the metres below the old slope.
+    vec3 told=vec3(center.w,rotation.w,pigment.a),steps=floor(told),part=vec3(1.-position.x-position.z,position.x,position.z);
+    uv=vec2(dot(part,told-steps),steps.x>0.?100.+dot(part,(steps-1.)/16.-4.):0.);
   }
   if(id>=10.&&id<=15.){
     uv*=max(vec2(1.),floor(dimensions.xy/vec2(5.2,4.)+.5));
@@ -103,7 +114,10 @@ void main(){
   if(id==9.)swayLeaf(false);
   else if(id==27.&&dimensions.x>1.2&&dimensions.y>3.5)swayLeaf(true);
   if(id==33.&&seed>2.5)swayGreen();
+  if(id==45.){if(seed<64.)layCover();else standThing();}
   if(id==5.&&pigment.a<-999.)sail();
+  if(${isBird})moveBird();
+  else if(${isHide})living();
   gl_Position=pass*vec4(quake.x>0.?swayed(w,center.xyz):w,1.);
   if(device>.5)gl_Position.z=mix(-gl_Position.w,gl_Position.z,.032);
   if(flooded>.5&&id==4.&&dimensions.x>3000.)gl_Position=vec4(0.,0.,2.,1.);
@@ -116,9 +130,13 @@ const coverage=`
 `
 const depthFragment=frameBlock+mathGLSL+varyings('in')+`
 uniform sampler2D leaves;
+uniform sampler2DArray pbrColor;
+${forestCut}
 void main(){
   ${coverage}
-  if(id==9.&&texture(leaves,uv).a<.45)discard;
+  if(id==9.&&seed>=8.){
+    if(finishId>.5?brokenOff():texture(pbrColor,vec3(uv,${PBR_LAYERS.indexOf('needles')}.)).a<.38)discard;
+  }else if(id==9.&&texture(leaves,uv).a<.45)discard;
   if(id==4.||id==5.||id==18.||id==7.||id==47.||id==48.)discard;
 }
 `
@@ -131,20 +149,26 @@ bool torn;
 void main(){
   ${coverage}
   if(dugOut())discard;
+  ${coverCut}
   N=normalize(n);
   if(!gl_FrontFacing&&id!=9.)N=-N;
   // The device lives in camera space. Everything else is in the world.
   vec3 toEye=device>.5?-w:eye-w;
   dist=length(toEye);
   V=toEye/max(dist,1e-4);
-  base=toLinear(tint.rgb);
+  base=${isBird}?plumage():toLinear(tint.rgb);
+  if(${isHide})base*=hideColour();
+  if(ofTheForest()){
+    if(brokenOff())discard;
+    forestWood();
+  }
   torn=id==17.||((id==1.||id==16.)&&seed>=1024.);
   vec3 at=torn||device>.5?local:w;
   plane=abs(face.y)>.5?at.xz:abs(face.z)>.5?at.xy:at.zy;
   if(torn)plane+=vec2(dot(tint.rgb,vec3(19.,11.,7.)),dot(tint.rgb,vec3(5.,3.,41.)));
   Surface s=Surface(base,.8,0.,.04,N,vec3(0.),1.,mover>.5?4:0);
   // A corner of a baked model may name a finish of its own.
-  if(finishId>.5&&finishId<${FINISH.PANE-.5})finishSurface(s,int(finishId+.5));
+  if(finishId>.5&&(finishId<${FINISH.PANE-.5}||finishId>${FINISH.OPENING+.5}))finishSurface(s,int((ofTheForest()?woodFinish:finishId)+.5));
   else{${materialMain}}
   if(armoured())fieldDirt(s);
   s.ao*=cavity;
@@ -168,6 +192,7 @@ void main(){
 `
 const roomSource=roomFragment(frameBlock,mathGLSL,varyings('in'))
 
+const none=[]
 const stillWater=new Float32Array(32)
 const dryStreets=new Float32Array(64)
 function attribute(gl,index,size,stride,offset,divisor){
@@ -250,6 +275,10 @@ export class GeometryPass{
     this.tremor=new Tremor()
     this.shoreline=new Shoreline(ctx)
     this.flood=new FloodPass(ctx,textures,this.shoreline)
+    this.reservoir=new ReservoirPass(ctx,textures,this.shoreline)
+    this.country=new Country(ctx)
+    this.nursery=new Nursery(this)
+    this.cover=new CoverMap(ctx)
     this.lists=new Map()
     this.shapes={}
     this.range=1
@@ -287,8 +316,10 @@ export class GeometryPass{
     clearCloseUps()
     // The trees come in the same form, but they are grown and not read.
     for(const set of [...sets??[],floraSet()])if(set)this.baked.push(...this.addModels(set))
+    this.nursery.sow()
   }
-  addModels({shapes,corners,indices}){
+  // `offer`: whoever asks for close-ups hears of them.
+  addModels({shapes,corners,indices},offer=true){
     const {gl}=this.ctx,buffer=gl.createBuffer(),elements=gl.createBuffer()
     gl.bindVertexArray(null)
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
@@ -299,8 +330,17 @@ export class GeometryPass{
       this.shapes[name]={buffer,elements,at,first,vertices:length,range,open:!!open,baked:true,short:indices.BYTES_PER_ELEMENT===2}
       triangles.set(name,length/3)
     }
-    offerCloseUps(shapes.map(s=>s.name))
+    if(offer)offerCloseUps(shapes.map(s=>s.name))
     return [buffer,elements]
+  }
+  // A shape has changed: whoever draws it binds its new corners.
+  forget(name){
+    const {gl}=this.ctx
+    for(const [list,d] of this.lists)if(list.shape===name){
+      gl.deleteBuffer(d.buffer)
+      gl.deleteVertexArray(d.vao)
+      this.lists.delete(list)
+    }
   }
   resize(width,height){
     this.target.resize(width,height)
@@ -316,6 +356,9 @@ export class GeometryPass{
     this.tremor.loose=this.tremor.sway=null
     this.shoreline.city=null
     this.flood.release()
+    this.reservoir.release()
+    this.country.release()
+    this.cover.release()
   }
   // Instance lists may name the changed range. Without one, all is sent.
   upload(list,d,still=false){
@@ -378,6 +421,7 @@ export class GeometryPass{
   }
   drawDepth(batch,matrix,sorted=false){
     this.depth.use().set('pass',matrix.elements).set('device',0).tex('leaves',this.textures.leaves).tex('turbulence',this.textures.turbulence)
+      .tex('pbrColor',this.textures.pbrColor,this.ctx.gl.TEXTURE_2D_ARRAY).tex('treadMap',this.cover.texture)
     this.tremor.set(this.depth,batch!==this.tremor.loose)
     this.draw(batch,sorted?matrix.elements:null)
   }
@@ -386,7 +430,7 @@ export class GeometryPass{
     this.roomTarget.bind()
     gl.clearColor(0,0,0,0)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-    this.rooms.use().set('pass',frame.viewProj.elements).set('device',0).tex('drivers',this.textures.drivers).tex('turbulence',this.textures.turbulence)
+    this.rooms.use().set('pass',frame.viewProj.elements).set('device',0).tex('drivers',this.textures.drivers).tex('turbulence',this.textures.turbulence).tex('treadMap',this.cover.texture)
     this.tremor.set(this.rooms,true)
     this.draw(rooms)
   }
@@ -394,10 +438,13 @@ export class GeometryPass{
     const gl=this.ctx.gl,t=this.textures
     this.shoreline.update(frame.arena.city)
     const flooded=this.flood.prepare(frame.arena)
+    this.country.prepare(frame,scene)
+    this.nursery.step()
+    const lake=this.reservoir.prepare(frame,scene)
     this.target.bind()
     gl.clearColor(0,0,0,0)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-    const p=this.surface.use()
+    const p=this.surface.use().fresh()
     p.set('pass',frame.viewProj.elements).set('device',0).set('mover',0).set('excavation',0).set('flooded',flooded?1:0)
       .set('silt',Math.min(1,(frame.arena.flood?.mud??0)*5))
     for(const name of ['turbulence','labels','leaves','interiors','stores','glassMap'])p.tex(name,t[name])
@@ -405,17 +452,22 @@ export class GeometryPass{
     this.shoreline.bind(p,frame)
     this.rain?.wet(p)
     p.set('ripples',fx.ripples??stillWater)
+    p.set('shock',frontWind(fx.nuke))
     p.set('soaked',fx.soaked??dryStreets)
     if(this.openStoreys)p.set('openStorey',this.openStoreys)
     this.blaze?.set(p)
+    this.cover.bind(p,frame.arena.cover)
     const {dents}=scene
     p.set('dentCount',dents?.count??0)
     if(dents?.count)p.set('dentAt',dents.at).set('dentWay',dents.way)
     p.tex('officeView',this.roomTarget.texture).tex('cabinFine',this.roomTarget.textures[1]).tex('historyMap',history).tex('excavationMap',cut)
     this.tremor.set(p,true)
     const view=frame.viewProj.elements
+    const sectors=scene.sectors?.seen??none
     this.draw(scene.world,view)
+    for(const sector of sectors)if(!sector.ground)this.draw(sector.batch,view)
     if(terrain.active)p.set('excavation',1)
+    for(const sector of sectors)if(sector.ground)this.draw(sector.batch,view)
     this.draw(scene.terrain,view)
     if(terrain.active){
       p.set('excavation',0)
@@ -424,14 +476,14 @@ export class GeometryPass{
     }
     const afloat=boatsIn(view,this.shoreline.fleet,frame.arena.boats)
     for(const sector of scene.far)if(sector.visible)this.draw(sector.batch,view,afloat)
-    p.set('mover',1)
+    this.country.draw(frame,t,cut,terrain.active)
+    p.again().set('mover',1)
     this.tremor.set(p,false)
     this.draw(scene.moving)
     this.draw(fx.opaque)
-    if(flooded){
-      this.flood.draw(frame,fx,stillWater)
-      p.use()
-    }
+    if(flooded)this.flood.draw(frame,fx,stillWater)
+    if(lake)this.reservoir.draw(frame,fx,stillWater)
+    if(flooded||lake)p.again()
     if(weapon){
       p.set('device',1).set('pass',frame.deviceProj.elements)
       this.draw(weapon)

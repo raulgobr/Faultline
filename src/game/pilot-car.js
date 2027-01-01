@@ -9,14 +9,20 @@ import {closeDoor,openDoor} from './car-door.js'
 import {useHorn} from './car-horn.js'
 import {MOOD,begin,trip} from './crowd-mood.js'
 import {blame} from './score.js'
+import {rampHealth,rampNames} from './ramp-vehicles.js'
+import {quarryHealth,quarryNames} from './areas/quarry-fleet.js'
+import {rollOver,rollsOver} from './areas/quarry-roll.js'
 
 // Everything with wheels that the player drives, see pilot.js for what a handler
 // has to do. Any car will do, whoever sits in it. Police cars, fire engines and the
 // rest of the city's own are free once their crew has got out.
 const NAMES={car:'Sedan',cab:'Taxi',suv:'SUV',hatch:'Hatchback',van:'Van',tanker:'Fuel tanker',
-  patrol:'Police car',engine:'Fire engine',truck:'Army truck',ambulance:'Ambulance'}
+  patrol:'Police car',engine:'Fire engine',truck:'Army truck',ambulance:'Ambulance',
+  lorry:'Box truck',armytruck:'Army truck',logger:'Log truck',tipper:'Dump truck',straw:'Hay truck',bus:'City bus',camper:'Camper',
+  ...rampNames,...quarryNames,tractor:'Tractor',combine:'Harvester',groomer:'Snow groomer'}
 // Points of a sound vehicle in the hands of the player.
-const HEALTH={car:200,cab:200,suv:240,hatch:180,van:250,tanker:260,patrol:290,ambulance:300,engine:560,truck:480}
+const HEALTH={car:200,cab:200,suv:240,hatch:180,van:250,tanker:260,patrol:290,ambulance:300,engine:560,truck:480,
+  lorry:420,armytruck:480,logger:460,tipper:520,straw:380,bus:480,camper:260,...rampHealth,...quarryHealth,tractor:420,combine:620,groomer:520}
 const REACH=3.5           // metres from the body within which Z works
 const BROKEN=.94          // a car with this much damage burns
 const WEAK=.4             // below this share of its points the engine loses power
@@ -160,6 +166,7 @@ function seatOf(obj,out){
 // `arena.rolling` holds every car that stands on its own tyres. Without a driver it
 // rolls on until it stands, or until the city takes it away. See arena.step().
 const free={side:0,forward:0,power:0,hand:false,loose:false}
+const clearWay=(arena,craft,dt)=>rollsOver(craft.obj)?rollOver(arena,craft.obj,dt):clearRoad(arena,craft,dt)
 const gone=o=>!o.tyres||!o.body||o.wrecked||o.submerged||o.hp<=0
 export function rollOut(arena,dt){
   const list=arena.rolling
@@ -174,7 +181,7 @@ function coast(arena,{obj,craft,until},dt){
   const {tyres}=obj,share=obj.vehicle?0:crash(arena,obj)
   if(share)blame(arena,true,()=>arena.response?.damage(obj,wound,share*obj.maxHp,ahead))
   if(gone(obj))return false
-  clearRoad(arena,craft,dt)
+  clearWay(arena,craft,dt)
   rollOn(arena,obj,free,dt)
   obj.velocity=tyres.speed
   obj.v.copy(obj.body.linvel())
@@ -221,7 +228,7 @@ export const wheels={
     if(player.craft!==craft)return
     if(!turnOver(obj,!!controls.forward,dt)){
       if(obj.tyres.struck)bump(arena,craft)
-      clearRoad(arena,craft,dt)
+      clearWay(arena,craft,dt)
       if(player.craft!==craft)return
       rollOn(arena,obj,{side:controls.side,forward:controls.forward,power,hand:controls.rise>0,loose:controls.boost},dt)
     }
@@ -244,6 +251,7 @@ export const wheels={
     warnOthers(arena,craft,dt)
     followRoad(player,craft,controls,dt)
     seatOf(obj,player.eye)
+    arena.ramp?.drive(craft,controls,dt)
   },
   view(player,craft,view,arena){
     const {s}=craft.obj,frame=craft.frame??={height:s.y*.5+.45,back:3.9+s.z*.95,lift:.2+s.y*.22,reach:s.z*.5+.9}

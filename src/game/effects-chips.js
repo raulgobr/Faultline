@@ -1,5 +1,6 @@
 import {vec,rot,quat,rand,clamp,pick,seeded,TAU,UP,FORWARD,MAT,CYAN} from './common.js'
-import {onLand,WATER} from './world.js'
+import {NATURE,onLand,WATER} from './world.js'
+import {inCountry,normalUnder} from './terrain-contact.js'
 import {SMOKE,GLOW,FLARE,DUST,STONE,GLASS,DOWN,signed,scatter,chipLimit,probeLimit} from './effects-kinds.js'
 import {SHARD,shardShare} from './effects-shards.js'
 import {PANES,CLADDING} from './effects-shapes.js'
@@ -179,7 +180,7 @@ function slideChip(fx,a,dt,arena,probe,radius){
   if(probe&&arena.physics?.ray){
     // Spend the normal particle ray budget, alternating a forward
     // sweep and a support check so chips can go off a ledge.
-    if((a.p.y>radius+.035||fx.craters?.maskAt(a.p.x,a.p.z))&&++s.probe%2===0){
+    if((a.p.y>radius+.035||a.p.z<NATURE.bottom||fx.craters?.maskAt(a.p.x,a.p.z))&&++s.probe%2===0){
       const support=arena.physics.ray(temp.copy(a.p).addScaledVector(UP,.035),DOWN,radius+.18,null,true)
       if(!support||support.normal.y<.68)a.slide=null
       else a.p.y=support.p.y+radius+.006
@@ -219,7 +220,8 @@ export function moveChip(fx,a,dt,arena,gravity,probe){
       a.checked.copy(a.p)
     }
   }
-  if(a.p.y<radius+1&&a.v.y<0){
+  if(a.p.z<NATURE.bottom&&inCountry(a.p.x,a.p.z))landOnSlope(fx,a,radius)
+  else if(a.p.y<radius+1&&a.v.y<0){
     if(onLand(a.p.x,a.p.z)){
       const floor=fx.street(a.p)+radius
       if(a.p.y<floor){
@@ -229,6 +231,18 @@ export function moveChip(fx,a,dt,arena,gravity,probe){
     }else if(a.p.y<=WATER+radius*.42)a.age=a.life
   }
   if(a.hot&&a.age<1.5&&(a.trail-=dt)<=0)smoulder(fx,a)
+}
+// A hillside turns it aside, and what has come to rest on one stays there.
+const slope=vec()
+function landOnSlope(fx,a,radius){
+  const floor=fx.street(a.p)
+  if(floor<WATER){
+    if(a.p.y<=WATER+radius*.42)a.age=a.life
+    return
+  }
+  if(a.p.y>=floor+radius)return
+  a.p.y=floor+radius
+  collide(fx,a,normalUnder(a.p.x,a.p.z,slope,undefined,fx))
 }
 // A burning fragment draws its arc in fire and smoke behind it.
 function smoulder(fx,a){

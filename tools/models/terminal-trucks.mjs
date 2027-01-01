@@ -120,3 +120,4 @@ export function mast(){
   m.slab(F.DARK_STEEL,-2.7,2.7,high-.08,high+.08,-.1,.1,.012);for(const u of [-2.3,-.8,.8,2.3])m.add(k.place([[F.DARK_STEEL,k.cup(1.0,.7,.2,{e:.4})],[F.STEEL,k.border(k.rect(1.02,.72,.06),k.rect(.9,.6,.04),{z0:-.02,z1:.01})],...Array.from({length:7},(_,i)=>[F.DARK_STEEL,slab(-.42+i*.14-.01,-.42+i*.14+.01,-.26,.26,-.28,-.17,.003)])],{out:[0,-Math.cos(.35),Math.sin(.35)],at:[u,high-.36,.39]}))
   return m
 }
+export {axle,cabin,guard,rails}

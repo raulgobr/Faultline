@@ -118,7 +118,7 @@ test('every point of the world has a name, and each district its own blocks',()=
   assert.equal(blockName(463,-300).zone,'Dynamo Flats')
   assert.equal(blockName(0,465).zone,'Breakwater Field')
   assert.equal(blockName(-805,-539).zone,'Fort Calder')
-  for(const dam of DAMS)assert.match(blockName((dam.left+dam.right)*.5,(dam.top+dam.bottom)*.5).zone,/ Dam$/)
+  for(const dam of DAMS)assert.match(blockName((dam.left+dam.right)*.5,(dam.top+dam.bottom)*.5).zone,/ (Dam|Road|Causeway)$/)
   assert.equal(blockName(-350,-300).zone,'Open water')
   assert.equal(quarters.length,2+AREAS.length)
   // Nothing has changed on the old shores.

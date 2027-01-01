@@ -7,6 +7,9 @@ import {rubbleImpact} from '../src/game/rubble-impact.js'
 import {clearRooms,inWell} from '../src/game/tank-rooms.js'
 import {lampHarm} from '../src/game/room-light.js'
 import {TornWall} from '../src/game/wall-tear.js'
+import {breakTile} from '../src/game/structure.js'
+import {bayAt} from '../src/game/indoor-pieces.js'
+import {blame} from '../src/game/score.js'
 import {Effects} from '../src/game/effects.js'
 import {H,ID,vec,part} from '../src/game/common.js'
 
@@ -137,6 +140,22 @@ test('a blast in the street or a storey further down does not get through what i
   for(const tile of b.rows[4].tiles)tile.alive=false
   arena.indoors.blast(vec(him.eye.x,y-H,him.eye.z),6)
   assert.ok(s.wreckage,'only when the floor has gone')
+})
+
+test('what tumbles out of a broken bay belongs to whoever has broken it',t=>{
+  for(const unpaid of [true,false]){
+    const {arena,b,s,step}=visit(t,26,5,'flat'),tile=s.row.tiles[bayAt(b,s.made.loose[0].p)]
+    blame(arena,unpaid,()=>{
+      breakTile(s.row,tile)
+      arena.wound(b,[tile],tile.slab.p.clone(),'impact')
+    })
+    arena.rebuild()
+    const before=new Set(arena.rubble)
+    step(8)
+    const fell=[...arena.rubble].filter(o=>!before.has(o))
+    assert.ok(fell.length>0,'nothing has fallen')
+    assert.deepEqual([...new Set(fell.map(o=>o.unpaid))],[unpaid])
+  }
 })
 
 test('marks stay on a partition until it is gone there',t=>{

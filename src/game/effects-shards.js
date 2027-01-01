@@ -1,5 +1,6 @@
 import {clamp,TAU} from './common.js'
-import {onLand,WATER} from './world.js'
+import {NATURE,onLand,WATER} from './world.js'
+import {inCountry,surfaceAt} from './terrain-contact.js'
 import {weight} from './gravity.js'
 
 // Fragments that are never simulated. The launch values of each one are
@@ -87,12 +88,25 @@ export class Shards{
     const ring=this.ring(kind),o=ring.slot(),a=ring.array,[pull,k]=laws[kind],extra=burden(kind),g=pull*(1+extra)
     let land=NEVER
     if(g>0&&kind!==SHARD.ION){
-      let floor=0
-      land=landing(y-floor,vy,g,k)
-      const reach=(1-Math.exp(-k*land))/k,tx=x+vx*reach,tz=z+vz*reach
-      const dry=onLand(tx,tz)
-      floor=dry?craters?.heightAt(tx,tz)??0:WATER
-      if(floor)land=landing(y-floor,vy,g,k)
+      let floor=0,dry=true
+      if(z<NATURE.bottom&&inCountry(x,z)){
+        // On a slope it comes down lower or higher than where it left.
+        floor=surfaceAt(craters,x,z)
+        for(let i=0;i<3;i++){
+          land=landing(y-floor,vy,g,k)
+          const reach=(1-Math.exp(-k*land))/k,next=surfaceAt(craters,x+vx*reach,z+vz*reach)
+          if(Math.abs(next-floor)<.05)break
+          floor=(floor+next)*.5
+        }
+        land=landing(y-floor,vy,g,k)
+        dry=floor>WATER
+      }else{
+        land=landing(y-floor,vy,g,k)
+        const reach=(1-Math.exp(-k*land))/k,tx=x+vx*reach,tz=z+vz*reach
+        dry=onLand(tx,tz)
+        floor=surfaceAt(craters,tx,tz)
+        if(floor)land=landing(y-floor,vy,g,k)
+      }
       // Nothing lies on the harbour. Water drops end where they land.
       if(!dry||kind===SHARD.WATER)life=Math.min(life,land+.02)
     }
@@ -117,7 +131,7 @@ export class Shards{
       const inv=1/Math.max(.05,Math.hypot(dx,dy,dz)),out=spread*r()*inv
       const x=p.x+dx*out,z=p.z+dz*out
       let height=p.y+dy*out
-      const ground=onLand(x,z)?craters?.heightAt(x,z)??0:WATER
+      const ground=surfaceAt(craters,x,z)
       if(height<ground+.05)height=ground+.05
       // Few fast pieces and many slow ones, as in a real fracture.
       const v=speed*(.22+1.05*r()**1.6)*inv
@@ -143,7 +157,7 @@ export class Shards{
         push(at,Math.hypot(dx,dy,dz))
         const kind=Math.floor(a[o+10]),[pull,k]=laws[kind]
         a[o+15]=burden(kind)
-        const floor=onLand(at.x,at.z)?craters?.heightAt(at.x,at.z)??0:WATER
+        const floor=surfaceAt(craters,at.x,at.z)
         a[o]=at.x;a[o+1]=Math.max(at.y,floor+.02);a[o+2]=at.z;a[o+3]=time
         a[o+4]=at.vx;a[o+5]=at.vy;a[o+6]=at.vz;a[o+7]-=age
         a[o+9]=landing(a[o+1]-floor,at.vy,pull*(1+a[o+15]),k)

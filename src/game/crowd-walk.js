@@ -15,6 +15,9 @@ const link=vec(),away=vec()
 const BACK=8,BEEN=45
 // Somebody who stands still only shuffles aside for others.
 const SHUFFLE=.4
+const CLIMB=1.1
+// Metres by which somebody on open ground goes around what they run from.
+const BERTH=32
 
 export function route(crowd,a){
   const previous=a.from
@@ -22,11 +25,11 @@ export function route(crowd,a){
   a.signalWait=a.crossing=false
   if(a.panic){
     // Someone who has turned back before knows what is waiting there.
-    a.dest=escapeTurn(a.from,a.threat,previous,a.strip,crowd.smoke,a.fled?BEEN:BACK)||crowd.nearest(a.p)
+    a.dest=crowd.exodus.way(a)||escapeTurn(a.from,a.threat,previous,a.strip,crowd.smoke,a.fled?BEEN:BACK)||crowd.nearest(a.p)
     return
   }
   if(a.mate&&together(a))return
-  const {danger,smoke}=crowd,sites=danger.zones.length+danger.heaps.length,smoky=smoke.plumes.length>0
+  const {danger,smoke,exodus}=crowd,sites=danger.zones.length+danger.heaps.length,smoky=smoke.plumes.length>0,closed=exodus.zones.length>0
   if(sites&&danger.linger(a,a.from))return
   let best=-Infinity, target
   const {block}=a.from,rng=block.north?crowd.northRoute:block.shore?crowd.shoreRoute:crowd.rng
@@ -37,9 +40,11 @@ export function route(crowd,a){
     if(forward.dot(a.face)<-.87)score-=1.25
     if(sites)score-=danger.toll(a,a.from,next)
     if(smoky)score-=smoke.toll(a.from,next)
+    if(closed)score-=exodus.toll(a.from,next)
     if(score>best){best=score;target=next}
   }
   a.dest=target||crowd.nearest(a.p)
+  if(a.from.spots&&crowd.spots.join(a,a.from))return
   if(a.from.rest&&rest(crowd,a,a.from.rest,rng))return
   if(rng()<.079)a.wait=.65+rng()*2.2
   else if(!sites&&!smoky)meet(crowd,a)
@@ -95,6 +100,20 @@ function sidestep(crowd,a,wish,speed){
   wish.z+=zone.dx*push
 }
 
+// On an apron or a square the closest corner may lie behind the danger. Nobody runs past
+// it to get there: they go around it, and away from it until they are far enough.
+function swerve({p,threat,lane},wish,speed){
+  away.set(p.x-threat.x,0,p.z-threat.z)
+  const d=away.length()
+  if(d>BERTH||d<.01)return
+  away.divideScalar(d)
+  const back=-wish.dot(away)
+  if(back<=0)return
+  wish.addScaledVector(away,back)
+  if(wish.lengthSq()<(speed*.2)**2)wish.set(-away.z,0,away.x).multiplyScalar(lane<0?-speed:speed)
+  wish.setLength(speed).addScaledVector(away,speed*3*(1-d/BERTH)).setLength(speed)
+}
+
 export function evacuate(crowd,a,dt,wish){
   const p=a.p
   noticeStall(crowd,a,dt)
@@ -111,14 +130,17 @@ export function evacuate(crowd,a,dt,wish){
   if(!a.exit&&!a.spot&&a.from){
     if(crosses(a.from,a.dest))speed=approachCrossing(a,crowd.time,wish,speed,crowd.arena.response?.units)
     else{
-      const x=a.dest.p.x-a.from.p.x,z=a.dest.p.z-a.from.p.z,shift=a.lane/(Math.sqrt(x*x+z*z)||1)
+      const x=a.dest.p.x-a.from.p.x,z=a.dest.p.z-a.from.p.z,long=Math.sqrt(x*x+z*z)||1,shift=a.lane/long,rise=a.dest.p.y-a.from.p.y
       wish.x+=z*shift
       wish.z-=x*shift
+      // On stairs everybody is slower. In the hills footing-walk.js sees to it.
+      if(rise&&!a.wild)speed/=1+Math.abs(rise)/long*CLIMB
     }
   }
   wish.setLength(a.wait>0?0:speed)
   if(a.strip)sidestep(crowd,a,wish,speed)
   else if(panic&&!a.crossing&&!a.spot){
+    if(!a.from&&!a.exit)swerve(a,wish,speed)
     away.set(p.x-a.threat.x,0,p.z-a.threat.z)
     if(away.lengthSq()<15**2)wish.addScaledVector(away.normalize(),speed*.75)
   }

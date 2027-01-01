@@ -2,7 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Crowd} from '../src/game/crowd.js'
 import {Effects} from '../src/game/effects.js'
-import {AREAS,LINKS,SOUTH,WEST,WEST_DAM,landAt} from '../src/game/world.js'
+import {AREAS,FIELD,LINKS,WATER,WEST,WEST_DAM,landAt} from '../src/game/world.js'
+import {heightAt} from '../src/game/terrain.js'
 import {lotsOf} from '../src/game/areas/kit.js'
 import {ID,PITCH,part,vec} from '../src/game/common.js'
 import {Floors} from '../src/game/floors.js'
@@ -89,7 +90,9 @@ test('long sides of large lots have corners in between, and every shore is one c
     seen.add(n)
     for(const m of queue)for(const k of m.links)if(!seen.has(k)){seen.add(k);queue.push(k)}
   }
-  assert.equal(parts,4,'west, east, south and the hills')
+  // The large airport joins the west, the south and the east. Roads through the
+  // country and over the channel have no pavement.
+  assert.equal(parts,7,'the shores with the airport, the hills, Meridian and four places in the country')
 })
 
 test('a building, a container and the foot of a crane take their place in the way',()=>{
@@ -132,7 +135,12 @@ test('a lane between two rows of houses is a place to gather too, with a way to 
 test('the water stops people where they are, on every shore and along the dams',()=>{
   const at=(x,z)=>keepAshore(vec(x,0,z),2)
   assert.equal(at(-455,0).x,WEST.right-2)
-  assert.equal(at(0,820).z,SOUTH.bottom-2)
+  assert.equal(at(0,820).z,820,'the airport goes on behind the old field')
+  assert.equal(at(0,1500).z,FIELD.bottom-2)
+  assert.equal(at(-1030,700).x,FIELD.left+2)
+  // A lake in the hills: they wade out to its shore and stay in the country.
+  const lake=at(-430,-1370)
+  assert.ok(heightAt(lake.x,lake.z)>WATER&&Math.hypot(lake.x+430,lake.z+1370)<230)
   assert.equal(at(-380,520).z,WEST_DAM.bottom-2)
   assert.equal(at(-380,520).x,-380)
   // Nobody is held up where a dam meets the shore.

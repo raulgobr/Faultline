@@ -4,6 +4,7 @@ import {pavement} from './crowd-routing.js'
 import {propel,turnTo,stepOn} from './crowd-motion.js'
 import {gravity} from './gravity.js'
 import {blame} from './score.js'
+import {deckBelow,deckLevel} from './crowd-halls.js'
 
 const wish=vec()
 const sq=(x,z)=>x*x+z*z
@@ -23,7 +24,10 @@ export function canRecycle(a){
 
 export function support(crowd,a){
   const {indoor:b,p}=a
-  if(!b)return crowd.streetLevel(a)
+  if(!b){
+    const deck=a.dead||a.airborne?deckBelow(crowd,p):deckLevel(crowd,a)
+    return deck>0?deck:crowd.streetLevel(a)
+  }
   const i=Math.floor((p.x-b.x+b.w*.5)/b.dx)
   const j=Math.floor((p.z-b.z+b.d*.5)/b.dz)
   if(i<0||j<0||i>=b.nx||j>=b.nz||!b.rows.length){

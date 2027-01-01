@@ -1,8 +1,12 @@
 import {PITCH,TAU,clamp} from './game/common.js'
-import {AREAS,CENTRAL,DAMS,LANDS,LINKS,NORTH,OUTER_ROADS,WORLD,landAt,mainGrid,northGrid} from './game/world.js'
+import {AREAS,BAY,CENTRAL,DAMS,FIELD,LANDS,LINKS,NORTH,OUTER_ROADS,landAt,mainGrid,northGrid} from './game/world.js'
 import {quarters} from './game/navigation.js'
 import {circle,rect,road} from './map-marks.js'
 import {fill,settle,sortParts,sortSteel,stands} from './map-outlines.js'
+import {paintAirfield} from './map-airfield.js'
+import {paintCountry,paintSea} from './map-country.js'
+import {paintLines} from './map-lines.js'
+import {isCountry,paintGround} from './map-shores.js'
 
 // Everything of the map that stands still, seen from above: water, lands,
 // streets, parks, buildings, steel, craters and rubble. It is painted into the
@@ -40,21 +44,16 @@ export function paintWorld(c,model,box,scale,only=null){
   }
 }
 
-// Water with the lattice of the streets, and behind the outer walls the land
-// that nobody gets to, with the roads that lead there.
-const BEYOND=260
+// Water with the lattice of the streets, the open country with its roads and
+// lines, and the tunnels that lead out of the world.
 export function backdrop(c,box,scale){
   const w=box.right-box.left,h=box.bottom-box.top
-  rect(c,box.left+w*.5,box.top+h*.5,w,h,SEA)
-  for(const l of LANDS)for(const [x,z,wide,deep] of [
-    l.left===WORLD.left&&[l.left-BEYOND*.5,(l.top+l.bottom)*.5,BEYOND,l.bottom-l.top],
-    l.right===WORLD.right&&[l.right+BEYOND*.5,(l.top+l.bottom)*.5,BEYOND,l.bottom-l.top],
-    l.top===WORLD.top&&[(l.left+l.right)*.5,l.top-BEYOND*.5,l.right-l.left,BEYOND],
-    l.bottom===WORLD.bottom&&[(l.left+l.right)*.5,l.bottom+BEYOND*.5,l.right-l.left,BEYOND]
-  ].filter(Boolean))if(meets(box,x,z,wide,deep))rect(c,x,z,wide,deep,'#17303d')
-  const step=scale<1?PITCH*2:PITCH,thin=.75/scale
+  paintSea(c,box,SEA)
+  const step=scale<.5?PITCH*4:scale<1?PITCH*2:PITCH,thin=.75/scale
   for(let i=Math.ceil(box.left/step);i*step<box.right;i++)road(c,i*step,box.top,0,h,thin,'#294c606e')
   for(let i=Math.ceil(box.top/step);i*step<box.bottom;i++)road(c,box.left,i*step,w,0,thin,'#294c606e')
+  paintCountry(c,box,scale)
+  paintLines(c,box,scale)
   for(const r of OUTER_ROADS)tunnel(c,r,box)
 }
 // The mouth of the tunnel is a pale bar across the road, the rest of it dark.
@@ -63,7 +62,7 @@ function tunnel(c,{left,right,top,bottom},box){
   if(!meets(box,x,z,right-left,bottom-top))return
   rect(c,x,z,along?long:21,along?21:long,'#0f222d')
   rect(c,x,z,along?long:13,along?13:long,street)
-  const [mx,mz]=[x<WORLD.left?WORLD.left-4:x>WORLD.right?WORLD.right+4:x,z<WORLD.top?WORLD.top-4:z>WORLD.bottom?WORLD.bottom+4:z]
+  const [mx,mz]=[x<BAY.left?BAY.left-4:x>BAY.right?BAY.right+4:x,z<BAY.top?BAY.top-4:z>BAY.bottom?BAY.bottom+4:z]
   rect(c,mx,mz,along?7:23,along?23:7,'#8a9ba3')
   rect(c,mx,mz,along?7.2:14,along?14:7.2,'#050b10')
 }
@@ -89,7 +88,10 @@ export function streetsOf(land){
   plans.set(land,list)
   return list
 }
-function streets(c,land,box,fine){
+// Roads through the open country are pale from far away, as on paper.
+const PAPER=.6            // pixels a metre
+const pale='#d9cfa6',edge='#5b6450'
+function streets(c,land,box,fine,scale){
   const list=streetsOf(land).filter(s=>{
     const middle=(s.from+s.to)*.5,long=s.to-s.from
     return s.axis?meets(box,middle,s.at,long,s.wide+1):meets(box,s.at,middle,s.wide+1,long)
@@ -98,8 +100,9 @@ function streets(c,land,box,fine){
     const middle=(s.from+s.to)*.5,long=s.to-s.from
     rect(c,s.axis?middle:s.at,s.axis?s.at:middle,s.axis?long:s.wide+extra,s.axis?s.wide+extra:long,tint)
   }
-  for(const s of list)lay(s,.84,kerb)
-  for(const s of list)lay(s,0,street)
+  const paper=scale<PAPER&&isCountry(land),less=paper?-4:0
+  for(const s of list)lay(s,paper?1:.84,paper?edge:kerb)
+  for(const s of list)lay(s,less,paper?pale:street)
   if(!fine)return
   c.setLineDash([2.4,2.4])
   for(const s of list)if(s.wide>10)for(const side of [-3,3])
@@ -107,15 +110,6 @@ function streets(c,land,box,fine){
   c.setLineDash([])
 }
 
-function shore(c,land,fine){
-  const x=(land.left+land.right)*.5,z=(land.top+land.bottom)*.5,w=land.right-land.left,d=land.bottom-land.top
-  if(!DAMS.includes(land)){
-    c.lineWidth=fine?.54:1.3;c.strokeStyle='#295268'
-    for(const e of fine?[3,6,9]:[6])c.strokeRect(land.left-e,land.top-e,w+2*e,d+2*e)
-  }
-  rect(c,x,z,w+1,d+1,'#7696a2')
-  rect(c,x,z,w-1,d-1,land===NORTH?'#364e5a':'#324656')
-}
 // The promenade of Northbank, on both sides of the road to the bridge.
 function promenade(c,land){
   for(const [a,b] of [[land.left,PITCH-7.5],[PITCH+7.5,land.right]]){
@@ -189,8 +183,10 @@ function rubble(c,heap){
   road(c,p.x+s.x*.08,p.z-sign*s.z*.35,s.x*.24,sign*s.z*.14,.81,'#3f4043')
 }
 
-// Letters and numbers of the blocks, outside the land at its north and west.
+// Letters and numbers of the blocks, outside the land at its north and west. The
+// runways have no blocks.
 function letters(c,land){
+  if(land===FIELD)return
   c.textAlign='center'
   c.textBaseline='middle'
   c.font='600 5px Console, monospace'
@@ -208,11 +204,13 @@ function letters(c,land){
 function paintLand(c,{city,arena,plots},land,box,scale){
   const fine=scale>=FINE,plot=plots.get(land)
   settle(plot)
-  shore(c,land,fine)
-  streets(c,land,box,fine)
+  paintGround(c,land,fine)
+  streets(c,land,box,fine,scale)
   if(land===NORTH)promenade(c,land)
   for(const a of plot.ground)if(a.size*scale>1.1&&meets(box,a.x,a.z,a.w,a.d))fill(c,a)
   for(const p of plot.parks)if(meets(box,p.x,p.z,p.w,p.d))park(c,land,p)
+  // Its plan is clearer than the grass and the concrete that were laid after it.
+  paintAirfield(c,land,box,scale)
   // From far away a tree is a dot.
   if(fine)for(const p of plot.trees){if(meets(box,p.x,p.z,5,5))circle(c,p.x,p.z,1.9,'#28564a','#466e65',.4)}
   else for(const p of plot.trees)if(meets(box,p.x,p.z,5,5))rect(c,p.x,p.z,2.6,2.6,'#3a6b5c')

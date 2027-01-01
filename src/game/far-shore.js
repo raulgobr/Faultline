@@ -1,11 +1,14 @@
 import {vec,rot,part,placed,seeded,seededChoice,clamp,ID,MAT as M} from './common.js'
 import {tree,crownShape} from './flora.js'
-import {EAST,HILLS,SOUTH,WEST,WORLD} from './world.js'
-import {craneParts,powerStation,suspensionBridge,towerCrane,vessel} from './far-works.js'
+import {BAY,FIELD_WEST,MERIDIAN,NATURE,WEST} from './world.js'
+import {openSea,woods} from './far-land.js'
+import {towerCrane,vessel} from './far-works.js'
 
-// The city across the water. It is built once and never simulated. Whole
-// blocks stand wall to wall, so the skyline closes up the way a real one does,
-// and height gathers round a few business districts on each shore.
+// The cities behind the wall in the west and across the river in the east. They
+// are built once and never simulated. Whole blocks stand wall to wall, so the
+// skyline closes up the way a real one does, and height gathers round a few
+// business districts on each shore. In the south lies the open sea, see
+// far-land.js, and in the north stand the mountains of the open country.
 //
 // The integer part of a far part's param picks how the facade is built (see
 // materials/skyline.js), the fraction gives each lot its own bays and lamps.
@@ -27,21 +30,20 @@ const mixes={
   uptown:{low:[2,3,3,2,4,3],mid:[2,2,3,3,4,1],high:[2,2,3,0,4,5]},
   port:{low:[3,3,3,3,1,4],mid:[3,3,4,1,2],high:[4,0,3,1,2]}
 }
-// The city goes on behind the edge of the world on all four sides, in the order
-// north, west, south, east. `base` is that edge, measured from the middle of the
-// island, `from` and `to` how far the side reaches along it. Where a shore of
-// the game lies in front (`joined`) the first houses stand right behind its
-// wall. Elsewhere there are quays and water. `river` stays open. A core is:
-// place along the side, depth behind the edge, radius, height of its towers.
-const shores=[
-  {base:-WORLD.top,from:-1300,to:1300,joined:[HILLS.left,HILLS.right],mix:'uptown',sectors:4,
-    cores:[[-560,170,170,165],[640,190,150,190],[150,330,150,90],[1010,220,200,150],[-1050,240,190,140]]},
-  {base:-WORLD.left,from:-WORLD.bottom,to:-WORLD.top,joined:[-WEST.bottom,-WEST.top],mix:'glass',sectors:3,river:[780,1010],
-    cores:[[-300,170,130,190],[260,230,160,225],[-690,190,120,120],[620,260,120,110]]},
-  {base:WORLD.bottom,from:-1230,to:1230,joined:[-SOUTH.right,-SOUTH.left],mix:'downtown',sectors:4,
-    cores:[[560,190,150,235],[-520,210,140,195],[60,430,180,120],[1000,230,180,150],[-1000,230,190,140]]},
-  {base:WORLD.right,from:WORLD.top,to:WORLD.bottom,joined:[EAST.top,EAST.bottom],mix:'port',sectors:3,
-    cores:[[-300,250,150,170],[240,210,150,205],[-620,240,130,120],[690,220,120,130]]}
+// The sides in the order north, west, south, east. `base` is the edge of the
+// world there, measured from the middle of the island, `from` and `to` how far
+// the side reaches along it. Where a shore of the game lies in front (`joined`)
+// the first houses stand right behind its wall. Elsewhere there are quays and
+// water. `woods` is how far the hills behind the houses reach: south of that the
+// aircraft come in, no higher than fifty metres. A core is: place along the side,
+// depth behind the edge, radius, height of its towers.
+const NONE=[1e6,1e6],EAST_END=480
+const shores=[null,
+  {base:-BAY.left,from:-FIELD_WEST.top+30,to:-NATURE.bottom-30,joined:[-WEST.bottom,-WEST.top],mix:'glass',sectors:3,woods:[60,1000],
+    cores:[[-300,170,130,190],[260,230,160,225],[60,260,120,110]]},
+  null,
+  {base:MERIDIAN.right+60,from:NATURE.bottom+40,to:EAST_END,joined:NONE,mix:'port',sectors:3,woods:[-1000,-60],
+    cores:[[-300,250,150,170],[240,210,150,205],[60,320,130,120]]}
 ]
 // Metres behind the edge: the first houses, the middle of a row and of the next
 // one, the quay where there is water, and the end of the houses.
@@ -202,8 +204,8 @@ function shoreTree(rng,x,y,z,name){
 }
 
 const inside=(x,[a,b],margin=0)=>x>a-margin&&x<b+margin
-function shoreBlocks(put,shore,rng,{road,clear}){
-  const {base,from,to,joined,river,cores,mix}=shore
+function shoreBlocks(put,shore,rng,road){
+  const {base,from,to,joined,cores,mix}=shore
   let z=base+FIRST,pitch=PITCH,wide=78
   for(let row=0;z<base+DEEP;row++){
     const deep=pitch-15
@@ -212,8 +214,6 @@ function shoreBlocks(put,shore,rng,{road,clear}){
       const front=inside(x,joined,-wide*.3)
       // The first row stands only where there is no water in front of it.
       if(row===0&&!front)continue
-      if(river&&inside(x,river,wide*.5+8))continue
-      if(clear.some(([a,b,c])=>x>a&&x<b&&row<c))continue
       if(road!==null&&row===0&&Math.abs(x-road)<span*.5+BORE){
         // What is left of the block on its own side of the tunnel.
         const s=x<road?-1:1,outer=x+s*span*.5
@@ -257,21 +257,18 @@ function shoreBlocks(put,shore,rng,{road,clear}){
 
 // Bulkheads, promenades and finger piers along the open water. Vessels lie
 // alongside. Nothing reaches over the edge of the world.
-function quays(put,shore,rng,{k,clear}){
-  const {base,from,to,joined,river}=shore
+function quays(put,shore,rng,k){
+  const {base,from,to,joined}=shore
   const box=(x,y,z,w,h,d,c,style=FAR.BLANK)=>put([part(x,y,z,w,h,d,c,M.FAR,ID,'box',style+rng()*.9)],z)
   for(let i=Math.floor(from/79);i*79<to;i++){
     const x=i*79
-    if(inside(x,joined,-34)||river&&inside(x,river,20))continue
+    if(inside(x,joined,-34))continue
     const front=base+QUAY+rng()*12
     box(x,-2.46,(front+base+DEEP*.12)*.5,79,5,base+DEEP*.12-front,0x7d776d)
-    const working=clear.some(([a,b])=>x>a&&x<b)
-    if(!working){
-      put([part(x,.06,front+7,77,.1,9,0x9c7f63,M.FAR,ID,'box',FAR.GROUND+.5)],front)
-      for(let n=0;n<7;n++)put(shoreTree(rng,x-33+n*11+(rng()-.5)*3,0,front+14+rng()*5,i%2?'plane':'linden'),front)
-    }
+    put([part(x,.06,front+7,77,.1,9,0x9c7f63,M.FAR,ID,'box',FAR.GROUND+.5)],front)
+    for(let n=0;n<7;n++)put(shoreTree(rng,x-33+n*11+(rng()-.5)*3,0,front+14+rng()*5,i%2?'plane':'linden'),front)
     const slip=x+(i%2?24:-25),len=22+8*rng()
-    if(inside(slip,joined,20)||river&&inside(slip,river,30))continue
+    if(inside(slip,joined,20))continue
     box(slip,-2.3,front-len*.5,14,3.4,len+1,0x8a7c69)
     if((i+k)%3===0){
       put([{...part(slip,3,front-len*.45,11,6,len*.72,0x7c5a48,M.FAR,ID,'box',FAR.BRICK+rng()*.9)}],front-len)
@@ -284,23 +281,21 @@ function quays(put,shore,rng,{k,clear}){
 
 // The land itself, and wooded ridges far behind the last houses that close the
 // horizon also for somebody in the air.
-const LAND=0x3f4143,WOODS=[0x55624f,0x5b6855,0x4f5c4b]
+const LAND=0x3f4143
 function country(put,shore,rng){
-  const {base,from,to,joined,river}=shore,far=2300,ground=FAR.GROUND+.8
-  const plate=(a,b,near,end)=>put([part((a+b)*.5,-2.6,(near+end)*.5,b-a,5,end-near,LAND,M.FAR,ID,'box',ground)],9999)
-  const behind=base+DEEP*.12
-  for(const [a,b] of river?[[from,river[0]],[river[1],to]]:[[from,to]])plate(a,b,behind,base+far*(river?.7:1))
-  plate(...joined,base,behind+1)
-  // Broad domes that overlap make a rolling line. The further, the higher.
-  for(let row=0;row<3;row++)for(let x=from-600;x<to+600;x+=230+rng()*210){
-    const h=(58+62*rng())*(1+row*.5),z=base+DEEP+300+row*330+rng()*120
-    put([part(x,-7,z,560+rng()*520,h,300+rng()*160,seededChoice(rng,WOODS),M.FAR,ID,'ball',FAR.GROUND+.2)],z)
-  }
+  const {base,from,to,joined,woods:[a,b]}=shore,behind=base+DEEP*.12,houses=base+DEEP+160
+  const plate=(a,b,near,end,style)=>put([part((a+b)*.5,-2.6,(near+end)*.5,b-a,5,end-near,LAND,M.FAR,ID,'box',FAR.GROUND+style)],9999)
+  plate(from,to,behind,houses,.8)
+  plate(from,to,houses,base+2100,.2)
+  plate(...joined,base,behind+1,.8)
+  put(woods(rng,a,b,base+DEEP+560),9998)
 }
 
 // All parts behind side k in world space. `sector` groups them for drawing.
 export function farShore(k,road){
-  const shore=shores[k],rng=seeded(319013+7919*k),parts=[],{base,from,to,sectors}=shore
+  const shore=shores[k]
+  if(!shore)return k===2?openSea():[]
+  const rng=seeded(319013+7919*k),parts=[],{base,from,to,sectors}=shore
   const put=(list,depth)=>{
     for(const a of list){
       a.sector=k*4+clamp(Math.floor((a.p.x-from)/(to-from)*sectors),0,sectors-1)
@@ -308,21 +303,9 @@ export function farShore(k,road){
       parts.push(a)
     }
   }
-  // A working port and a power station stand at the open water.
-  const clear=k===1?[[570,770,2]]:k===3?[[-1010,-880,2]]:[],front=base+QUAY+12
   country(put,shore,rng)
-  quays(put,shore,rng,{k,clear})
-  shoreBlocks(put,shore,rng,{road:k===2?null:road,clear})
-  if(k===1){
-    for(let i=0;i<3;i++)put(craneParts(596+i*66+rng()*14,front+22,rng,14),front)
-    for(let i=0;i<18;i++){
-      const h=2.6*(1+Math.floor(rng()*4)),x=580+(i%9)*22,z=front+62+Math.floor(i/9)*30
-      put([part(x,h*.5,z,12.2+6*(rng()<.6),h,12.2,0x8a8f90,M.FAR,ID,'box',FAR.CARGO+rng()*.9)],z)
-    }
-    // The way out to the sea, and the bridge across it.
-    put(placed(suspensionBridge(vec(0,0,-125),vec(0,0,125)),vec(895,0,base+150),rot(0,Math.PI/2)),base+150)
-  }
-  if(k===3)put(powerStation(-945,front+40,rng),front+40)
+  quays(put,shore,rng,k)
+  shoreBlocks(put,shore,rng,k===1?road:null)
   const [cx,cz,r]=shore.cores[0]
   put(towerCrane(cx-r*.8,base+cz-26,62,rng),base+cz)
   // Drawn from the water inland, so the front hides what stands behind it.

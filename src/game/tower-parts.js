@@ -4,6 +4,7 @@ import {foundationParts} from './ruin-model.js'
 import {PLAIN} from './window-holes.js'
 import {castFronts} from './close-facades.js'
 import {castRoof,distant,dressed} from './roof-looks.js'
+import {afar} from './afar.js'
 
 const leftWall=rot(0,-Math.PI*.5),rightWall=rot(0,Math.PI*.5),backWall=rot(0,Math.PI)
 const longest=a=>Math.max(a.s.x,a.s.y,a.s.z)
@@ -87,10 +88,12 @@ export function exterior(b,far){
 
 // The functions below add to a batch and return it.
 // All visible geometry of a tower: every part, panels with the mounted
-// steel, or a silhouette for the skyline. Up close the storeys of `zone` have
-// a batch of their own, see close-facades.js.
+// steel, or a silhouette for the skyline. Level 3 is what remains of that several
+// hundred metres away. Up close the storeys of `zone` have a batch of their own,
+// see close-facades.js.
 export function towerModel(batch,b,level,zone=null){
-  batch.parts(!b.rows.length?foundationParts(b,level):level?exterior(b,level===2):dressed(intactParts(b,0,zone)))
+  if(level>2)batch.parts(b.rows.length?afar(exterior(b,true)):foundationParts(b,2))
+  else batch.parts(!b.rows.length?foundationParts(b,level):level?exterior(b,level===2):dressed(intactParts(b,0,zone)))
   return batch
 }
 

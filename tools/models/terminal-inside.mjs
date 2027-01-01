@@ -5,14 +5,14 @@ import {sort} from './terminal-front.mjs'
 // between them, seats in rows, nested trolleys. Each in the frame of its prop.
 const HALF=Math.PI/2
 
-function screen(w,h,{stand=.16,lit=F.SCREEN}={}){
+export function screen(w,h,{stand=.16,lit=F.SCREEN}={}){
   const m=model()
   m.put(F.BLACK,k.plate(k.rect(w,h,.012),{z0:-.012,z1:.012,bevel:.004,back:true}).moved(0,stand+h/2,0),k.plate(k.rect(w*.5,h*.5,.03),{z0:0,z1:.02,bevel:.01}).turned(1,Math.PI).moved(0,stand+h/2,-.01))
   m.put(lit,k.plate(k.rect(w-.022,h-.026),{z0:.012,z1:.0128}).moved(0,stand+h/2+.003,0))
   m.put(F.DARK_STEEL,k.tubeMesh([[0,.01,-.03],[0,stand*.6,-.035],[0,stand+h*.4,-.022]],.014,{n:8}),k.spin([[.09,0],[.09,.008],[.08,.014],[0,.014]],20).moved(0,0,-.02))
   return m
 }
-function keyboard(){
+export function keyboard(){
   const m=model()
   m.put(F.PLASTIC,slab(-.21,.21,0,.014,-.07,.07,.004))
   for(let j=0;j<5;j++)for(let i=0;i<15;i++)if(j||i<4||i>10||i===7)
@@ -28,7 +28,7 @@ function printer(){
   m.put(F.GREEN,k.disc(.004,0,.003,8).moved(.07,.075,.1))
   return m
 }
-function chair(color=F.CLOTH){
+export function chair(color=F.CLOTH){
   const m=model()
   for(let i=0;i<5;i++){
     const a=i/5*TAU

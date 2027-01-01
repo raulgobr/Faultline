@@ -1,0 +1,24 @@
+import {RUNWAYS} from '../airfield-plan.js'
+import {approaches} from './airfield-approach.js'
+import {LIGHT,fieldLights} from './airfield-lights.js'
+import {angleLights,signs} from './airfield-signs.js'
+import {gear} from './airfield-gear.js'
+import {edge} from './airfield-edge.js'
+import {remoteStands} from './airfield-remote.js'
+
+// The runways and taxiways inside the ring road, see airfield-plan.js. The ground
+// itself is laid by airfield-ground.js, together with that of the other districts.
+export function airfield(kit){
+  const lights=[...fieldLights(),...approaches(kit)]
+  // Four boxes beside each end show the angle of the approach, and go dark when they fall.
+  for(const {x,z,prop} of angleLights(kit))for(const a of lights)if(a.kind===LIGHT.PAPI&&a.x===x&&a.z===z)a.prop=prop
+  kit.city.fieldLights=lights
+  signs(kit)
+  gear(kit)
+  edge(kit,lights)
+  remoteStands(kit)
+  for(const {names,x0,x1,z} of RUNWAYS){
+    kit.place('Runway '+names[0],x0+20,z,'runway')
+    kit.place('Runway '+names[1],x1-20,z,'runway')
+  }
+}

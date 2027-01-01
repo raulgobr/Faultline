@@ -1,5 +1,5 @@
 import {vec,quat,rand,clamp,UP} from './common.js'
-import {WATER,onLand} from './world.js'
+import {WATER,groundAt,onLand} from './world.js'
 import {SMOKE,GLOW,CORE,WAVE,FLARE} from './effects-kinds.js'
 import {beam,billboard} from './effects-draw.js'
 import {hue} from './effects-lights.js'
@@ -46,7 +46,7 @@ function muzzle(fx,p,r,way){
   for(let i=0;i<4;i++)fx.puff(at.copy(p).addScaledVector(way,i*2.3),flow.copy(way).multiplyScalar(15-i*2),3.4+i,rand(1.4,2.2),GREY,SMOKE,.5)
   fx.spray('spark',p,48,.8,52,way)
   // Dust jumps up from the street below.
-  if(p.y<24&&onLand(p.x,p.z))fx.dust(at.set(p.x,fx.street(p)+.3,p.z),7,null,.9)
+  if(p.y-groundAt(p.x,p.z)<24&&onLand(p.x,p.z))fx.dust(at.set(p.x,fx.street(p)+.3,p.z),7,null,.9)
 }
 function fall(fx,p,r,way,boss){
   if(r>=3){
@@ -59,7 +59,7 @@ function fall(fx,p,r,way,boss){
   }
   if(r>=2){
     if(!onLand(p.x,p.z))return
-    shockRing(fx,at.copy(p).setY(1),22)
+    shockRing(fx,at.copy(p).setY(fx.street(p)+1),22)
     fx.collapseDust(p,16,UP)
     return
   }

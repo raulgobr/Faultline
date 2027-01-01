@@ -1,5 +1,5 @@
 import {clamp,seeded,TAU} from './common.js'
-import {WATER,onLand} from './world.js'
+import {WATER,groundAt,onLand} from './world.js'
 
 // Turns what happens in the city into sources for the dust simulation in
 // src/render/dust.js. The amount follows the masonry that was destroyed:
@@ -52,7 +52,7 @@ export class DustFeed{
   add(p,size,o){
     if(!Number.isFinite(p.x+p.y+p.z)||this.queue.length>=MAX_QUEUE)return
     this.total+=amountOf(size,o.density??0)
-    this.queue.push({at:this.clock,p:{x:p.x,y:Math.max(p.y,.4),z:p.z},size,...o})
+    this.queue.push({at:this.clock,p:{x:p.x,y:Math.max(p.y,groundAt(p.x,p.z)+.4),z:p.z},size,...o})
   }
   // Blow for `time` seconds. `amount` is spread evenly over that time and
   // over the volume `size`. `air` is the cubic metres forced out with it.
@@ -159,7 +159,8 @@ const handlers={
         {amount:volume*AREA*.06,velocity:[x*out,-1,z*out],force:.45})
     }
     // The last storeys drive everything above them out along the street.
-    if(p.y<11)feed.surge({x:p.x,y:1,z:p.z},Math.max(w,d)*.55,clamp(speed*1.15,9,22),volume*AREA*.45,w*d*4,.75)
+    const street=groundAt(p.x,p.z)
+    if(p.y<street+11)feed.surge({x:p.x,y:street+1,z:p.z},Math.max(w,d)*.55,clamp(speed*1.15,9,22),volume*AREA*.45,w*d*4,.75)
   },
   // Windows of a loaded storey give way just before it fails.
   facadeBurst(feed,p,size,dir){
@@ -202,18 +203,19 @@ const handlers={
   creak(feed,p,size){burst(feed,p,clamp(size*.5,1.4,5),size*size,{})},
   // Fuel burns hot and dark, and lifts the dust off the street below it.
   blast(feed,p,size,dir){
+    const ground=groundAt(p.x,p.z)
     if(burnsPetrol(feed,p)){
-      feed.surge({x:p.x,y:.8,z:p.z},size*.8,10,size*size*1.6,size**3,.3)
+      feed.surge({x:p.x,y:ground+.8,z:p.z},size*.8,10,size*size*1.6,size**3,.3)
       return
     }
     feed.blow(p,[size*.7,size*.7,size*.7],.18,{amount:size*size*5,dark:.78,heat:1.6,air:size**3*2.4,velocity:[0,5,0],force:.1})
-    if(p.y<size*.9)feed.surge({x:p.x,y:.8,z:p.z},size*.8,10,size*size*4,size**3,.3)
+    if(p.y-ground<size*.9)feed.surge({x:p.x,y:ground+.8,z:p.z},size*.8,10,size*size*4,size**3,.3)
     else burst(feed,p,size*.6,size*size*3,{})
   },
   excavate(feed,p,size){
     const wet=burnsPetrol(feed,p)
-    if(!wet)feed.blow({x:p.x,y:1.5,z:p.z},[size*.8,4,size*.8],.5,{amount:size*size*26,air:size**3*1.6,velocity:[0,17,0],force:.4,dark:.12})
-    feed.surge({x:p.x,y:1,z:p.z},size,14,size*size*(wet?6:16),size**3,.5)
+    if(!wet)feed.blow({x:p.x,y:groundAt(p.x,p.z)+1.5,z:p.z},[size*.8,4,size*.8],.5,{amount:size*size*26,air:size**3*1.6,velocity:[0,17,0],force:.4,dark:.12})
+    feed.surge({x:p.x,y:groundAt(p.x,p.z)+1,z:p.z},size,14,size*size*(wet?6:16),size**3,.5)
   },
   petrolBlast(feed,p){feed.petrol={x:p.x,z:p.z,until:feed.clock+4}}
 }

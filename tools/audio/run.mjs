@@ -143,7 +143,8 @@ try{
     console.log(name.padEnd(18),JSON.stringify(result))
     if(args.profile)console.log(costs((await send('Profiler.stop')).profile))
     log.push({name,...result})
+    // After every scene: a run that is stopped keeps what it has measured.
+    writeFileSync(join(out,'log.json'),JSON.stringify({audio:args.audio||'/src/game/audio.js',options,log},null,1))
   }
-  writeFileSync(join(out,'log.json'),JSON.stringify({audio:args.audio||'/src/game/audio.js',options,log},null,1))
 }catch(error){console.error(error);await close(1)}
 await close()

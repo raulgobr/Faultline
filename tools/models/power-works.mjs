@@ -1,101 +1,15 @@
 import {FINISH as F} from '../../src/game/finishes.js'
 import * as kit from './kit.mjs'
-import {Work,add,mid,span,angleL,beamH,channelU,TAU} from './power-work.mjs'
-import {put,boltRow,danger,dial,cupboard,tub} from './power-yard.mjs'
+import {Work,add,polar,angleL,beamH,channelU,TAU} from './power-work.mjs'
+import {put,dial,cupboard,tub} from './power-yard.mjs'
 
-// Coal, steam and water: the belt, the feet of the cranes, pipes, the gas turbine.
+// Steam and water: ladders, legs, pipes, what hangs on the vent stack, and the fence.
 const four=[[-1,-1],[1,-1],[1,1],[-1,1]]
-// The same dice for every bake.
-const dice=seed=>()=>{seed=Math.imul(seed^seed>>>15,seed|1);seed^=seed+Math.imul(seed^seed>>>7,seed|61);return ((seed^seed>>>14)>>>0)/4294967296}
 const foot=(w,x,y,z,s=.3,r=.02)=>{
   w.box(F.OWN,[x,y,z],[s,.025,s])
   for(const [i,j] of four){w.bolt(F.STEEL,[x+i*s*.36,y+.012,z+j*s*.36],[0,1,0],r,.024);w.tube(F.STEEL,[x+i*s*.36,y+.02,z+j*s*.36],[x+i*s*.36,y+.07,z+j*s*.36],r*.5,{n:5,caps:'b'})}
 }
 
-// --- the belt beside the heap: 20.7 m along z ---------------------------------------
-export function belt(close){
-  const w=new Work(),L=10.35,sets=close?17:9,rng=dice(911)
-  for(const s of [-1,1])w.bar(F.OWN,channelU(.08,.2,.012),[s*.82,.86,-L],[s*.82,.86,L],{up:[0,s,0],caps:true})
-  // The belt lies in a trough, and a flat one runs back below.
-  const across=[[-.76,1.235],[-.4,1.075],[.4,1.075],[.76,1.235]]
-  for(let i=1;i<4;i++){
-    const [a,b]=[across[i-1],across[i]],n=[a[1]-b[1],b[0]-a[0],0],l=Math.hypot(n[0],n[1]),N=[n[0]/l,n[1]/l,0]
-    w.face(F.RUBBER,[[a[0],a[1],L],[b[0],b[1],L],[b[0],b[1],-L],[a[0],a[1],-L]],N)
-    w.face(F.RUBBER,[[a[0],a[1]-.016,-L],[b[0],b[1]-.016,-L],[b[0],b[1]-.016,L],[a[0],a[1]-.016,L]],N.map(v=>-v))
-  }
-  for(const s of [-1,1])w.box(F.RUBBER,[s*.76,1.227,0],[.012,.02,L*2])
-  w.box(F.RUBBER,[0,.6,0],[1.5,.014,L*2])
-  // Coal on its way: a rough ridge in the middle of the belt.
-  const n=close?90:16,m=close?7:4,grid=span(-L,L,n).map((z,j)=>span(-.42,.42,m).map((x,i)=>[x,i===0||i===m?1.085+Math.max(0,Math.abs(x)-.4)*.4:1.1+(.42-Math.abs(x))*.36+(rng()-.5)*.09,z+(j&&j<n?(rng()-.5)*.1:0)]))
-  for(let j=0;j<n;j++)for(let i=0;i<m;i++){
-    const [a,b,c,d]=[grid[j][i],grid[j+1][i],grid[j+1][i+1],grid[j][i+1]]
-    for(const t of [[a,b,c],[a,c,d]]){
-      const u=add(t[1],t[0],-1),v=add(t[2],t[0],-1),q=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],k=1/Math.hypot(...q)
-      w.face(F.RUBBER,t,q.map(x=>x*k))
-    }
-  }
-  for(let k=0;k<sets;k++){
-    const z=-L+.6+k*(2*L-1.2)/(sets-1)
-    if(!close){w.tube(F.DARK_STEEL,[-.7,1.0,z],[.7,1.0,z],.055,{n:6});continue}
-    for(const s of [-1,0,1]){
-      const a=s?[s*.385,1.005,z]:[-.36,1.005,z],b=s?[s*.76,1.155,z]:[.36,1.005,z]
-      w.tube(F.DARK_STEEL,a,b,.056,{n:12,caps:'ab'});w.tube(F.STEEL,mid(a,b,-.06),mid(a,b,1.06),.013,{n:6})
-    }
-    w.bar(F.OWN,angleL(.07,.06,.008),[-.86,.968-.04,z-.05],[.86,.968-.04,z-.05]);for(const s of [-1,1]){w.box(F.OWN,[s*.8,1.07,z],[.012,.24,.07],{x:[.93,.37*s,0],y:[-.37*s,.93,0]});w.box(F.OWN,[s*.375,.98,z],[.012,.1,.06]);w.bolt(F.STEEL,[s*.84,.99,z-.03],[0,1,0],.013)}
-    if(k%3===1){w.tube(F.DARK_STEEL,[-.78,.535,z],[.78,.535,z],.05,{n:12,caps:'ab'});for(const s of [-1,1]){w.box(F.OWN,[s*.84,.64,z],[.012,.26,.07]);w.bolt(F.STEEL,[s*.848,.535,z],[s,0,0],.02)}}
-  }
-  for(const z of [-7.8,-2.6,2.6,7.8]){
-    for(const s of [-1,1]){w.bar(F.OWN,close?angleL(.1,.1,.01):[[-.05,-.05],[.05,-.05],[.05,.05],[-.05,.05]],[s*.92,0,z],[s*.84,.78,z],{up:[0,0,1]});if(close)foot(w,s*.92,.03,z+.03,.26,.014)}
-    w.bar(F.OWN,angleL(.07,.06,.008),[-.88,.42,z],[.88,.42,z])
-    if(!close)continue
-    w.bar(F.OWN,angleL(.05,.05,.006),[-.9,.08,z+.03],[.85,.74,z+.03],{up:[0,0,1]});w.bar(F.OWN,angleL(.05,.05,.006),[.9,.08,z-.02],[-.85,.74,z-.02],{up:[0,0,-1]})
-    for(const s of [-1,1]){w.box(F.OWN,[s*.912,.86,z],[.012,.15,.42]);for(const u of [-.15,-.05,.05,.15])for(const v of [-.04,.04])w.bolt(F.STEEL,[s*.918,.86+v,z+u],[s,0,0],.013)}
-  }
-  if(!close)return w.parts()
-  // The cord that stops it all, on both sides, and one of its switches.
-  for(const s of [-1,1]){
-    for(const z of [-9,-6,-3,0,3,6,9]){w.box(F.OWN,[s*.95,1.07,z],[.05,.42,.03]);w.wheel(F.STEEL,[s*.97,1.29,z],[0,0,1],.022,{n:8,spokes:0,rim:.004})}
-    w.tube(F.RED,[s*.97,1.29,-L],[s*.97,1.29,L],.005,{n:4})
-    w.box(F.YELLOW,[s*.99,1.1,1.4],[.12,.22,.16]);w.turn(F.RED,[[.03,0],[.045,.02],[.04,.045],[0,.05]],{at:[s*1.05,1.13,1.4],axis:[s,0,0],n:14});w.pipe(F.RUBBER,[[s*.99,.99,1.4],[s*.99,.8,1.4],[s*.93,.78,1.7],[s*.93,.78,L]],.01,{n:5})
-  }
-  // What has fallen off it.
-  for(let i=0;i<90;i++){
-    const s=i%2?1:-1,x=s*(.55+rng()*.75),z=(rng()*2-1)*L,r=.018+.05*rng()**3,a=rng()*TAU
-    w.box(F.RUBBER,[x,.02+r*.4,z],[r*2,r*1.3,r*1.6],{x:[Math.cos(a),0,Math.sin(a)],z:[-Math.sin(a),0,Math.cos(a)],skip:'-y'})
-  }
-  return w.parts()
-}
-// --- one side of the feet of a crane on rails, 9.6 m along z ------------------------
-function wheel(w,z,close,x=0){
-  w.turn(F.DARK_STEEL,[[0,-.12],[.2,-.12],[.22,-.09],[.33,-.09],[.33,-.13],[.4,-.13],[.4,.13],[.33,.13],[.33,.09],[.22,.09],[.2,.12],[0,.12]],{at:[x,.42,z],axis:[1,0,0],n:close?32:12})
-  if(!close)return
-  w.turn(F.STEEL,[[.402,-.075],[.404,-.075],[.404,.075],[.402,.075]],{at:[x,.42,z],axis:[1,0,0],n:32})
-  for(const s of [-1,1]){w.turn(F.OWN,[[.13,0],[.13,.07],[.1,.09],[0,.09]],{at:[x+s*.3,.42,z],axis:[s,0,0],n:18});w.bolts(F.STEEL,[x+s*.372,.42,z],[s,0,0],.095,6,.013);w.tube(F.BRASS,[x+s*.39,.42,z],[x+s*.41,.42,z],.012,{n:6,caps:'b'})}
-}
-export function sill(close){
-  const w=new Work()
-  tub(w,F.OWN,[0,1.04,0],[.72,.44,8.9],.03,1);w.box(F.OWN,[0,1.27,0],[.92,.03,9.1]);w.box(F.OWN,[0,.81,0],[.92,.03,9.1])
-  for(const s of [-1,1]){
-    for(const x of [-1,1])w.plate(F.OWN,[[x*.26,.28,s*4.62],[x*.26,.62,s*4.75],[x*.26,.8,s*4.3],[x*.26,.8,s*3.1],[x*.26,.62,s*2.65],[x*.26,.28,s*2.78]],.035)
-    for(const k of [-.7,.7])wheel(w,s*3.7+k,close)
-    w.box(F.YELLOW,[0,1.04,s*4.5],[.94,.5,.05]);for(const u of [-.34,-.1,.14,.38])w.plate(F.BLACK,[[u-.13,.8,s*4.53],[u-.01,.8,s*4.53],[u+.11,1.28,s*4.53],[u-.01,1.28,s*4.53]],.006)
-    w.tube(F.DARK_STEEL,[0,1.04,s*4.52],[0,1.04,s*4.68],.12,{n:close?18:8});w.turn(F.RUBBER,[[.15,0],[.16,.08],[.13,.15],[0,.18]],{at:[0,1.04,s*4.66],axis:[0,0,s],n:close?20:8})
-    if(!close)continue
-    // A geared motor on the inner wheel, a broom of steel before the outer one.
-    w.box(F.BLUE,[.44,.5,s*3],[.24,.42,.4]);w.turn(F.BLUE,[[.17,0],[.17,.42],[.13,.45],[0,.45]],{at:[.5,.62,s*3],axis:[1,0,0],n:20});for(let i=0;i<16;i++){const t=i/16*TAU;w.box(F.BLUE,[.72,.62+Math.sin(t)*.185,s*3+Math.cos(t)*.185],[.34,.012,.04],{y:[0,Math.cos(t),-Math.sin(t)],z:[0,Math.sin(t),Math.cos(t)]})}
-    w.turn(F.DARK_STEEL,[[.18,.42],[.19,.44],[.19,.54],[.16,.56],[0,.56]],{at:[.5,.62,s*3],axis:[1,0,0],n:20});w.box(F.GREY,[.7,.85,s*3],[.16,.1,.14]);w.pipe(F.RUBBER,[[.7,.9,s*3],[.7,1.1,s*3],[.5,1.2,s*2.7],[.42,1.2,0]],.016,{n:6,bend:.08})
-    w.plate(F.OWN,[[-.2,.08,s*4.7],[.2,.08,s*4.7],[.26,.45,s*4.62],[-.26,.45,s*4.62]],.02)
-    for(const x of [-1,1]){boltRow(w,F.STEEL,[x*.41,1.285,s*.4],[x*.41,1.285,s*4.3],[0,1,0],.3,.017);for(const z of [.6,1.5,2.4,3.3,4.2])w.plate(F.OWN,[[x*.36,.825,s*z],[x*.45,.825,s*z],[x*.45,1.255,s*z],[x*.36,1.255,s*z]],.014)}
-    w.box(F.OWN,[0,1.31,s*3.55],[1.02,.05,1.05]);for(const [i,j] of four)w.bolt(F.STEEL,[i*.42,1.335,s*3.55+j*.43],[0,1,0],.03,.03)
-    put(w,kit.beacon({r:.07,h:.15,at:[.3,1.285,s*4.35]}))
-    // The clamp that holds the rail in a storm.
-    w.box(F.RED,[0,.5,s*2.2],[.34,.52,.3]);w.wheel(F.DARK_STEEL,[-.22,.55,s*2.2],[-1,0,0],.17,{n:18,spokes:4});for(const x of [-.09,.09])w.box(F.DARK_STEEL,[x,.14,s*2.2],[.06,.24,.26])
-  }
-  if(!close)return w.parts()
-  danger(w,[0,0,0],0);w.box(F.WHITE,[.366,1.04,0],[.006,.24,1.5]);for(const z of [-.5,-.3,-.08,.12,.34,.54])w.box(F.BLACK,[.371,1.04,z],[.004,.12,.09])
-  for(const s of [-1,1])w.pipe(F.YELLOW,[[s*.5,.95,-1.6],[s*.6,.95,-1.6],[s*.6,.95,1.6],[s*.5,.95,1.6]],.02,{n:7,bend:.06});w.box(F.GALVANISED,[.62,.5,0],[.3,.03,1.2]);for(const z of [-.5,.5])w.box(F.OWN,[.52,.65,z],[.04,.34,.04])
-  return w.parts()
-}
 // --- a caged ladder, 10 m high: the wall is behind it at -z -------------------------
 export function cage(close){
   const w=new Work(),B=-.31,Z=B+.2,hoops=close?12:8,n=close?14:7
@@ -195,5 +109,32 @@ export function steam(close){
   if(!close)return w.parts()
   for(const z of [-2.42,2.42])w.bar(F.OWN,channelU(.09,.26,.012),[-L+.4,Y-.55,z],[L-.4,Y-.55,z],{up:[0,1,0]});put(w,kit.cableTray({l:12.6,w:.32,h:.07,cables:6,hangers:0,at:[0,Y-.14,2.35],out:[0,1,0],up:[0,0,-1]}))
   for(const x of [-2.2,2.6]){w.pipe(F.STEEL,[[x,Y+.02,1.6],[x,Y-.75,1.6]],.032,{n:8});put(w,kit.valveWheel({r:.1,at:[x,Y-.62,1.7],out:[0,0,1]}));w.box(F.WHITE,[x+1,Y+.4,2.006],[.6,.2,.008]);w.plate(F.BLACK,[[x+.76,Y+.4,2.014],[x+.9,Y+.33,2.014],[x+.9,Y+.47,2.014]],.004)}
+  return w.parts()
+}
+// --- what hangs on the vent stack: a gallery and the rods of its crown --------------
+export function deck(close){
+  const w=new Work(),n=close?48:20,R=5,r=3.1;w.turn(F.OWN,[[r,-.06],[R,-.06],[R,.06],[r,.06]],{n});w.turn(F.OWN,[[R-.03,.06],[R,.06],[R,.2],[R-.03,.2]],{n})
+  const ring=(y,q)=>{for(let k=0;k<n;k++)w.tube(F.OWN,polar(k*TAU/n,R-.04,y),polar((k+1)*TAU/n,R-.04,y),q,{n:close?6:4})};ring(1.15,.026);ring(.62,.022)
+  for(let k=0;k<(close?24:12);k++){const a=k*TAU/(close?24:12);w.tube(F.OWN,polar(a,R-.04,.06),polar(a,R-.04,1.15),.024,{n:close?7:4})}
+  for(let k=0;k<12;k++){const a=k*TAU/12+.1;w.plate(F.OWN,[polar(a,r,-.08),polar(a,R-.15,-.08),polar(a,R-.15,-.2),polar(a,r,-1.05)],.03);if(close)for(const y of [-.3,-.6,-.9])w.bolt(F.STEEL,add(polar(a,r+.55,y*.6-.02),[Math.cos(a)*.016,0,-Math.sin(a)*.016]),[Math.cos(a),0,-Math.sin(a)],.026)}
+  if(close)for(let k=0;k<144;k++){const a=k*TAU/144,o=polar(a,1);w.box(F.GAP,polar(a,(R+r)/2,.062),[.02,.006,R-r-.1],{x:[o[2],0,-o[0]],z:o})}
+  return w.parts()
+}
+export function rods(close){
+  const w=new Work(),R=4;w.turn(F.COPPER,[[R,-.02],[R+.03,-.02],[R+.03,.02],[R,.02]],{n:close?48:16})
+  for(let k=0;k<8;k++){const a=k*TAU/8,p=polar(a,R+.02);w.tube(F.STEEL,add(p,[0,-1.1,0]),add(p,[0,1.5,0]),.026,{n:close?7:4});w.tube(F.COPPER,add(p,[0,1.5,0]),add(p,[0,2,0]),.018,{n:close?7:4,r1:.002});if(close)for(const y of [-.95,-.2]){w.box(F.DARK_STEEL,add(p,[0,y,0]),[.14,.08,.14]);w.bolt(F.STEEL,add(polar(a,R+.09),[0,y,0]),polar(a,1),.02)}}
+  return w.parts()
+}
+// --- one length of fence, 7.8 m: posts, rails and wires around the mesh -------------
+export function fence(close){
+  const w=new Work(),H=3.9
+  for(const x of [-H+.05,0,H-.05]){
+    if(!close){w.box(F.OWN,[x,1.15,0],[.08,2.3,.08],{skip:'-y'});w.box(F.OWN,[x,2.46,.06],[.05,.4,.05]);continue}
+    w.tube(F.OWN,[x,0,0],[x,2.26,0],.042,{n:12});w.turn(F.OWN,[[.05,2.24],[.05,2.29],[.03,2.32],[0,2.32]],{at:[x,0,0],n:12});w.turn(F.CONCRETE,[[.17,-.02],[.16,.03],[.05,.06]],{at:[x,0,0],n:12})
+    w.bar(F.OWN,angleL(.035,.035,.004),[x,2.26,0],[x,2.66,.24],{caps:true});for(const y of [.3,.75,1.2,1.65,2.05]){w.turn(F.STEEL,[[.044,-.014],[.05,-.014],[.05,.014],[.044,.014]],{at:[x,y,0],n:12});w.box(F.STEEL,[x,y,.06],[.014,.028,.04]);w.bolt(F.STEEL,[x+.007,y,.068],[1,0,0],.008)}
+  }
+  for(const y of [.12,2.22])w.tube(F.OWN,[-H,y,0],[H,y,0],close?.024:.03,{n:close?9:4});for(let i=0;i<3;i++){const y=2.36+i*.13,z=.06+i*.078;w.tube(F.STEEL,[-H,y,z],[H,y,z],close?.0028:.006,{n:3});if(close)for(let x=-H+.07;x<H;x+=.14)for(const k of [-1,1])w.tube(F.STEEL,[x-.012,y-.016,z-.016*k],[x+.012,y+.016,z+.016*k],.0016,{n:3})}
+  if(!close)return w.parts()
+  for(const y of [.55,1.15,1.75])w.tube(F.STEEL,[-H,y,.012],[H,y,.012],.0022,{n:3});for(let x=-H+.3;x<H;x+=.42)for(const y of [.12,2.22])w.turn(F.STEEL,[[.026,-.004],[.031,0],[.026,.004]],{at:[x,y,0],axis:[1,0,0],n:9})
   return w.parts()
 }

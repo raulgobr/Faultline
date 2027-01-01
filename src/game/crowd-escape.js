@@ -14,6 +14,7 @@ import {hearIndoors} from './tenant-hit.js'
 const danger={blast:55,collapse:71,impact:38,shatter:31,crumple:13,well:44,fire:22,shoot:23,
   auto:24,shotgun:27,pierce:24,enemyShot:21,rifle:24,cannon:38,tankShot:38,meteor:48,arrival:12,casualty:19,sawStart:14,bladeHit:8,
   creak:40,crushFront:58,facadeBurst:26,petrolBurn:46,petrolBlast:95,
+  planeCrash:130,damBreak:150,treeFall:16,cableSnap:45,avalanche:110,quarryBlast:60,
   gasBurst:42,transformerBlow:24,steelGroan:34,steelBreak:20,trainDerail:46,chargeBlow:30,floorCave:30}
 const empties={blast:true,collapse:true,shatter:true,impact:true,fire:true}
 const sq=(x,z)=>x*x+z*z
@@ -27,6 +28,7 @@ export function alarm(crowd,a,source,relay=true){
   if(a.partner&&a.down<=0)letGo(a)
   interrupt(a)
   a.threat.copy(source)
+  crowd.exodus.face(a)
   a.panic=Math.max(a.panic,6+crowd.rng()*7)
   a.heardAt=0
   a.due=0
@@ -50,7 +52,9 @@ function shove(crowd,a,d2,wave){
 function hear(crowd,p,limit,wave=0){
   let checked=false
   crowd.nearby(p,limit,a=>{
-    if(a.role!=='civilian')return
+    // Workers behind the shelter of the quarry have heard the siren: they stay.
+    // Whoever works on an apron runs like anybody else, see ramp-crew.js.
+    if(a.role!=='civilian'&&a.role!=='ramp'||a.covered>crowd.time)return
     const d2=sq(a.p.x-p.x,a.p.z-p.z)+(a.p.y-p.y)**2*.23
     if(d2>=limit*limit)return
     if(a.panic){
@@ -96,7 +100,7 @@ function doorstep(block,b,p,place,side){
 }
 
 // Send a few residents to the street, at most every 14 seconds per building.
-function emptyLobby(crowd,tower,p,distance){
+export function emptyLobby(crowd,tower,p,distance){
   if(crowd.time<(crowd.evacuation.get(tower)??0))return
   crowd.evacuation.set(tower,crowd.time+14)
   const n=Math.floor(3+crowd.rng()*(distance<100?5:3))
@@ -135,6 +139,7 @@ function leapOut(crowd,tower,p){
 }
 
 export function event(crowd,kind,p,size=1,dir=null,obj=null){
+  crowd.exodus.event(kind,p,obj)
   if(kind==='collapse'&&p)crowd.spectacle={p:p.clone(),until:crowd.time+5}
   // Where a crane comes down, dozens of members break in the same moment.
   const light=kind==='impact'&&size<5,minor=light||kind==='steelBreak'

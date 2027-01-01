@@ -1,5 +1,5 @@
 import {vec,UP,TAU,PITCH,EDGE,seeded,seededChoice,clamp} from './common.js'
-import {onLand} from './world.js'
+import {NATURE,onLand} from './world.js'
 import {TILE,TileGrid,LiveGrid,tile,tileKey,cell,sidewalks} from './crowd-grid.js'
 import {Person,adopt,crewHeight,ARMED} from './crowd-person.js'
 import {slideBody} from './crowd-impact.js'
@@ -18,21 +18,29 @@ import {shoreWalks} from './crowd-shores.js'
 import {quartersOf} from './crowd-folk.js'
 import {Sleep} from './crowd-sleep.js'
 import {captureWalk,propel,turnTo,stepOn,coast,underWay} from './crowd-motion.js'
+import {hike} from './footing-walk.js'
 import {refreshBins,refreshLoose,avoid,constrain} from './crowd-avoid.js'
 import {RoadView} from './crowd-traffic.js'
 import {updatePiles,buried,skirtPile,streetLevel} from './crowd-piles.js'
 import {route,evacuate,safeArrival} from './crowd-walk.js'
 import {canRecycle,support,shelter} from './crowd-indoor.js'
+import {deckBelow} from './crowd-halls.js'
+import {inCountry} from './crowd-streets.js'
+import {Spots,stand} from './crowd-spots.js'
+import {trails} from './crowd-trails.js'
+import {Gates} from './crowd-gates.js'
 import {alarm,warn,event,schedule,escape,takeCover,uncover} from './crowd-escape.js'
 import {deploy,nozzle,firefight,respond} from './crowd-crews.js'
 import {MOOD,traitOf,readMood,hesitate,trip,rise,limp,forget} from './crowd-mood.js'
 import {Danger} from './crowd-danger.js'
 import {SmokeSight} from './smoke-sight.js'
+import {Exodus} from './crowd-exodus.js'
 import {RING,nearMiss,insideBlast} from './crowd-blast.js'
 import {tenantRay} from './tenant-hit.js'
 import {inView} from './spawn-sight.js'
 import {refuelling} from './petrol.js'
 import {gravity} from './gravity.js'
+import {blame} from './score.js'
 
 const sq=(x,z)=>x*x+z*z
 const wish=vec(),heading=vec(),above=vec(),down=vec(0,-1,0)
@@ -104,9 +112,14 @@ export class CrowdSim{
     this.nodes=nodes
     this.populate(arena.city.expanded)
     this.districts=shoreWalks(arena.city,{blocks,nodes})
+    trails(arena.city,{nodes},this.districts)
     this.quarters=quartersOf(nodes,this.districts)
+    this.decks=this.districts.flatMap(d=>d.decks??[])
+    this.spots=new Spots(this)
+    this.gates=new Gates(this)
     for(const a of this.people)underWay(a)
     this.smoke=new SmokeSight(this)
+    this.exodus=new Exodus(this)
     this.sleep=new Sleep(this)
     this.maxPeople=this.people.length+160
     this.evacuationLimit=this.maxPeople-32
@@ -162,7 +175,7 @@ export class CrowdSim{
     return a
   }
   occupied(p,r,ignore=null){
-    if(this.buried(p)||!onLand(p.x,p.z,1))return true
+    if(this.buried(p)||!onLand(p.x,p.z,1)&&!inCountry(p.x,p.z))return true
     const block=this.blocks.get(cell(p.x,p.z))
     if(block)for(const tower of block.towers){
       if(tower===ignore||!tower.rows.length)continue
@@ -413,13 +426,15 @@ export class CrowdSim{
       return
     }
     this.constrain(a)
-    const y=this.streetLevel(a)
+    const y=Math.max(this.streetLevel(a),deckBelow(this,p))
     if(p.y>y)return
     p.y=y
     a.airborne=false
     a.landing=null
     if(a.v.y< -13.5){
-      this.kill(a,a.v,0)
+      // Who loses the ground under their feet in a disaster is a victim of that.
+      const {arena}=this
+      blame(arena,arena.disasters?.upsets,()=>this.kill(a,a.v,0))
       return
     }
     a.recover=clamp(-a.v.y*.055,.27,1.26)
@@ -449,6 +464,8 @@ export class CrowdSim{
       return
     }
     if(a.down>0)rise(this,a,dt)
+    if(a.stay&&!a.injury&&a.down<=0&&stand(this,a,dt))return
+    if(a.seated)a.seated=Math.max(0,a.seated-dt*3)
     if(a.injury?.pause>0||a.down>0)wish.set(0,0,0)
     else if(a.role==='civilian')evacuate(this,a,dt,wish)
     else respond(this,a,eye,dt,wish)
@@ -458,6 +475,7 @@ export class CrowdSim{
     }
     if(a.recover>.21)wish.multiplyScalar(.09)
     else if(a.injury)wish.multiplyScalar(a.injury.down?.38:.66)
+    if(p.z<NATURE.bottom)hike(p,wish,a.id&1)
     propel(a,wish,dt)
     p.x+=a.v.x*dt
     p.y+=a.v.y*dt
@@ -566,6 +584,9 @@ export class CrowdSim{
     this.locateHeat()
     this.danger.step(dt)
     this.smoke.step()
+    this.exodus.step()
+    this.spots.step(eye)
+    this.gates.step(eye)
     const detail=this.arena.detail??2
     if((this.refresh-=dt)<=0){
       this.refresh=detail===0?.146:.1
@@ -628,11 +649,13 @@ export class CrowdSim{
 }
 const bands={near:0,middle:0,far:0,drawn:0}
 
+const FLOORS=1e6
 function openNode(nodes,p){
   let best=null,d=Infinity
   for(const n of nodes){
     if(n.open?.length===0)continue
-    const dist=sq(n.p.x-p.x,n.p.z-p.z)
+    // A corner on another floor is not close by.
+    const dist=sq(n.p.x-p.x,n.p.z-p.z)+(Math.abs(n.p.y-p.y)>2?FLOORS:0)
     if(dist<d){best=n;d=dist}
   }
   return best

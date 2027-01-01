@@ -18,6 +18,7 @@ flat VARY float id;
 flat VARY vec3 skyTop,skyLow,lamp,lampWay;
 flat VARY mat3 roll;
 flat VARY vec3 veil;      // shares of view, sun and sky left by the collapse dust
+flat VARY vec2 incline;     // metres up per metre to the east and the south, only under a bed of flames
 `
 const vertex=frameBlock+lightBlock+mathGLSL+beamGLSL+environmentGLSL+cityLightGLSL+dustShadeGLSL+`
 layout(location=0) in vec3 position;
@@ -44,6 +45,9 @@ void main(){
   bool flame=id==41.&&rotation.z>1.325;
   vec3 axis=rotation.z<0.?vec3(0.,1.,0.):normalize(vec3(cos(a),.35*sin(a*3.),sin(a)));
   roll=flame?mat3(1.):turned(axis,center.w*1.6);
+  // Burning ground is one wide bed of flames that lies on its slope.
+  bool bed=flame&&rotation.w>2.5;
+  incline=bed?vec2(rotation.x,center.w):vec2(0.);
 
   // A blast (seed from 1 up) pushes the dust in front of it away until its
   // smoke has aged. Fires inside the cloud and their soot stay behind it.
@@ -65,12 +69,24 @@ void main(){
   lampWay=normalize(way);
 
   // From inside, the volume covers the whole view.
-  if(far<reach*1.3){gl_Position=vec4(position.xy*2.,0.,1.);return;}
-  vec3 ahead=to/far,side=normalize(cross(ahead,upDir)),up=cross(side,ahead);
-  float grow=far/sqrt(far*far-reach*reach);
-  vec3 p=center.xyz+(side*position.x*length(radii*side)+up*position.y*length(radii*up))*2.*grow;
-  gl_Position=viewProj*vec4(p,1.);
-  if(dot(to,cross(upDir,rightDir))<0.)gl_Position=vec4(2.,2.,2.,1.);
+  vec4 whole=vec4(position.xy*2.,0.,1.);
+  vec3 ahead=to/far;
+  if(bed){
+    // It leans, so a ball around it has to do.
+    reach+=length(incline)*radii.x;
+    if(far<reach*1.3){gl_Position=whole;return;}
+    vec3 side=normalize(cross(ahead,upDir)),up=cross(side,ahead);
+    gl_Position=viewProj*vec4(center.xyz+(side*position.x+up*position.y)*2.*reach*far/sqrt(far*far-reach*reach),1.);
+    return;
+  }
+  // The tangents from the eye to the upright body, on the plane through its middle. What
+  // is tall and seen from its foot reaches much farther down in the picture than up.
+  vec3 side=normalize(vec3(-ahead.z,0.,ahead.x+1e-6)),up=cross(side,ahead),A=ahead/radii*far,B=up/radii;
+  float aa=dot(A,A),ab=dot(A,B),bb=dot(B,B),k=sq(far/(radii.x*radii.y))-bb;
+  if(aa<1.2||k<.1*bb){gl_Position=whole;return;}
+  float shift=ab/k;
+  vec2 half_=vec2(radii.x*sqrt((aa+ab*shift)/(aa-1.)),sqrt(aa/k+shift*shift))*1.02;
+  gl_Position=viewProj*vec4(center.xyz+side*position.x*half_.x*2.+up*(position.y*half_.y*2.+shift),1.);
 }`
 
 const fragment=frameBlock+mathGLSL+shadowGLSL+environmentGLSL+cityLightGLSL+hazeGLSL+heatGLSL+visorGLSL+`
@@ -122,8 +138,17 @@ vec4 flameAt(vec3 q,vec3 shift,float lod){
   float heat=1960.-560.*y-330.*r*(.4+y)+(m.r-.5)*560.;
   return vec4(heatLight(heat),d);
 }
+// Ground in flames: many tongues side by side. The ball is as high as the highest
+// of them, and its lower half is in the earth.
+vec4 bedAt(vec3 q,vec3 shift,float lod){
+  float rise=time*.26+state.y*7.,y=max(q.y,0.),r2=dot(q.xz,q.xz);
+  vec3 s=vec3(q.x*radii.x,q.y*radii.y*.42,q.z*radii.x)*.115-vec3(0.,rise,0.)+shift;
+  vec4 n=textureLod(noise,s,lod+.6),m=textureLod(noise,s*2.3+(n.a-.5)*.3-vec3(0.,rise*.7,0.),lod+.6);
+  float d=clamp((n.r*1.5-.3-y*1.15-.35*r2*r2+(m.g-.5)*.75)*2.6,0.,1.);
+  return vec4(heatLight(1210.+470.*d*(1.-.7*y)-190.*y+(m.r-.5)*430.),d);
+}
 vec4 march(vec3 dir,float from,float to,float scene,float noiseStep){
-  bool dust=id==40.&&state.z<0.,flame=id==41.;
+  bool dust=id==40.&&state.z<0.,flame=id==41.,bed=flame&&state.w>2.5;
   float span=length(dir),reach=ball.w,cover=reach/max(from,.5);
   int steps=int(clamp((flame?5.:dust?4.:6.)+cover*3.,4.,quality>1.5?9.:6.));
   if(quality<.5)steps=3;
@@ -147,11 +172,13 @@ vec4 march(vec3 dir,float from,float to,float scene,float noiseStep){
   float clear=1.;
   for(int i=0;i<steps;i++){
     float t=from+(float(i)+noiseStep)*dt;
-    vec3 q=(eye+dir*t-ball.xyz)/radii;
+    vec3 q=eye+dir*t-ball.xyz;
+    q.y-=dot(q.xz,incline);
+    q/=radii;
     if(flame){
-      vec4 f=flameAt(q,shift,lod);
+      vec4 f=bed?bedAt(q,shift,lod):flameAt(q,shift,lod);
       if(f.a<=0.)continue;
-      float glow=1.-exp(-f.a*metres*3.4/reach);
+      float glow=1.-exp(-f.a*metres*(bed?2.3:3.4)/reach);
       sum+=clear*f.rgb*glow*tone.a;
       clear*=1.-glow*.42*tone.a;
       continue;
@@ -203,7 +230,11 @@ void main(){
   vec2 at=gl_FragCoord.xy*texel*2.-1.-jitter.xy;
   vec3 dir=cross(upDir,rightDir)+rightDir*at.x*tanX+upDir*at.y*tanY;
   float scene=texelFetch(farMap,ivec2(gl_FragCoord.xy),0).r;
-  vec3 o=(eye-ball.xyz)/radii,v=dir/radii;
+  vec3 o=eye-ball.xyz,v=dir;
+  o.y-=dot(o.xz,incline);
+  v.y-=dot(v.xz,incline);
+  o/=radii;
+  v/=radii;
   float a=dot(v,v),b=dot(o,v),root=b*b-a*(dot(o,o)-1.);
   if(root<=0.)discard;
   root=sqrt(root);

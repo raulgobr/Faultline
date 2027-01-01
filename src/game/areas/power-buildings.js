@@ -1,14 +1,12 @@
-import {vec,part,placed,rot,ID,H,TAU,MAT as M} from '../common.js'
+import {vec,part,placed,ID,H,MAT as M} from '../common.js'
 import {entrances} from '../floor-plan.js'
-import {SHEET,cladding,pale} from './power-coal.js'
 import {isSheet} from '../close-bays.js'
-import {piece} from './power-models.js'
+import {SHEET,piece} from './power-models.js'
 
 // The buildings of the power block. They are towers like any other, with
 // floors, stairs and rooms, in a skin of corrugated steel instead of windows.
 export const HALL=200           // a tall strip of glass in every bay, see plant.js
-const steel=0x4e595e,dark=0x32393d,concrete=0xa7a196,glass=0x162632,brass=0xb9b49f,red=0x9c3a2a,yellow=0xc99a35
-const half=TAU/4
+const steel=0x4e595e,concrete=0xa7a196,glass=0x162632,brass=0xb9b49f,red=0x9c3a2a,yellow=0xc99a35
 const isPane=a=>a.mat>=M.FACADE&&a.mat<M.ROOF
 const cosmetic=a=>Object.assign(a,{cosmetic:true})
 const trim=a=>Object.assign(a,{cosmetic:true,detail:true,fadeTrim:1})
@@ -89,23 +87,6 @@ export function hallRoof(b){
   parapet(b,parts,steel)
   parts.push(part(2.2,1.1,0,6.4,2.2,long,0x8b9ca3,M.LOUVER),part(2.2,2.35,0,7.4,.3,long+.6,steel,M.METAL))
   for(let i=-2;i<=2;i++)parts.push(part(-5.6,.55,i*5.2,2.2,1.1,2.2,0xb5b7b2,M.LOUVER),trim(part(-5.6,1.15,i*5.2,1.7,.1,1.7,0x353942,M.VENT,ID,'drum')))
-  roof(b,parts)
-}
-// The boiler house: a block nine storeys high with pipes that blow off steam,
-// the bunkers under a smaller storey, and the name of the works.
-export function boilerRoof(b,sign){
-  const parts=[]
-  parapet(b,parts,steel)
-  parts.push(part(3,2.3,0,12,4.6,b.d-3,cladding,M.LOUVER,ID,'box',SHEET),part(3,4.75,0,12.6,.3,b.d-2.4,pale,M.METAL))
-  for(const z of [-7,-3.5,0,3.5,7])parts.push(part(-7.4,1.8,z,.75,3.6,.75,0xb9c0bf,M.METAL,ID,'drum'),trim(part(-7.4,3.75,z,1,.35,1,dark,M.METAL,ID,'drum')))
-  for(const z of [-8.5,8.5])parts.push(part(3,6.1,z,2.6,2.6,2.6,0x8b999c,M.VENT,ID,'barrel'))
-  if(sign){
-    // Letters taller than a man, on a frame along the edge towards the city.
-    const x=-b.w/2+.5
-    for(let i=-3;i<=3;i++)parts.push(part(x+.5,2.6,i*3.9,.18,5.2,.18,steel,M.METAL),part(x+1.3,1.6,i*3.9,.14,3.8,.14,steel,M.METAL,rot(0,0,.42)))
-    for(const y of [1.3,3.1,4.9])parts.push(part(x+.42,y,0,.14,.14,b.d-1,steel,M.METAL))
-    parts.push({...sign,p:vec(x+.28,3.1,0),q:rot(0,-half)})
-  }
   roof(b,parts)
 }
 export function plainRoof(b,color=steel){

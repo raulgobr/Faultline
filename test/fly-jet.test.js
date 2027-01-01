@@ -2,8 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {flightRun} from './helpers/flight.js'
 import {vec} from '../src/game/common.js'
-import {CEILING} from '../src/game/pilot-air-tools.js'
-import {HARBOR} from '../src/game/world.js'
+import {CEILING,ceilingOver,sidesAt} from '../src/game/pilot-air-tools.js'
 
 // The avenue runs along z at x=0, from one shore of the island to the other.
 const avenue={kind:'jet',x:0,z:215,yaw:0}
@@ -100,7 +99,7 @@ test('the edge of the world and the ceiling turn it back smoothly',t=>{
   let out=0,sharp=0
   const last=craft.v.clone().normalize()
   run.step(14,()=>{
-    out=Math.max(out,u.p.x-HARBOR.right)
+    out=Math.max(out,u.p.x-sidesAt(u.p).right)
     const now=craft.v.clone().normalize()
     sharp=Math.max(sharp,now.angleTo(last)*60)
     last.copy(now)
@@ -113,6 +112,16 @@ test('the edge of the world and the ceiling turn it back smoothly',t=>{
   let top=0
   run.step(9,()=>{top=Math.max(top,u.p.y)})
   assert.ok(top>300&&top<CEILING+30,`${top} m`)
+})
+
+test('over the mountains the sky is higher, and has an end as well',t=>{
+  const run=jetRun(t),{u}=run,craft=run.launch(u,vec(-100,520,-1700),0,200)
+  run.hold('ShiftLeft')
+  run.face(0,1.2)
+  let top=0
+  run.step(9,()=>{top=Math.max(top,u.p.y)})
+  assert.ok(run.player.craft===craft&&craft.hp===craft.maxHp)
+  assert.ok(top>CEILING+120&&top<ceilingOver(-1900)+30,`${top} m`)
 })
 
 test('it comes down on the avenue with the gear out, rolls and stops',t=>{

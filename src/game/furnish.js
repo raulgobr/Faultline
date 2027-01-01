@@ -7,6 +7,7 @@ import {office,meeting,pantry} from './furniture-office.js'
 import {flat,kitchen,bath} from './furniture-home.js'
 import {lobby,corridor,store} from './furniture-lobby.js'
 import {shop,tradeOf} from './furniture-shop.js'
+import {works} from './furniture-works.js'
 import {dressWindows,sockets} from './room-windows.js'
 
 // Everything inside one storey, in world coordinates and always the same for
@@ -41,13 +42,13 @@ export function styleOf(b,f){
   // The owner of a storey may have a taste of his own.
   const own=home?HOMES[Math.floor(rng()*HOMES.length)]:{}
   return {...LOOKS[!home&&rng()<.25?pick(rng,kinds):kind],...own,home,kind:home?'home':kind,
-    state:f>0&&mood<.1?'renovation':'used',tidy:mood<.3?.15:.45+rng()*.5,threshold:0x6d6257,
+    state:f>0&&mood<.1&&!b.works?'renovation':'used',tidy:mood<.3?.15:.45+rng()*.5,threshold:0x6d6257,
     bathFloor:pick(rng,[0x55605f,0x8f8a80,0xc9c4b8]),bathWall:pick(rng,[15,0,3,6]),kitchenFloor:pick(rng,[0xb9b0a0,0x6a6c6a,0xd8d2c4]),
     fronts:own.fronts??pick(rng,[0xe8e6e0,0x4c5a5c,0x7a6048]),worktop:own.worktop??pick(rng,[0x3f4041,0xc9c3b7]),splash:own.splash??0xe4e2da,
     fridge:pick(rng,[0xd4d6d5,0xaab0b2,0x33373a]),tableTop:pick(rng,[0xd9d2c4,0x7d5a3c,0xe7e4dc]),deskStone:pick(rng,[0x5c5550,0xcfc9bd,0x39403f]),liftTrim:0x8d8f8c}
 }
 
-const SCREED=.008
+const SCREED=.008,WORKS=.045      // the yard of a lot lies higher than a pavement
 export function furnishStorey(b,f,plan){
   const work=furnishing(b,f,plan)
   for(;;){
@@ -59,7 +60,7 @@ export function furnishStorey(b,f,plan){
 // while the player is on his way to it.
 export function* furnishing(b,f,plan){
   // The pavement runs through below the house, so the ground floor lies higher.
-  const style=styleOf(b,f),kit=new Kit(b.base+f*H+(f?0:SCREED))
+  const style=styleOf(b,f),kit=new Kit(b.base+f*H+(f?0:b.works?WORKS:SCREED))
   // The plan stays as it is. What belongs to the furnishing sits on copies.
   const rooms=plan.rooms(f).map((r,index)=>({...r,index,rng:seeded(b.index*4391+f*733+index*57+3)}))
   for(const r of rooms)r.look=finishes(r.use,style,r.rng,!f)
@@ -77,7 +78,7 @@ export function* furnishing(b,f,plan){
     room.style=style
     if(style.state==='renovation'&&f&&r.use!=='corridor')repairs(room)
     else contents(room,style,b,f,ways.get(r))
-    dressWindows(room,style,b,f)
+    if(r.use!=='works')dressWindows(room,style,b,f)
     sockets(room,walls)
     yield
   }
@@ -104,6 +105,7 @@ function homeWays(rooms){
 }
 function contents(room,style,b,f,ways){
   const {r,rng}=room
+  if(r.use==='works')return works(room,style,b,f)
   if(r.use==='lobby')return lobby(room,style,b)
   if(r.use==='corridor')return corridor(room,style,b,f)
   if(r.use==='office')return office(room,style)

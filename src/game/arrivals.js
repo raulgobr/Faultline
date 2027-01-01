@@ -6,12 +6,14 @@ import {blockMissing,blockShut,edgeAt,edges,entering,gates,lookAtStreets,nodes,r
   startFrom,wayInto,wayTo} from './street-graph.js'
 import {crossings,shoreAt} from './street-net.js'
 import {ferryOver} from './landing-craft.js'
+import {goneOut,turnOut} from './stations.js'
 import {swiftness} from './transit.js'
 
 // Land vehicles come into the city where a road leads into it: over one of the
 // harbour bridges or the causeway in the north. They begin inside a tunnel on
 // the far shore, see outer-roads.js, and never appear in a street. With no road
-// left they come on a landing craft.
+// left they come on a landing craft. On the new shores the first ones may come from
+// a station around the corner, see stations.js.
 //
 // Speed with the siren on in m/s, and the sideways grip in m/s² that sets how
 // fast each kind takes a bend.
@@ -38,9 +40,9 @@ const dirOf=(fx,fz)=>Math.abs(fx)>.5?fx>0?1:3:fz>0?0:2
 const haste=u=>HASTE[u.kind]??24
 
 // Where the next vehicle starts on this road, behind any that wait there.
-function queueAt(arena,gate,u){
+function queueAt(arena,gate,u,places=PLACES){
   const {x:fx,z:fz}=directions[gate.dir]
-  for(let back=0;back<PLACES;back++){
+  for(let back=0;back<places;back++){
     const x=gate.x-fx*back*QUEUE,z=gate.z-fz*back*QUEUE
     const close=(a,reach)=>Math.hypot(a.p.x-x,a.p.z-z)<reach
     if(!arena.response?.units.some(a=>a!==u&&!a.aboard&&close(a,QUEUE-1))&&
@@ -164,6 +166,12 @@ export function arrive(arena,u,target,sequence,fire=null,patient=false){
     // Spread a wave over the roads that take about the same time.
     startFrom(gate.edge,(sequence+i)%3*1.3)
   })
+  turnOut(arena,u,target,(place,seconds)=>{
+    const at=!blockShut(edges[place.edge].block)&&queueAt(arena,place,u,1)
+    if(!at)return
+    starts.set(place.edge,{...at,station:place.station})
+    startFrom(place.edge,seconds-place.driven/pace)
+  })
   spread(pace)
   const street=starts.size?lastStreet(arena,u,target,sequence,fire,arrival(pace)):null
   if(street){
@@ -171,7 +179,8 @@ export function arrive(arena,u,target,sequence,fire=null,patient=false){
     const at=starts.get(list[0]),way=new Way(at.x,at.z,at.fx,at.fz)
     if(pave(way,steps(list),tail)){
       setOff(arena,u,{way,tail},target)
-      arena.lastWay=way.length
+      if(at.station)goneOut(arena,at.station,u.kind)
+      else arena.lastWay=way.length
       u.p=vec(at.x,u.s.y*.5+.077,at.z)
       u.q=quat().setFromAxisAngle(UP,Math.atan2(-at.fx,-at.fz))
       // Far from the player it has gathered speed in the dark.

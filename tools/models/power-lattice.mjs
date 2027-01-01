@@ -1,6 +1,6 @@
 import {FINISH as F} from '../../src/game/finishes.js'
 import {PYLON} from '../../src/game/areas/power-shapes.js'
-import {Work,add,sub,mid,norm,cross,size,angleL,beamH,channelU} from './power-work.mjs'
+import {Work,add,sub,mid,norm,cross,size,angleL,channelU} from './power-work.mjs'
 
 // Lattice steel as it is built: rolled angles that lap over each other, a plate and
 // its bolts wherever they meet. The corners are those of the plain shapes in
@@ -186,65 +186,4 @@ export function yardBeam(){
 function node(w,p,out,s=.17,r=.0125){
   w.box(F.OWN,p,[out[0]?.01:s,out[1]?.01:s,out[2]?.01:s])
   for(const i of [-1,1])for(const j of [-1,1])w.bolt(F.STEEL,add(p,[out[0]?.005*out[0]:i*s*.28,out[0]?i*s*.28:out[1]?.005*out[1]:j*s*.28,out[2]?.005*out[2]:j*s*.28]),out,r)
-}
-// Legs of a conveyor bridge: H beams, crossed with angles.
-export function trestle(){
-  const w=new Work(),W=y=>2.5-y*.1
-  for(const x of [-1,1])for(const z of [-1,1]){
-    w.bar(F.OWN,beamH(.32,.34,.028,.018),[x*2.5,0,z*.9],[x*1.5,10,z*.9],{up:[0,0,1]})
-    w.box(F.OWN,[x*2.46,.63,z*.9],[.52,.04,.5]);for(const [a,b] of corners){w.bolt(F.STEEL,[x*2.46+a*.2,.65,z*.9+b*.19],[0,1,0],.034,.04);w.tube(F.STEEL,[x*2.46+a*.2,.68,z*.9+b*.19],[x*2.46+a*.2,.76,z*.9+b*.19],.017,{n:6,caps:'b'})}
-    for(const s of [-1,1])w.plate(F.OWN,[[x*2.44+s*.16,.65,z*.9],[x*2.44+s*.26,.65,z*.9],[x*2.42+s*.16,.98,z*.9]],.014)
-    w.box(F.OWN,[x*1.5,10,z*.9],[.46,.04,.46])
-  }
-  const L=angleL(.13,.12,.012)
-  for(let n=0;n<3;n++){
-    const y=n*10/3,up=y+10/3
-    for(const z of [-1,1]){
-      const o=z*1.08,a=[-W(y),y,o],b=[W(up),up,o],c=[W(y),y,o],d=[-W(up),up,o]
-      w.bar(F.OWN,L,a,b,{up:[0,0,z]});w.bar(F.OWN,L,[c[0],c[1],z*1.02],[d[0],d[1],z*1.02],{up:[0,0,-z]})
-      w.bar(F.OWN,channelU(.07,.16,.01),[-W(up),up,o],[W(up),up,o],{up:[0,1,0]})
-      const m=mid(a,b,W(y)/(W(y)+W(up)));w.box(F.OWN,[0,m[1],z*1.09],[.36,.36,.014]);for(const [i,j] of corners)w.bolt(F.STEEL,[i*.11,m[1]+j*.11,z*1.097],[0,0,z],.022)
-      for(const s of [-1,1])for(const [v,k] of [[y,1],[up,-1]]){
-        const p=[s*W(v)-s*.02,v+k*.24,z*1.085],q=(u,h)=>[p[0]-s*u,p[1]+h,p[2]]
-        w.plate(F.OWN,[q(-.12,-.26),q(.2,-.26),q(.5,k*.02+.06),q(.3,.28),q(-.12,.28)],.016)
-        for(const [u,h] of [[-.04,-.16],[-.04,0],[-.04,.16],[.16,-.1],[.16,.1],[.33,.08]])w.bolt(F.STEEL,add(q(u,h),[0,0,z*.008]),[0,0,z],.02)
-      }
-    }
-    for(const x of [-1,1]){w.bar(F.OWN,channelU(.07,.15,.01),[x*W(up),up,-.75],[x*W(up),up,.75]);w.bar(F.OWN,L,[x*W(y),y+.2,-.74],[x*W(up),up-.2,.74],{up:[x,0,0]})}
-  }
-  // A caged ladder and the conduits of the lamps go up here.
-  for(const z of [.55,1.0])w.pipe(F.GALVANISED,[[-W(.6)-.2,.6,z-.75],[-W(9.8)-.2,9.8,z-.75]],.024,{n:6})
-  for(let y=1.4;y<9.6;y+=1.35)w.box(F.STEEL,[-W(y)-.19,y,0],[.05,.04,.62])
-  return w.parts()
-}
-// The boom of the stacker and of the crane, 30 m of it, along x.
-export function boom(){
-  const w=new Work(),long=15,high=2.4,deep=2,fields=14,at=(v,i,j)=>[(v*2-1)*long,i*high/2,j*deep/2]
-  for(const i of [-1,1])for(const j of [-1,1])w.bar(F.OWN,beamH(.24,.26,.024,.016),at(0,i,j),at(1,i,j))
-  const L=channelU(.06,.13,.01)
-  for(let n=0;n<=fields;n++){
-    const a=n/fields,b=(n+1)/fields
-    for(const j of [-1,1]){
-      if(n<fields)w.bar(F.OWN,L,at(a,n%2?1:-1,j),at(b,n%2?-1:1,j),{up:[0,0,j]})
-      w.bar(F.OWN,L,at(a,-1,j),at(a,1,j),{up:[0,0,j]})
-      for(const i of [-1,1]){
-        const p=add(at(a,i,j),[0,-i*.26,j*.075]),q=(u,h)=>add(p,[u,h*i,0])
-        w.plate(F.OWN,[q(-.34,.14),q(.34,.14),q(.24,-.2),q(-.24,-.2)],.016)
-        for(const [u,h] of [[-.22,.05],[-.08,.05],[.08,.05],[.22,.05],[-.12,-.11],[.12,-.11]])w.bolt(F.STEEL,add(q(u,h),[0,0,j*.008]),[0,0,j],.02)
-      }
-    }
-    for(const i of [-1,1]){
-      if(n<fields)w.bar(F.OWN,L,at(a,i,n%2?1:-1),at(b,i,n%2?-1:1),{up:[0,i,0]})
-      w.bar(F.OWN,L,at(a,i,-1),at(a,i,1),{up:[0,i,0]})
-    }
-  }
-  // A walkway beside the belt: grating, posts and two rails, with a cable tray below.
-  const z=1.55
-  w.box(F.GALVANISED,[0,-1.08,z],[29.4,.03,.74])
-  for(let x=-14.6;x<=14.6;x+=.3)w.box(F.DARK_STEEL,[x,-1.06,z],[.012,.03,.72])
-  for(let x=-14.4;x<=14.5;x+=1.8){w.tube(F.YELLOW,[x,-1.08,z+.35],[x,.02,z+.35],.021,{n:6});w.box(F.OWN,[x,-1.13,1.3],[.07,.09,1.1])}
-  for(const y of [-.52,.02])w.tube(F.YELLOW,[-14.4,y,z+.35],[14.4,y,z+.35],.021,{n:6,caps:'ab'})
-  w.box(F.YELLOW,[0,-1.01,z+.36],[28.8,.1,.008])
-  for(const y of [-1.24,-1.3,-1.36])w.tube(F.RUBBER,[-14.4,y,1.2],[14.4,y,1.2],.024,{n:5})
-  return w.parts()
 }

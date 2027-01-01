@@ -199,3 +199,12 @@ test('The canvas fallback thins smoke and dust, and leaves sparks alone',()=>{
   assert.ok(bare.get(40)===.5&&bare.get(31)===.5&&worn.get(31)===.5)
   assert.ok(worn.get(40)>=.5*.05&&worn.get(40)<=.5*.08)
 })
+
+test('The mask forgets who was warm when a city is over',()=>{
+  const car={kind:'car',occupied:true,p:vec(4,1,0),s:vec(2,1,4),q:quat(),parts:[]}
+  const warm=list({cars:[car]})
+  assert.equal(warm.count,1)
+  warm.forget()
+  assert.equal(warm.count+warm.burning+warm.crew,0)
+  assert.ok(warm.bodies.items.every(o=>o===null)&&warm.fires.items.every(o=>o===null))
+})

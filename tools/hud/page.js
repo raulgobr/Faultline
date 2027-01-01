@@ -66,6 +66,8 @@ const states={
   card:[{systems:says(mission)}],
   cards:[{...wanted,level:7,systems:says(set,fire,boss,mission,flood),rules:'No police · Moon gravity',place:'Lantern Quarter',
     banner:{text:'Mission complete',sub:'Good neighbor  ·  Gold medal  ·  +12,000 points',tone:'good'},note:true,toast:'Petrol station destroyed'}],
+  // The longest words of the search and of the news about what the army lacks.
+  lost:[{...wanted,label:'Lost you among the trees',pending:0,banner:{text:'Fort Calder weakened',sub:'Fewer trucks, helicopters and jets for 5 minutes',tone:'good'}}],
   rush:[{...wanted,rush:true,systems:says(boss),banner:{text:'The seventh star',sub:'They have built something for people like you',tone:'bad'}}],
   marks:[{...wanted,near:tank(),flying:false,systems:says(mission,set)}],
   heli:[{craft:heli(),flying:false},{time:60,...wanted,systems:says(mission)}],

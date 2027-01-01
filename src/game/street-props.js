@@ -2,11 +2,15 @@ import {vec,quat,MAT as M} from './common.js'
 import {Batch} from './batches.js'
 import {crownShape,woodShape,twinOf} from './flora.js'
 import {Mover} from './movers.js'
+import {afar} from './afar.js'
 
 // Reach in metres at low, medium and high detail: small fittings, then the
 // branches of a tree, then its middle crown, then that crown in a shadow.
 export const fittings=[60,140,250]
 const boughs=[18,32,46],crowns=[60,110,180]
+// From here on only what is large is drawn, then only crowns without a stem, and
+// at last nothing: a tree is two pixels wide.
+const bulks=[220,360,520],stems=[320,480,700],woods=[800,1150,1500]
 const CELL=56,MARGIN=14
 const beside=d=>Math.max(0,Math.abs(d)-CELL*.5)**2
 // The lenses that updateSignals recolours. All else on a lamp is fixed.
@@ -34,13 +38,13 @@ export function treeView(batch,o,level){
   if(level<1){
     temp.copy(wood.p).applyQuaternion(o.q).add(o.p)
     batch.add(woodShape(wood.shape,twin)+close,temp,wood.s,turn.multiplyQuaternions(o.q,wood.q),wood.color,wood.mat,wood.param)
-  }else{
+  }else if(level<3){
     temp.set(0,wood.p.y-wood.s.y*.24,0).applyQuaternion(o.q).add(o.p)
     batch.add('rod',temp,stem.set(wood.girth,wood.s.y*.52,wood.girth),o.q,wood.color,wood.mat,wood.param)
   }
   if(!crown)return
   temp.copy(crown.p).applyQuaternion(o.q).add(o.p)
-  batch.add(crownShape(crown.shape,Math.max(0,level),twin)+close,temp,crown.s,turn.multiplyQuaternions(o.q,crown.q),crown.color,crown.mat,crown.param)
+  batch.add(crownShape(crown.shape,Math.min(2,Math.max(0,level)),twin)+close,temp,crown.s,turn.multiplyQuaternions(o.q,crown.q),crown.color,crown.mat,crown.param)
 }
 // Metres from the hull of a tree within which its close-up is drawn.
 const closeUps=[10,16,24]
@@ -54,6 +58,15 @@ const withoutPetals=parts=>{
   return list
 }
 const draft=new Batch()
+// Takes out of a list whoever remove() in arena.js has marked.
+function strike(list,records){
+  let n=0
+  for(const mover of list){
+    if(mover.body.removed)records.delete(mover.body)
+    else list[n++]=mover
+  }
+  list.length=n
+}
 
 // Trees, lamps and street furniture that nobody has set loose, grouped by
 // city block. A block is rebuilt when one of its objects breaks free. The
@@ -65,10 +78,11 @@ export class StreetProps{
     this.records=new Map()
     this.cars=[]
     this.others=[]
+    this.loose=[]      // set free since the last look
     this.length=-1
     const map=new Map()
     for(const o of arena.objects||[]){
-      if(o.active||o.vehicle||o.military||o.rubble)continue
+      if(o.active||o.vehicle||o.military||o.rubble||o.kind==='plane')continue
       const i=Math.floor(o.p.x/CELL),j=Math.floor(o.p.z/CELL),key=i*65536+j
       let block=map.get(key)
       if(!block){
@@ -90,28 +104,47 @@ export class StreetProps{
     const lamp=block.lamps.indexOf(o)
     if(lamp>=0)block.lamps.splice(lamp,1)
     block.stale=block.relit=block.recast=true
+    this.loose.push(o)
     this.length=-1
   }
-  // Sort what can move into cars and others. The object list only ever
-  // grows at the end or loses members, so its length and last object tell
-  // whether it changed.
+  // Keeps what can move in two lists, cars and others. In a collapse something
+  // comes or goes in every picture and the city holds thousands of things, so the
+  // list of objects is read from end to end only when the numbers do not add up.
   track({objects,active}){
-    if(active)for(const o of active)if(this.still.has(o))this.free(o)
-    const {cars,others,still}=this,last=objects[objects.length-1]
+    const {still}=this,last=objects[objects.length-1]
+    if(active)for(const o of active)if(still.has(o))this.free(o)
     if(this.length===objects.length&&this.last===last)return
-    const old=this.records,records=this.records=new Map()
-    cars.length=others.length=0
-    for(const o of objects)if(!still.has(o)){
-      const mover=old.get(o)||new Mover(o)
-      records.set(o,mover)
-      ;(o.roadParts?cars:others).push(mover)
-    }
-    if(objects.length-records.size<still.size){
-      const present=new Set(objects)
-      for(const o of [...still.keys()])if(!present.has(o))this.free(o)
-    }
+    if(!this.mend(objects))this.sort(objects)
     this.length=objects.length
     this.last=last
+  }
+  follow(o){
+    const mover=this.records.get(o)??new Mover(o)
+    o.removed=false
+    this.records.set(o,mover)
+    ;(o.roadParts?this.cars:this.others).push(mover)
+  }
+  // What is new stands at the end, and whatever remove() in arena.js has taken out
+  // is marked. Returns whether every object is accounted for after that.
+  mend(objects){
+    const {cars,others,still,records}=this
+    if(!records.size)return false
+    strike(cars,records)
+    strike(others,records)
+    for(const o of this.loose)if(!records.has(o))this.follow(o)
+    this.loose.length=0
+    for(let i=objects.length-1;i>=0&&!records.has(objects[i])&&!still.has(objects[i]);i--)this.follow(objects[i])
+    return records.size+still.size===objects.length
+  }
+  sort(objects){
+    const {cars,others,still}=this,old=this.records,present=new Set(objects)
+    for(const o of [...still.keys()])if(!present.has(o))this.free(o)
+    this.records=new Map()
+    this.loose.length=cars.length=others.length=0
+    for(const o of present)if(!still.has(o)){
+      if(old.has(o))this.records.set(o,old.get(o))
+      this.follow(o)
+    }
   }
   // Each block picks its detail by the distance to its edge, so nothing in it
   // is nearer. Only small fittings are ever left out.
@@ -119,14 +152,15 @@ export class StreetProps{
     for(const block of this.blocks){
       const {trees}=block
       const d=block.distance=trees.distance=beside(block.x-eye.x)+beside(block.z-eye.z)+eye.y*eye.y
-      const level=d<(fittings[detail]+(block.level===0?MARGIN:0))**2?0:1
-      const crown=d<(boughs[detail]+(trees.level===0?8:0))**2?0:d<(crowns[detail]+(trees.level===1?MARGIN:0))**2?1:2
+      const level=d<(fittings[detail]+(block.level===0?MARGIN:0))**2?0:d<(bulks[detail]+(block.level===1?MARGIN:0))**2?1:2
+      const crown=d<(boughs[detail]+(trees.level===0?8:0))**2?0:d<(crowns[detail]+(trees.level===1?MARGIN:0))**2?1:
+        d<(stems[detail]+(trees.level===2?MARGIN:0))**2?2:d<(woods[detail]+(trees.level===3?MARGIN*3:0))**2?3:4
       const near=this.closest(block,eye,detail,!crown)
       if(block.stale||crown!==trees.level||near!==trees.near){
         if(near!==trees.near)block.recast=true
         trees.level=crown
         trees.near=near
-        world.put(trees,this.wood(block,crown))
+        world.put(trees,crown<4?this.wood(block,crown):null)
       }
       const before=!level&&close?this.before(block,eye,close):0
       const bloom=!level&&d<(petals[detail]+(block.bloom?8:0))**2
@@ -134,10 +168,11 @@ export class StreetProps{
         block.before=before
         block.bloom=bloom
         block.stale=false
+        if((level>1)!==(block.level>1))block.relit=true
         block.level=level
         world.put(block,this.model(block,level))
       }
-      if(this.relit(block))world.put(block.lights,this.lights(block))
+      if((level<2||block.relit)&&this.relit(block))world.put(block.lights,level<2?this.lights(block):null)
     }
   }
   // Marks what stands right before the eye, to be drawn from its close-up model.
@@ -172,6 +207,7 @@ export class StreetProps{
   model(block,level){
     const batch=draft.reset()
     for(const o of block.props)if(o.kind!=='tree'){
+      if(level>1){batch.parts(afar(o.parts),o.p,o.q);continue}
       const into=block.before&&o.near?batch.close:batch
       into.parts(block.lamps.includes(o)?o.parts.filter(a=>!lens(a)):o.parts,o.p,o.q)
       if(!level&&o.streetDetail)into.parts(block.bloom?o.streetDetail:withoutPetals(o.streetDetail),o.p,o.q)

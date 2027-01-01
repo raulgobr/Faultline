@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {flightRun} from './helpers/flight.js'
 import {vec} from '../src/game/common.js'
 import {turnBack} from '../src/game/pilot-air-tools.js'
-import {WATER,onLand,areaAt} from '../src/game/world.js'
+import {WATER,inWorld,onLand,areaAt} from '../src/game/world.js'
 import {arrival} from '../src/map-places.js'
 import {board} from '../src/game/pilot.js'
 
@@ -68,7 +68,7 @@ test('the card of the helicopter: spin up, lift off, fly, get out',t=>{
 })
 
 test('a jet takes off at Fort Calder, crosses the city and lands at Breakwater Field',t=>{
-  const run=flightRun(t,{areas:['fort','airport']}),{player}=run,u=run.find('jet'),craft=run.sit(u)
+  const run=flightRun(t,{areas:['fort','airport','airfield']}),{player}=run,u=run.find('jet'),craft=run.sit(u)
   assert.ok(Math.abs(player.yaw+Math.PI/2)<.01,'ready to take off eastward')
   run.hold('KeyW','ShiftLeft')
   run.step(1)
@@ -81,7 +81,7 @@ test('a jet takes off at Fort Calder, crosses the city and lands at Breakwater F
   run.step(1,()=>craft.flight.ground)
   assert.ok(!craft.flight.ground&&u.p.x< -500,`still on the ground at ${u.p.x}`)
   assert.equal(craft.hp,craft.maxHp,'nothing in the way')
-  // Follow the west channel, then turn east over the water on final approach.
+  // Follow the west channel, then turn over the water beside the airport.
   const toward=place=>run.step(20,()=>{
     head(run,u,place)
     return player.craft===craft&&Math.hypot(place[0]-u.p.x,place[2]-u.p.z)>110
@@ -90,7 +90,7 @@ test('a jet takes off at Fort Calder, crosses the city and lands at Breakwater F
   for(const place of [[-325,140,-340],[-350,180,210],[-700,150,470]])toward(place)
   assert.ok(player.craft===craft&&craft.hp===craft.maxHp)
   run.hold('KeyS')
-  toward([-730,120,680])
+  toward([-1040,110,640])
   let aim=null,wheels=false
   run.step(30,()=>{
     const {marks,card}=shown(run),runway=marks.find(m=>m.text==='Runway')
@@ -98,13 +98,14 @@ test('a jet takes off at Fort Calder, crosses the city and lands at Breakwater F
     wheels||=/Wheels out/.test(card?.text??'')
     // Close to the start of the runway one looks along it.
     if(aim&&Math.hypot(aim[0]-u.p.x,aim[2]-u.p.z)>150&&!craft.flight.ground)head(run,u,aim)
-    else run.face(Math.atan2(-120,u.p.z-740))
+    else run.face(Math.atan2(-120,u.p.z-(aim?.[2]??1064)))
     return !craft.flight.ground||craft.speed>1
   })
   assert.ok(player.craft===craft,'in one piece')
   assert.ok(wheels,'the card has told about the wheels')
   assert.ok(craft.flight.ground&&craft.speed<=1,`${craft.speed} m/s, ${craft.height} m up at ${u.p.x}, ${u.p.z}`)
-  assert.ok(Math.abs(u.p.z-740)<24&&Math.abs(u.p.x)<290,`stopped at ${u.p.x}, ${u.p.z}`)
+  assert.ok(aim,'nothing marks the runway')
+  assert.ok(Math.abs(u.p.z-1064)<24&&Math.abs(u.p.x)<925,`stopped at ${u.p.x}, ${u.p.z}`)
   assert.ok(craft.hp>craft.maxHp*.9,`${craft.hp} left`)
   run.step(.1)
   assert.equal(shown(run).card.text,'Z gets you out')
@@ -155,22 +156,34 @@ test('with C held above the harbor the helicopter stays dry',t=>{
 })
 
 test('nobody leaves the world through one of its corners',()=>{
-  // The pilot looks where he likes, the jet turns towards it as fast as it can.
+  // The pilot looks where he likes, the jet turns towards it as fast as it can. The
+  // world is no box: behind the west shore and around the new town it has corners too.
   const speed=230,radius=speed/.8,dt=1/60
-  for(const [x,z,wish] of [[-200,200,[-1,.2]],[-200,200,[-.6,.8]],[200,300,[1,.05]],[200,-500,[.7,-.7]],[-200,-500,[-.1,-1]],[-200,300,[-1,.4]]]){
+  for(const [x,z,wish] of [[-200,200,[-1,.2]],[-200,200,[-.6,.8]],[200,300,[1,.05]],[200,-500,[.7,-.7]],[-200,-500,[-.1,-1]],[-200,300,[-1,.4]],
+    [-1000,-1100,[-.1,1]],[-500,700,[-.7,-.6]],[1200,-1100,[.5,.9]],[900,1000,[.8,-.7]],[1000,0,[1,.3]]]){
     const p=vec(x,120,z),v=vec(wish[0],0,wish[1]).setLength(speed),d=vec()
-    let most=0
+    let side=1
     for(let t=0;t<40;t+=dt){
       d.set(wish[0],0,wish[1]).normalize()
       turnBack(p,v,d,radius)
       const now=Math.atan2(v.z,v.x),turn=Math.atan2(Math.sin(Math.atan2(d.z,d.x)-now),Math.cos(Math.atan2(d.z,d.x)-now))
-      const next=now+Math.max(-.8*dt,Math.min(.8*dt,turn))
+      // Looking back over its tail it goes on turning to the same side.
+      if(Math.abs(turn)<2.5)side=Math.sign(turn)||side
+      const next=now+(Math.abs(turn)<2.5?Math.max(-.8*dt,Math.min(.8*dt,turn)):side*.8*dt)
       v.set(Math.cos(next)*speed,0,Math.sin(next)*speed)
       p.addScaledVector(v,dt)
-      most=Math.max(most,Math.abs(p.x)-806,p.z-806,-1140-p.z)
+      assert.ok(inWorld(p.x,p.z,-260),`at ${p.x.toFixed(0)}, ${p.z.toFixed(0)} from ${x}, ${z} towards ${wish}`)
     }
-    assert.ok(most<260,`${most.toFixed(0)} m out from ${x}, ${z} towards ${wish}`)
   }
+})
+
+test('a helicopter stops behind the west shore, where the world ends',t=>{
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),craft=run.launch(u,vec(-720,140,0),Math.PI/2,40)
+  run.hold('KeyW','ShiftLeft')
+  run.step(12,()=>run.player.craft===craft)
+  assert.equal(run.player.craft,craft,'it was taken out of the world')
+  assert.ok(inWorld(u.p.x,u.p.z,-60),`${u.p.x}, ${u.p.z}`)
+  assert.ok(run.seen('notice').some(e=>e.obj?.text==='Edge of the city'))
 })
 
 test('right after the start the blades bounce off what they touch, later they break',t=>{

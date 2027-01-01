@@ -36,6 +36,7 @@ import {dispersion,meteorSight,throwState} from './game/sighting.js'
 import {drive,look,nearest} from './game/pilot.js'
 import {hearSystems,pressSystems} from './game/systems.js'
 import {Career} from './game/career.js'
+import {spare} from './game/spare.js'
 
 const audio=new AudioFX(()=>new Workshop(),()=>new Band())
 const targetCanvas=document.getElementById('targets')
@@ -293,6 +294,7 @@ function emit(run,kind,p,size=1,dir=null,obj=null){
     const speed=obj.contactSpeed||obj.velocity?.length()||size*.55
     device.landing(.5*(obj.mass||obj.liveVolume||8)*speed*speed,p,player)
   }
+  fx.unpaid=!!arena?.unpaid
   fx.emit(kind,p,size,player.eye,dir,obj)
   arena?.dust?.event(kind,p,size,dir,obj)
   arena?.crowd?.event(kind,p,size,dir,obj)
@@ -458,6 +460,7 @@ function frame(now) {
   elapsed+=age
   const rendering=pace(age,now)
   const begun=performance.now()
+  spare.begin()
   const steps=clock.advance(age,player.rate)
   simulate(steps,clock.dt)
   arena.score.tick(age)
@@ -530,6 +533,7 @@ function draw(rendering,age){
   const view=compose(player,rendering)
   motion.frame(view,clock.alpha)
   run.arena.indoors.ride.view(view)
+  run.arena.cableway?.view(view)
   look(arena,player,view,age)
   if(!paint(run,view,clock.dt))return recover()
   capture.drawn(graphics)

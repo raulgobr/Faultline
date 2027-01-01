@@ -146,12 +146,13 @@ test('water wakes merge and dissipate without a permanent layer of surface dust'
   assert.equal(fx.history.dust.length,0)
 })
 test('scorch and dust retain distinct central and northern addresses',()=>{
-  const map=new SurfaceHistory()
-  const n=map.size
-  const i=4*((n/2+6)*n+n/2+5)
-  const j=i+n*n*4
-  map.scorch(vec(5,0,-594),4,1,0)
+  const map=new SurfaceHistory(),place=vec(5,0,-594)
+  map.scorch(place,4,1,0)
   map.settle({p:vec(5,1,-594),v:vec(1,1),opacity:.91,size:17,age:1,life:5})
+  // A square gets its bank with its first mark, so the island has none yet.
+  assert.equal(map.indexAt(5,6),-1)
+  map.scorch(vec(-90,0,80),4,1,0)
+  const i=map.indexAt(5,6),j=map.indexAt(5,-594)
   assert.ok(map.data[j]>0&&map.data[j+1]>0&&map.data[i]===0&&map.data[i+1]===0)
 })
 test('all starting walkers are on their own shore, including both clear promenade loops',()=>{

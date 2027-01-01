@@ -1,5 +1,5 @@
 import {EDGE,clamp,quat,vec} from './common.js'
-import {landAt} from './world.js'
+import {flatAt} from './world.js'
 import {end as DECK_END} from './harbor.js'
 import {course,distance,flows,streetTarget} from './corridor.js'
 import {legAt,paceLimit} from './route-legs.js'
@@ -20,7 +20,8 @@ function bridgeAt(arena,x,z){
   const d=outward(x,z),k=Math.abs(x)>Math.abs(z)?x<0?1:3:z<0?0:2
   return d<EDGE||d>DECK_END?null:arena.bridges?.find(b=>b.k===k)??null
 }
-const inland=(x,z,margin)=>!!landAt(x,z,margin)
+const inland=(x,z,margin)=>!!flatAt(x,z)&&(!margin||
+  !!(flatAt(x-margin,z)&&flatAt(x+margin,z)&&flatAt(x,z-margin)&&flatAt(x,z+margin)))
 function heightAt(arena,x,z){
   if(inland(x,z,0))return 0
   const bridge=bridgeAt(arena,x,z)
@@ -117,10 +118,15 @@ export function hurry(r,due=0,swift=1){
 // The tunnels are far out. So whoever comes in drives faster up to where the
 // player can make him out, and at the pace of the city from there on.
 const SWIFT=.65,NEAR=240,FAR=400
+// Where the signals are dead a siren clears no crossing any more. Everybody feels his
+// way over, at this share of the pace.
+const GROPING=.6
 export function swiftness(arena,u){
   const player=arena.trafficGrid?.player
   if(!player||u.route.out||u.errand)return 1
-  return 1+SWIFT*clamp((Math.hypot(player.eye.x-u.p.x,player.eye.z-u.p.z)-NEAR)/(FAR-NEAR),0,1)
+  const far=clamp((Math.hypot(player.eye.x-u.p.x,player.eye.z-u.p.z)-NEAR)/(FAR-NEAR),0,1)
+  const swift=(1+SWIFT*far)*(arena.response?.fuel?.pace(u.kind)??1)
+  return arena.power&&!arena.power.signalled(u.p.x,u.p.z)?swift*GROPING:swift
 }
 export const reversing=r=>legAt(r,r.travel).way<0
 

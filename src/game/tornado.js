@@ -1,5 +1,6 @@
 import {clamp,vec} from './common.js'
 import {WATER,inWorld,onLand} from './world.js'
+import {surfaceUnder} from './terrain-contact.js'
 import {breakWindows,dropCornice,dropTank,giveWay,sideTowards,soundness,stripRoof,tearFacade,tumbling} from './disaster-harm.js'
 import {Catch} from './tornado-catch.js'
 import {axisAt,gale,radiusAt} from './tornado-wind.js'
@@ -75,7 +76,7 @@ export class Tornado{
       if(worth>most){most=worth;best={x,z}}
     }
     best=at??best??{x:clamp(eye.x+far,-700,700),z:clamp(eye.z,-600,600)}
-    this.p=vec(best.x,onLand(best.x,best.z)?0:WATER,best.z)
+    this.p=vec(best.x,surfaceUnder(null,best.x,best.z),best.z)
     const dx=eye.x-best.x,dz=eye.z-best.z,d=Math.hypot(dx,dz)||1
     this.side=(arena.random()<.5?-1:1)*(arena.range(...BESIDE)+Math.max(0,this.full-13))
     this.heading=Math.atan2(dx,dz)
@@ -161,7 +162,7 @@ export class Tornado{
     p.x+=v.x*dt
     p.z+=v.z*dt
     const wet=!onLand(p.x,p.z),ease=1-Math.exp(-dt*1.6)
-    p.y+=((wet?WATER:0)-p.y)*ease
+    p.y+=((wet?WATER:surfaceUnder(null,p.x,p.z))-p.y)*ease
     this.wet+=(Number(wet)-this.wet)*ease
     // The upper end trails behind and swings round.
     const swing=age*.21+this.phase

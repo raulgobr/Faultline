@@ -127,10 +127,6 @@ export function checkIn(kit,x,z,n){
 export function barrier(kit,x,z,yaw){
   return loose(kit,'sign',x,z,[.5,1.15,.5],rich('kerbBarrier',[part(0,.55,0,.42,1.1,.42,YELLOW,M.METAL),...[0,1,2,3].map(i=>part(.5+i*.75,1,0,.75,.1,.07,i%2?0xc22a1a:CHALK,M.PLAIN))],{color:YELLOW}),yaw,.12)
 }
-// A lit board beside a taxiway: which runway it leads to.
-export function runwayBoard(kit,x,z,yaw){
-  return loose(kit,'sign',x,z,[2.6,1.3,.4],rich('kerbBoard',[...SIDES.map(s=>part(s*.9,.2,0,.1,.4,.1,STEEL,M.METAL)),part(0,.85,0,2.6,.9,.3,0xa61f16,M.PLAIN),...SIDES.map(s=>trim(kit.sign('09-27',0,.85,s*.16,2,.6,CHALK,rot(0,s>0?0:Math.PI))))],{color:0xa61f16}),yaw,.08,.24)
-}
 export function planter(kit,x,z,long=3){
   kit.box(x,.52,z,long,.6,1.1,STONE,M.CONCRETE)
   kit.box(x,.84,z,long-.2,.12,.9,0x5d7437,M.GRASS)

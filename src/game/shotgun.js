@@ -215,6 +215,7 @@ function armour(arena,unit,g,share){
   if(amount<=FELT)arena.award(g.p,unit.kind==='tank'?10:20)
 }
 function loose(arena,obj,g,share,normal){
+  if(obj.nick&&!obj.nick(share*.3))return
   arena.activate(obj)
   if(!obj.body)return
   obj.unpaid=!!arena.unpaid

@@ -18,8 +18,9 @@ const CALM=38                     // seconds until birds and insects have forgot
 const ease=(from,to,dt,time)=>to+(from-to)*Math.exp(-dt/time)
 
 // `spot` names the structure, building or place that makes the sound. Without
-// one it comes from everywhere. `mains` says that it needs electricity, and
-// `when` how much of it there is, from the state in Ambience.look().
+// one it comes from everywhere. `mains` says that it needs electricity, `backup`
+// that it runs once there is none, and `when` how much of it there is, from the
+// state in Ambience.look().
 const BEDS=[
   {name:'crickets',area:'hills',texture:'crickets',hz:4300,q:.25,level:.07,when:s=>s.night*s.quiet*s.dry},
   {name:'market',area:'oldtown',texture:'babble',hz:800,q:.12,level:.2,when:s=>s.people*s.quiet*(1-.55*s.night)},
@@ -27,12 +28,20 @@ const BEDS=[
   {name:'generator',area:'fort',texture:'diesel',hz:170,q:.2,level:.05,pitch:1.1,mains:true,when:()=>1},
   {name:'works',area:'refinery',texture:'grid',hz:260,q:.2,level:.06,pitch:.5,mains:true,when:()=>1},
   {name:'flare',area:'refinery',texture:'roar',hz:240,q:.14,level:.75,pitch:1.25,spot:/flare/i,radius:6,when:s=>s.flare*(.8+.2*Math.sin(s.t*2.1+Math.sin(s.t*.7)))},
-  {name:'cooling',area:'power',texture:'gush',hz:1500,q:.12,level:.42,pitch:1.2,spot:/cooling/i,radius:22,when:()=>1},
+  {name:'cooling',area:'power',texture:'gush',hz:1500,q:.12,level:.42,pitch:1.2,spot:/cooling tower/i,radius:22,mains:true,when:()=>1},
+  {name:'reactors',area:'power',texture:'motor',hz:110,q:.3,level:.3,pitch:.42,mains:true,spot:/^reactor/i,radius:24,when:()=>1},
+  {name:'diesels',area:'power',texture:'diesel',hz:150,q:.2,level:.5,pitch:.86,backup:true,spot:/^diesel/i,radius:9,when:()=>1},
   {name:'turbines',area:'power',texture:'grid',hz:200,q:.2,level:.07,pitch:1,mains:true,when:()=>1},
   {name:'visitors',area:'pier',texture:'babble',hz:900,q:.12,level:.17,pitch:1.05,when:s=>s.people*s.quiet},
   {name:'apron',area:'airport',texture:'whine',hz:1100,q:.5,level:.05,pitch:.52,when:s=>s.quiet},
-  {name:'airfield',area:'airport',texture:'air',hz:700,q:.4,level:.02,when:()=>1}
+  {name:'airfield',area:'airport',texture:'air',hz:700,q:.4,level:.02,when:()=>1},
+  {name:'hall',area:'concourse',texture:'babble',hz:720,q:.12,level:.15,pitch:.95,when:s=>s.people*s.quiet},
+  {name:'village',area:'highmoor',texture:'babble',hz:850,q:.12,level:.09,when:s=>s.people*s.quiet*(1-.6*s.night)},
+  {name:'sawmill',area:'pinewood',texture:'millsaw',hz:1200,q:.1,level:.55,mains:true,spot:/sawmill/i,radius:9,when:s=>1-s.night},
+  {name:'crusher',area:'quarry',texture:'crusher',hz:560,q:.1,level:.7,mains:true,spot:/crusher/i,radius:9,when:s=>1-s.night}
 ]
+// Where people are counted, because they can be heard.
+const CROWDED=['oldtown','pier','concourse','highmoor']
 // Single sounds: seconds between two of them, and where they come from around
 // the listener, in metres [near, far, low, high].
 const CALLS=[
@@ -50,7 +59,7 @@ const stands=o=>!o.down&&!(o.share<.6)&&o.rows?.length!==0
 
 export class Ambience{
   constructor(){
-    this.beds=BEDS.map(bed=>({...bed,from:spot(),share:0,power:1,at:null,obj:null}))
+    this.beds=BEDS.map(bed=>({...bed,from:spot(),share:0,power:bed.backup?0:1,at:null,obj:null}))
     this.calls=CALLS.map(call=>({...call,due:0}))
     this.state={t:0,night:0,dry:1,quiet:1,people:0,flare:1}
     this.near=new Map(AREAS.map(a=>[a.id,0]))
@@ -100,7 +109,7 @@ export class Ambience{
     if(t<this.counted)return
     this.counted=t+COUNT
     let people=0
-    if(near.get('oldtown')||near.get('pier'))for(const a of arena.crowd?.people??[]){
+    if(CROWDED.some(id=>near.get(id)))for(const a of arena.crowd?.people??[]){
       if(a.p&&!(a.panic>0)&&a.hp!==0&&(a.p.x-eye.x)**2+(a.p.z-eye.z)**2<48*48)people++
     }
     state.people=limit(people/14,0,1)
@@ -138,7 +147,7 @@ export class Ambience{
     if(!wanted&&bed.share<.004&&!loops.live.has(bed.name)){bed.share=0;return}
     bed.share=ease(bed.share,wanted*(bed.at?1:near),dt,.9)
     // Machines run down when the current fails, and their pitch goes with them.
-    if(bed.mains)bed.power=ease(bed.power,this.powered(arena,bed.area,bed.at)?1:0,dt,1.1)
+    if(bed.mains||bed.backup)bed.power=ease(bed.power,this.powered(arena,bed.area,bed.at)===!bed.backup?1:0,dt,1.1)
     const level=bed.level*bed.share*walls*bed.power,pitch=(bed.pitch??1)*(.3+.7*bed.power)
     if(!bed.at)return loops.set(bed.name,{texture:bed.texture,hz:bed.hz,q:bed.q,level,pitch,smooth:.3,cut})
     const {from}=bed

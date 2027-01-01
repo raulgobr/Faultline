@@ -3,6 +3,7 @@ import {streetNear} from './street-net.js'
 import {pavement} from './crowd-routing.js'
 import * as roads from './dispatch.js'
 import {LANE} from './corridor.js'
+import {above} from './terrain-contact.js'
 
 // Where an ambulance stops, and how it gets away again.
 
@@ -25,7 +26,7 @@ export function berth(arena,site,p,out){
       if(t<site.since+PATIENCE)return null
       keepOff(out,zone.p,zone.half+FALL+4)
     }
-    for(const f of fires)if(f.life>0&&f.p.y<12)keepOff(out,f.p,f.r+HEAT)
+    for(const f of fires)if(f.life>0&&above(f.p)<12)keepOff(out,f.p,f.r+HEAT)
   }
   return out
 }

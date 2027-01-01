@@ -15,28 +15,28 @@ const STAND=[9,20,36],SIGHT=900     // flames that stand in one picture, by qual
 const at=vec(),flow=vec(),still=vec(),size=vec(),state=quat()
 const PALE=[0xdfe3e4,0xcfd5d8,0xe9ebeb],GREY=[0x8f8d8a,0xa19f9b]
 
+// The refinery, and the fuel farm of the large airport (cargo-fire.js).
+const PLACES=['refinery','fuelfarm']
 export const refineryEffects={
-  step(fx,dt,arena){
-    const works=arena.refinery
-    if(!works)return
-    const clock=works.clock
-    flare(fx,dt,works,arena)
-    steam(fx,dt,works,arena)
-    if(works.pools.length)pools(fx,dt,works,clock)
-    for(const b of works.brands)brand(fx,dt,b,arena.time)
-  },
-  draw(fx,arena){
-    const works=arena.refinery
-    if(!works)return
-    if(works.flare.burning){
-      const beat=1+.13*Math.sin(arena.time*17)+.08*Math.sin(arena.time*41)
-      fx.lit.add(at.copy(works.flare.tip).setY(works.flare.tip.y+5),420*beat,hue.FLAME,0)
-    }
-    if(works.pools.length)standing(fx,works,arena.time)
-    for(const pool of works.pools){
-      const beat=1+.16*Math.sin(arena.time*13+pool.r*7)+.09*Math.sin(arena.time*37+pool.p.x)
-      fx.lit.add(at.copy(pool.p).setY(pool.p.y+3+pool.r*.35),pool.r*26*strengthOf(pool,arena.time)*beat,hue.FLAME,0)
-    }
+  step(fx,dt,arena){for(const name of PLACES)if(arena[name])play(fx,dt,arena[name],arena)},
+  draw(fx,arena){for(const name of PLACES)if(arena[name])show(fx,arena[name],arena)}
+}
+function play(fx,dt,works,arena){
+  const clock=works.clock
+  flare(fx,dt,works,arena)
+  steam(fx,dt,works,arena)
+  if(works.pools.length)pools(fx,dt,works,clock)
+  for(const b of works.brands)brand(fx,dt,b,arena.time)
+}
+function show(fx,works,arena){
+  if(works.flare.burning){
+    const beat=1+.13*Math.sin(arena.time*17)+.08*Math.sin(arena.time*41)
+    fx.lit.add(at.copy(works.flare.tip).setY(works.flare.tip.y+5),420*beat,hue.FLAME,0)
+  }
+  if(works.pools.length)standing(fx,works,arena.time)
+  for(const pool of works.pools){
+    const beat=1+.16*Math.sin(arena.time*13+pool.r*7)+.09*Math.sin(arena.time*37+pool.p.x)
+    fx.lit.add(at.copy(pool.p).setY(pool.p.y+3+pool.r*.35),pool.r*26*strengthOf(pool,arena.time)*beat,hue.FLAME,0)
   }
 }
 const strengthOf=(pool,now)=>pool.power*clamp((pool.until-now)/FADE,0,1)*clamp((now-pool.since)*1.4+.25,0,1)

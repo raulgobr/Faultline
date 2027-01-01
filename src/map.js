@@ -1,16 +1,20 @@
 import {clamp} from './game/common.js'
 import {inputLabel} from './game/input-names.js'
-import {legend,stateColor,gone} from './map-marks.js'
+import {legend,lossOf,stateColor} from './map-marks.js'
 import {blockName,crossingAt,quarterAt,streetAt} from './game/navigation.js'
-import {EAST,NORTH,SOUTH,WEST,WORLD,landAt,onLand} from './game/world.js'
-import {collectMarks} from './hud-marks.js'
-import {bridges,coastBearing,crossingState,darkBlocks,drawDangers,drawLayers,giant,locator,sight,twister} from './map-layers.js'
+import {EAST,NATURE,NORTH,SOUTH,WEST,WORLD,flatAt,landAt} from './game/world.js'
+import {bridges,coastBearing,crossingState,drawDangers,drawLayers,locator,sight} from './map-layers.js'
 import {annotate,hit} from './map-names.js'
 import {backdrop,damaged} from './map-paint.js'
 import {arrival,doorstep,fixedPlaces,menuGroups,vehicles} from './map-places.js'
-import {Sheet,Watch,landsNear,plateOf} from './map-sheets.js'
+import {inLegend} from './map-legend.js'
+import {drawLife,drawWild} from './map-live.js'
+import {reliefMap} from './map-relief.js'
+import {Glass,Sheet,Watch,fit,landsNear,plateOf} from './map-sheets.js'
 import {CLOSEST,WIDE,aim,inView,reveal,views,zoom} from './map-view.js'
 import {listen} from './map-input.js'
+import {snow} from './map-snow.js'
+import {spare} from './game/spare.js'
 
 // The map of the city (key M) and the radar. What stands still is painted once
 // into the sheets of map-sheets.js; map-layers.js draws what moves and
@@ -36,6 +40,8 @@ const NEAR=67,FAR=110,CRUISE=24,FAST=62
 const FRAME=.9            // of its height is inside the frame, see #mini in map.css
 const AHEAD=300           // metres from which the plate of a land is made
 const SPARE=1.2           // milliseconds a radar picture may paint ahead
+const LOOKING=9           // and the opened map, which nobody plays behind,
+const PAINTING=7          // for the relief and for everything that stands on it
 
 export class CityMap {
   constructor(callbacks){
@@ -239,7 +245,11 @@ export class CityMap {
   }
   mark(){
     for(const el of document.querySelectorAll('[data-landing]'))el.setAttribute('aria-pressed',String(el.dataset.landing===this.mode))
-    for(const el of this.regions||[])el.setAttribute('aria-pressed',String(el.dataset.mapRegion===this.region))
+    for(const el of this.regions||[]){
+      const chosen=el.dataset.mapRegion===this.region
+      if(chosen&&el.getAttribute('aria-pressed')!=='true')el.scrollIntoView?.({block:'nearest',inline:'nearest'})
+      el.setAttribute('aria-pressed',String(chosen))
+    }
     for(const el of this.links||[]){
       const k=Number(el.dataset.mapBridge)
       const state=crossingState(bridges(this.arena).find(a=>a.k===k))
@@ -247,24 +257,23 @@ export class CityMap {
       el.setAttribute('aria-pressed',String(this.region==='bridge'+k))
       el.style.setProperty('--status',stateColor[state])
     }
-    for(const el of this.specials||[])el.hidden=!present[el.dataset.when]?.(this.arena)
+    for(const el of this.specials||[])el.hidden=!inLegend(el.dataset.when,this)
     $('map-alt').disabled=this.mode!=='air'
     $('altitude-row').classList.toggle('inactive',this.mode!=='air')
   }
   describe(){
     const {target,selected:landmark}=this,p=target?.p||{x:this.x,z:this.z,y:0}
-    const condition=landmark?.tower?(gone(landmark)?' · Lost':damaged(landmark.tower)?' · Damaged':''):
-      landmark&&gone(landmark)?' · Destroyed':''
-    text($('map-zone'),landmark?landmark.name+condition:whereabouts(p.x,p.z))
+    const state=landmark&&(lossOf(landmark)||landmark.tower&&damaged(landmark.tower)&&'Damaged')
+    text($('map-zone'),landmark?landmark.name+(state?' · '+state:''):whereabouts(p.x,p.z))
     const distance=Math.hypot(p.x-this.player.eye.x,p.z-this.player.eye.z)
     const depth=target?.craterDepth
     const actual=depth?'Crater '+depth.toFixed(1)+' m deep':
-      target?(target.deck?'Deck':landing[target.mode])+' at '+meters(p.y):'No landing'
+      target?(target.deck?'Deck':target.mode==='street'&&p.z<NATURE.bottom&&!flatAt(p.x,p.z)?'Ground':landing[target.mode])+' at '+meters(p.y):'No landing'
     const fallback=!!target&&this.mode!==target.mode
     text($('map-coords'),[meters(distance)+' away',actual].join('   ·   '))
     text($('map-height'),this.mode==='air'?meters(this.height):'Auto')
     $('adjusted').classList.toggle('fallback',fallback)
-    const below=target?.mode==='air'&&onLand(p.x,p.z)?this.arena.craters?.heightAt(p.x,p.z):null
+    const below=target?.mode==='air'&&flatAt(p.x,p.z)?this.arena.craters?.heightAt(p.x,p.z):null
     const exit=depth>1.5?'Hold '+(touch()?'Rise':inputLabel('Space'))+' to fly out':''
     const hint=below<-.12?'Crater floor '+(-below).toFixed(1)+' m below street':exit||vehicleHint(this)
     text($('adjusted'),!target?'Select another point':fallback?(target.reason||landing[this.mode]+' unavailable')+' · '+actual:
@@ -280,7 +289,7 @@ export class CityMap {
       this.prepared=false
       this.plates.length=0
       this.overview=new Sheet()
-      this.close=new Sheet()
+      this.close=new Glass()
       this.soil=box=>{
         for(const a of this.plates)a.soil(box)
         this.overview.soil(box)
@@ -289,16 +298,22 @@ export class CityMap {
     }
     this.watch.look(this.soil,t)
   }
-  plate(land){
+  plate(land,view){
     let sheet=this.plates.find(a=>a.land===land)
-    if(!sheet)this.plates.push(sheet=plateOf(land))
+    if(sheet)fit(sheet,view)
+    else this.plates.push(sheet=plateOf(land,view))
     return sheet
+  }
+  // What the country looks like is worked out bit by bit. The sheets that show it
+  // hear about every piece that has got better.
+  explore(ends,view,scale){
+    return reliefMap().work(ends,view,scale,this.better??=box=>{this.overview?.soil(box);this.close?.soil(box)})
   }
   draw(arena,player,force=false){
     const t=performance.now()/1000,dug=this.savedArena===arena&&this.watch.dug
     if(t<this.next&&!force&&!dug){
       // The first seconds of a run: what the opened map needs is got ready.
-      if(!this.visible&&!this.prepared&&this.savedArena===arena)this.ahead(performance.now()+SPARE)
+      if(!this.visible&&!this.prepared&&this.savedArena===arena){this.ahead(spare.open(SPARE));spare.close()}
       return
     }
     this.prepare(arena)
@@ -308,21 +323,28 @@ export class CityMap {
     }
     this.next=t+(this.visible?OPEN_EVERY:RADAR_EVERY)
     this.survey(arena,t)
-    if(this.visible)this.chart(arena,player,t)
+    if(this.visible)this.chart(arena,player,t,force)
     else this.radar(arena,player,t)
   }
 
-  chart(arena,player,t){
-    const {full:c,view,watch}=this,scale=c.canvas.width/(2*view.r),size=c.canvas.clientWidth||600
-    const k=clamp(2*view.r/size,.3,3.6),sheet=this.region==='overview'?this.overview:this.close
-    const left=view.x-view.r,top=view.z-view.r
-    if(sheet.scale!==scale||sheet.left!==left||sheet.top!==top)sheet.cover(left,top,2*view.r,2*view.r,scale)
-    sheet.paint(watch.model)
-    const ends=performance.now()+SPARE
-    for(const land of landsNear(player.eye.x,player.eye.z,0))this.plate(land).paint(watch.model,null,ends)
+  chart(arena,player,t,force){
+    const {full:c,view,watch,overview,close}=this,scale=c.canvas.width/(2*view.r),size=c.canvas.clientWidth||600
+    const k=clamp(2*view.r/size,.3,7),whole=this.region==='overview',side=2*view.r
+    const left=view.x-view.r,top=view.z-view.r,box=this.frameBox??={}
+    Object.assign(box,{left,top,right:left+side,bottom:top+side})
+    this.explore(performance.now()+(reliefMap().rough?LOOKING:LOOKING*6),box,scale)
+    if(whole&&(overview.scale!==scale||overview.left!==left||overview.top!==top))overview.cover(left,top,side,side,scale)
+    // Whoever drags the map sees the last picture move. The new one comes bit by bit.
+    const there=whole||close.look(left,top,side,scale,t,force||this.region!=='free'),sheet=whole?overview:close.sheet
+    if(there)sheet.paint(watch.model,null,force?Infinity:performance.now()+PAINTING)
+    if(sheet.fresh)this.next=t
+    const ends=performance.now()+SPARE,{x,z}=player.eye,near={left:x-NEAR,right:x+NEAR,top:z-NEAR,bottom:z+NEAR}
+    for(const land of landsNear(x,z,0))this.plate(land,near).paint(watch.model,null,ends)
     c.setTransform(scale,0,0,scale,-left*scale,-top*scale)
-    sheet.draw(c)
+    whole?sheet.draw(c):close.draw(c,overview,box)
+    drawWild(c,arena,view,scale,t)
     drawLayers(c,arena,view,k,t,this.region==='overview')
+    drawLife(c,arena,view,k,t)
     this.size=size
     annotate(c,this,{arena,player},view,size,true)
     drawDangers(c,arena,view,k,t)
@@ -333,7 +355,8 @@ export class CityMap {
   }
 
   radar(arena,player,t){
-    const c=this.mini,{x,z}=player.eye,{watch}=this,ends=performance.now()+SPARE
+    if(arena.meridian?.silent>0)return snow(this.mini,t)
+    const c=this.mini,{x,z}=player.eye,{watch}=this,ends=spare.open(SPARE)
     const speed=player.craft?.speed??player.velocity?.length?.()??0
     const wanted=NEAR+(FAR-NEAR)*clamp((Math.abs(speed)-CRUISE)/(FAST-CRUISE),0,1)
     this.reach=Math.abs(wanted-this.reach)<.4?wanted:this.reach+(wanted-this.reach)*.14
@@ -343,14 +366,18 @@ export class CityMap {
     backdrop(c,view,scale)
     let busy=false
     for(const land of landsNear(x,z,AHEAD)){
-      const sheet=this.plate(land)
+      const sheet=this.plate(land,view)
       busy||=sheet.soiled.length>0
       sheet.paint(watch.model,view,ends)
       if(land.left-10<view.right&&land.right+10>view.left&&land.top-10<view.bottom&&land.bottom+10>view.top)sheet.draw(c)
     }
-    if(!busy)this.ahead(ends)
+    // Out in the country the ground under the player comes first.
+    if(!busy&&this.explore(ends,view,scale))this.ahead(ends)
+    spare.close()
+    drawWild(c,arena,view,scale,t,true)
     coastBearing(c,view,k)
     drawLayers(c,arena,view,k,t)
+    drawLife(c,arena,view,k,t)
     annotate(c,this,{arena,player},view,180,false)
     drawDangers(c,arena,view,k,t)
     locator(c,player,k)
@@ -360,18 +387,12 @@ export class CityMap {
     const {overview,full,watch}=this,{x,z,r}=views.overview,scale=full.canvas.width/(2*r)
     if(!(scale>0)||!watch.ready(ends)||performance.now()>=ends)return
     if(overview.scale!==scale)overview.cover(x-r,z-r,2*r,2*r,scale)
+    if(!this.explore(ends,this.window??overview,0))return
     overview.paint(watch.model,null,ends)
     if(!overview.soiled.length)this.prepared=true
   }
 }
 
-const present={
-  goal:arena=>collectMarks(arena).length>0,
-  walker:arena=>!!giant(arena),
-  tornado:arena=>!!twister(arena),
-  flood:arena=>!!arena.flood?.active,
-  dark:arena=>darkBlocks(arena.power).length>0
-}
 function whereabouts(x,z){
   const {block,zone}=blockName(x,z),street=streetAt(x,z)
   return [block,street,zone].filter((part,i,all)=>part&&all.indexOf(part)===i).join('   /   ')

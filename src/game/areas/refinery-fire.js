@@ -17,6 +17,8 @@ const POOL=58                    // seconds that the floor of a bund burns on
 const LOOK=.2                    // seconds between two looks at the vessels
 const BRAND=[42,120],LUCK=.36    // a burning scrap flies this far, and how often one does
 const centre=vec(),weigh=pool=>pool.r*pool.power+pool.since*.35
+// The same chain burns in every place that holds fuel, see cargo-fire.js for the airport.
+const HOME={name:'refinery',area:'refinery',title:'CINDER POINT',alarm:'FIRE AT CINDER POINT',holds:p=>p.x<-400&&p.z>150&&p.z<560}
 
 export function createRefinery(arena){
   if(!arena.structures?.list||!arena.city.areas?.some(a=>a.id==='refinery'))return null
@@ -24,9 +26,10 @@ export function createRefinery(arena){
   return vessels.length?new Works(arena,vessels):null
 }
 
-class Works{
-  constructor(arena,vessels){
-    this.name='refinery'
+export class Works{
+  constructor(arena,vessels,home=HOME){
+    this.name=home.name
+    this.home=home
     this.arena=arena
     this.vessels=vessels
     this.alight=[]                 // vessels that burn or boil
@@ -39,7 +42,7 @@ class Works{
     this.gone=0
     this.of=new Map(vessels.flatMap(v=>v.shell.map(m=>[m,v])))
     this.clock={flare:0,halo:0,wisp:0,steam:0,vent:0,flame:0,cloud:0,puff:0}   // of refinery-effects.js
-    Object.assign(this,fittings(arena.structures.list))
+    Object.assign(this,fittings(arena.structures.list,home.area))
   }
   step(){
     const {arena}=this,now=arena.time
@@ -54,7 +57,7 @@ class Works{
     if(this.alight.length)this.burn(now)
   }
   // Whether a point lies within the works.
-  holds(p){return p.x<-400&&p.z>150&&p.z<560}
+  holds(p){return this.home.holds(p)}
   // The structures say when a member breaks. Whatever they miss is seen here.
   event(kind,p,size,dir,obj){
     if(kind==='steelBreak'&&obj&&this.of.has(obj))this.breach(this.of.get(obj))
@@ -86,7 +89,7 @@ class Works{
   }
   light(v,fuse,unpaid=!!this.arena.unpaid){
     const {arena}=this,now=arena.time
-    if(!this.alight.length&&!this.pools.length)arena.emit('notice',v.p,1,null,{text:'FIRE AT CINDER POINT',sub:'It spreads from tank to tank',tone:'bad'})
+    if(!this.alight.length&&!this.pools.length)arena.emit('notice',v.p,1,null,{text:this.home.alarm,sub:'It spreads from tank to tank',tone:'bad'})
     Object.assign(v,{state:BURNING,since:now,due:now+arena.range(...fuse),unpaid})
     this.alight.push(v)
     v.pool={p:v.fire,r:v.r*.62,power:.5,since:now,until:Infinity,vessel:v}
@@ -180,7 +183,7 @@ class Works{
   }
   hud(){
     if(!this.alight.length&&!this.brands.length)return null
-    return {id:'refinery',title:'CINDER POINT',text:`${this.gone} of ${this.vessels.length} tanks gone, ${this.alight.length} on fire`,bar:this.gone/this.vessels.length,tone:'bad'}
+    return {id:this.name,title:this.home.title,text:`${this.gone} of ${this.vessels.length} tanks gone, ${this.alight.length} on fire`,bar:this.gone/this.vessels.length,tone:'bad'}
   }
   dispose(){
     this.of.clear()

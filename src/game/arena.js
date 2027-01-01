@@ -1,5 +1,5 @@
 import { vec, UP, TOOLS, MAT, clamp, seeded, toVec } from './common.js'
-import {inWorld,onLand,WATER} from './world.js'
+import {groundAt,inWorld,onLand,WATER} from './world.js'
 import {closeSystems} from './systems.js'
 import {Craters} from './craters.js'
 import {Mounting,isGround,LOOSE} from './mounting.js'
@@ -160,14 +160,15 @@ export class Arena {
   advanceShots(dt){advanceShots(this,dt)}
 
   streetHeight(p){
-    return this.craters?.heightAt(p.x,p.z)??0
+    return this.craters?.heightAt(p.x,p.z)??groundAt(p.x,p.z)
   }
 
   excavate(bowl,point){
     const r=bowl.radius+2
     for(const obj of this.objects){
-      if(obj.military||obj.p.y>8||(obj.p.x-bowl.x)**2+(obj.p.z-bowl.z)**2>r*r)continue
-      if(this.streetHeight(obj.p)>=-.16)continue
+      const level=groundAt(obj.p.x,obj.p.z)
+      if(obj.military||obj.p.y>level+8||(obj.p.x-bowl.x)**2+(obj.p.z-bowl.z)**2>r*r)continue
+      if(this.streetHeight(obj.p)>=level-.16)continue
       if(obj.active)obj.body?.wakeUp()
       else this.activate(obj)
     }
@@ -287,6 +288,8 @@ export class Arena {
     if (obj.active || obj.rail || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat' || obj.kind==='structure'&&!obj.rubble) return
     this.physics.mounting?.reach(obj.p,LOOSE)
     if(obj.tiers)unstack(this,obj)
+    // A pile of trunks or a pack of boards comes apart into what it is made of.
+    obj.spill?.(this,obj)
     this.physics.awaken(obj)
     obj.rooted=false
     if(this.unpaid)obj.unpaid=true
@@ -316,12 +319,17 @@ export class Arena {
     }
     const i = this.objects.indexOf(obj)
     if (i>=0) this.objects.splice(i,1)
+    obj.removed=true
   }
 
   ignite(obj,delay) {
     if (obj.wrecked || !obj.body) return
     this.activate(obj)
-    obj.fuse=Math.min(obj.fuse??Infinity,this.time+delay)
+    const at=this.time+delay
+    if(obj.fuse<=at)return
+    obj.fuse=at
+    // Lit by nobody's fire it goes up for nobody, also if it was loose before.
+    if(this.unpaid)obj.unpaid=true
   }
 
   damageVehicle(obj,p,normal,severity) {
@@ -417,9 +425,9 @@ export class Arena {
     }
     // Breakaway roadside fittings have finite inertia even on the first
     // tick, while their colliders are still attached to the street. So does
-    // rubble that is stuck in a pile.
+    // rubble that is stuck in a pile. A tree of the woods has its roots in the ground.
     const invMass=o=>o.active||o.vehicle||o.rubble ? 1/o.mass :
-      (a.vehicle||b.vehicle)&&(o.kind==='bin'||o.kind==='lamp'||o.kind==='tree'||o.kind==='sculpture')?1/massOf(o):0
+      (a.vehicle||b.vehicle)&&(o.kind==='bin'||o.kind==='lamp'||o.kind==='tree'||o.kind==='sculpture')?1/(massOf(o)+(o.rooted??0)):0
     const reduced=1/(invMass(a)+invMass(b))
     if(!Number.isFinite(reduced))return
     const energy=.5*reduced*speed*speed
@@ -513,6 +521,8 @@ export class Arena {
     if (this.held) this.hold(origin,dir,dt,1/rate)
     updateSignals(this.lamps,this.time,this.power,this.physics.steps)
     this.trafficGrid.update(this.active,this.held,this.response?.units,this.ruins,this.cars,this.crowd?.hitBins,this.craters)
+    // Animals on the road, see livestock.js. Cars brake for them.
+    if(this.livestock)for(const a of this.livestock.strays)this.trafficGrid.push(a)
     const player=this.trafficGrid.player
     const playerTraffic=player&&!player.vanished?player.traffic:null
     if(this.rolling?.length)rollOut(this,dt)

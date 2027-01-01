@@ -68,12 +68,15 @@ function lengthOf(m,feet){
 }
 
 export function makeMember(structure,def){
-  const hulls=hullsOf(def),box=boxAround(hulls.length?hulls:[{p:vec(),s:vec(.1,.1,.1)}],hulls.length===1?hulls[0].q:ID)
+  const hulls=hullsOf(def),box=boxAround(hulls.length?hulls:def.parts.length?def.parts:[{p:vec(),s:vec(.1,.1,.1)}],hulls.length===1?hulls[0].q:ID)
   const drawn=weigh(def.parts),mass=def.mass??Math.max(LIGHTEST,drawn),hp=def.hp??strengthOf(mass)
-  const m={kind:'structure',structure,id:def.id,parts:def.parts,shapes:hulls,box,c:box.p,s:box.s,mass,hp,maxHp:hp,
+  // `rooms` are parts that are drawn only while somebody can look in (`open`), `solids`
+  // the boxes of them for whoever is in there.
+  // `lumps` are fewer and coarser boxes for the piece that it falls in with others.
+  const m={kind:'structure',structure,id:def.id,parts:def.parts,shapes:hulls,lumps:def.lumps??null,rooms:def.rooms??null,solids:def.solids??null,open:false,box,c:box.p,s:box.s,mass,hp,maxHp:hp,
     names:def.on??[],on:[],holds:[],needs:def.needs??1,fuel:def.fuel??0,burst:def.burst??null,joint:def.joint==='weld'?2:def.joint??1,spin:def.spin??null,
     // Concrete and brick break in pieces, steel stays in one.
-    brittle:def.brittle??weigh(def.parts.filter(masonry))>drawn*.5,hollow:def.hollow??(def.fuel&&def.parts.some(shell)?PLATE:0),whole:!!def.whole,standing:true,footed:true,cuts:0,wreck:null,marks:null,
+    brittle:def.brittle??weigh(def.parts.filter(masonry))>drawn*.5,hollow:def.hollow??(def.fuel&&def.parts.some(shell)?PLATE:0),whole:!!def.whole,crumbles:def.crumbles??false,inside:def.inside??null,standing:true,footed:true,cuts:0,wreck:null,marks:null,
     p:vec(),q:quat(),collider:null,colliders:null,body:null}
   m.hulls=hulls
   place(structure,m)

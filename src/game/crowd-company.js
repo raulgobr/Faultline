@@ -64,8 +64,9 @@ export function rest(crowd,a,place,rng){
   for(let i=0;i<TRIES;i++){
     const x=place.x+(rng()*2-1)*place.rx,z=place.z+(rng()*2-1)*place.rz
     at.set(x,a.p.y,z)
-    if(shoreCurb(x,z)<.6||crowd.occupied(at,.5,a))continue
-    const middle=!place.dx&&!place.dz,look=middle?vec(place.x,a.p.y+1.4,place.z):vec(x+place.dx*40,-1,z+place.dz*40)
+    // Nobody climbs over a wall or through a stall to get there.
+    if(shoreCurb(x,z)<.6||crowd.occupied(at,.5,a)||place.solids?.blocked(a.p.x,a.p.z,x,z,.35))continue
+    const middle=!place.dx&&!place.dz,look=middle?vec(place.x,a.p.y+1.4,place.z):vec(x+place.dx*40,place.y??-1,z+place.dz*40)
     goTo(a,at.clone(),rng()<.16?MOOD.FILMING:MOOD.WATCHING,5+rng()*22,look)
     return true
   }

@@ -1,32 +1,43 @@
-import {vec,rot,TAU} from '../common.js'
+import {vec,rot,ID,TAU} from '../common.js'
 import {blame} from '../score.js'
 import {Lines} from './power-wires.js'
 import {Shell} from './power-collapse.js'
+import {coolingWater} from './power-cooling.js'
+import {VAULT} from './reactor-building.js'
 import {HUB,rotorParts} from './power-machines.js'
 import {BLADE} from './power-shapes.js'
 import {YARD} from './power-lines.js'
+import {crack,redLamps} from './reactor-signs.js'
 
 // Dynamo Flats while it runs, and what the city loses with it: turning rotors,
-// hanging wires, the fall of the cooling towers, and the current. Builders of
-// the station are in power.js, this is the system `arena.plant`.
+// hanging wires, the fall of the cooling towers and the domes, and the current.
+// Builders of the station are in power.js, this is the system `arena.plant`. What
+// happens in the reactors when nothing cools them any more is in ../reactor.js.
 //
 //   .live                    the station feeds the city
 //   .source                  its place in the power grid, see ../power.js. It is
 //                            over with the first cut of the whole city, by whomever
 //   .shells .lines .rotors   the moving parts
+//   .domes                   the two reactor buildings as shells: `standing`, `s`
+//   .pumps .diesels .fuel    structures, see works() for what still runs
+//   .lamps                   the red lamps that turn while there is an alarm
+//   .control                 the building from which all of it is run
 //
 // Each of the four transformers in the switchyard feeds a part of the city.
 // Without one of them its part is dark for a while. Without three of them, or
-// without the halls, the boilers or the step-up transformers, all of it is.
+// without the halls, the domes or the step-up transformers, all of it is.
 const REGIONS=[[640,0,190],[640,336,170],[90,0,150],[56,-600,170]]
 const REPAIR=80                  // seconds until the others have taken over
 const TURN=1.25                  // rad/s of a rotor
 const SHOCK=[.12,.55],JUMP=19,CATCH=.62   // seconds, metres and odds of an arc to the next switch
 const FAR=1500                   // metres, a rotor is seen over the whole bay
-const spinner=rotorParts(),NONE=[]
+const DEEP=2,SOAK=.5             // metres of water that end a motor, seconds between two looks
+const spinner=rotorParts(),NONE=[],water=coolingWater()
 // A girder or a switch as it was built. What a cut leaves standing of it is a member
 // as well, and carries nothing any more.
 const intact=(m,kind)=>m.standing&&!m.cuts&&m.id.startsWith(kind)
+// Whether a pump set or a diesel runs. One that a flood has reached never does again.
+const runs=s=>!s.drowned&&!!(s.ids.get('motors')??s.ids.get('engine'))?.standing
 
 export function createPlant(arena){
   if(!arena.structures?.list||!arena.city.areas?.some(a=>a.id==='power'))return null
@@ -41,16 +52,25 @@ export class Plant{
     this.find=key=>keyed.get(key)
     this.lines=new Lines(this.find)
     this.shells=own.filter(s=>s.def.role==='cooling').map((s,i)=>new Shell(s,i))
-    this.chimneys=own.filter(s=>s.def.role==='chimney')
+    this.domes=own.filter(s=>s.def.role==='dome').map((s,i)=>new Shell(s,i,VAULT))
+    this.pumps=own.filter(s=>s.def.role==='pump')
+    this.diesels=own.filter(s=>s.def.role==='diesel')
+    this.fuel=keyed.get('fuel')
+    this.vent=keyed.get('vent')
     this.rotors=own.filter(s=>s.def.role==='wind').map((s,i)=>this.blades({s,m:s.ids.get('rotor'),angle:i*.9,speed:TURN*(1-.07*i)}))
     this.yard=own.filter(s=>s.def.role==='yard'&&s.def.key!=='entry')
     this.bank=keyed.get('bank')
     this.steps=keyed.get('steps')
     this.halls=arena.city.towers.filter(b=>b.name==='TURBINE HALL'&&b.area==='power')
-    this.boilers=arena.city.towers.filter(b=>b.name==='BOILER HOUSE'&&b.area==='power')
-    this.full=new Map([...this.halls,...this.boilers].map(b=>[b,b.rows.length]))
+    this.full=new Map(this.halls.map(b=>[b,b.rows.length]))
+    const {towers}=arena.city
+    this.lamps=redLamps(this.domes,towers.filter(b=>b.area==='power'&&b.redLamp))
+    this.control=towers.find(b=>b.area==='power'&&b.works==='control')??null
+    this.tested=0
     this.lost=REGIONS.map(()=>false)
     this.arcs=[]
+    this.soaked=0
+    for(const s of own)for(const m of s.members)if(m.parts.some(a=>a.water))this.drains(m)
     this.seen=-1
     this.live=true
     // The only station of the grid. The missions find it there as well.
@@ -58,9 +78,15 @@ export class Plant{
   }
 
   step(dt){
-    for(let i=0;i<this.shells.length;i++)this.shells[i].step(this,dt)
+    for(let i=0;i<this.shells.length;i++)this.shells[i].step(this)
+    for(let i=0;i<this.domes.length;i++)this.domes[i].step(this)
     this.lines.step(this,dt)
     if(this.arcs.length)this.jump()
+    const {flood}=this.arena
+    // Nobody answers for what a flood does, see flood-damage.js.
+    if(flood?.active&&(this.soaked-=dt)<0)blame(this.arena,true,()=>this.drown(flood))
+    // A blast has done its harm by the next step.
+    if(this.tested&&!--this.tested)for(const dome of this.domes)if(dome.standing)crack(dome)
     const now=this.pulse()
     if(now===this.seen)return
     this.seen=now
@@ -71,8 +97,27 @@ export class Plant{
     let sum=this.bank.revision+this.steps.revision+(this.source?.alive===false?.5:0)
     for(let i=0;i<this.yard.length;i++)sum+=this.yard[i].revision
     for(let i=0;i<this.halls.length;i++)sum-=this.halls[i].rows.length
-    for(let i=0;i<this.boilers.length;i++)sum-=this.boilers[i].rows.length
+    for(let i=0;i<this.domes.length;i++)sum+=this.domes[i].s.revision
     return sum
+  }
+  // A reactor makes steam as long as its vessel and one of its steam generators stand.
+  steams(dome){
+    const {ids}=dome.s,up=id=>!!ids.get(id)?.standing
+    return up('vessel')&&(up('steam0')||up('steam1'))
+  }
+  // How many of a kind still run. `kind` is 'pumps' or 'diesels'.
+  works(kind){return this[kind].reduce((n,s)=>n+(runs(s)?1:0),0)}
+  // Salt water in the motors and the switchyard: what it reaches is lost for good, and
+  // without pumps or current the cores heat up as after any other attack.
+  drown(flood){
+    this.soaked=SOAK
+    for(const s of [...this.pumps,...this.diesels]){
+      const deep=runs(s)?flood.depthAt(s.p.x,s.p.z):0
+      if(deep<DEEP)continue
+      s.drowned=s.unpaid=true
+      this.arena.emit('transformerBlow',vec(s.p.x,deep+.6,s.p.z),2,null,this)
+    }
+    if(this.live&&flood.depthAt(YARD.x,YARD.rows[1])>DEEP)this.fail()
   }
   audit(){
     if(this.source?.alive===false)return this.fail()
@@ -88,7 +133,7 @@ export class Plant{
     })
     const girders=this.yard.reduce((n,s)=>n+s.members.reduce((k,m)=>k+(intact(m,'beam')?1:0),0),0)
     const fed=[0,1,2].some(i=>up(steps,'tank#'+i))
-    if(left>1&&fed&&girders>YARD.bays*YARD.rows.length*.45&&this.halls.filter(whole).length>1&&this.boilers.some(whole))return
+    if(left>1&&fed&&girders>YARD.bays*YARD.rows.length*.45&&this.halls.filter(whole).length>1&&this.domes.some(d=>this.steams(d)))return
     this.fail()
   }
   // The city loses its light. The blocks with a generator of their own keep it.
@@ -106,8 +151,9 @@ export class Plant{
   // What breaks in the yard while there is current short-circuits, and now and
   // then the arc goes on to the next switch.
   event(kind,p,size,dir,obj){
+    if(kind==='blast'&&this.domes.some(d=>d.standing&&Math.hypot(p.x-d.s.p.x,p.z-d.s.p.z)<d.s.radius+size*2))this.tested=2
     if(kind!=='steelBreak'||!obj?.structure)return
-    if(obj.structure.def?.role!=='yard'||!this.live||!obj.id?.startsWith('switch'))return
+    if(obj.structure?.def?.role!=='yard'||!this.live||!obj.id?.startsWith('switch'))return
     const {arena}=this
     arena.emit('transformerBlow',p.clone(),1.8,null,this)
     if(this.arcs.length<6&&arena.random()<CATCH)
@@ -142,9 +188,18 @@ export class Plant{
     return r
   }
   angle(r){return (r.angle+this.arena.time*r.speed)%TAU}
+  // A basin that breaks runs dry: what falls of it and what lies there has no water.
+  drains(m){
+    let full=m.parts,dry=null
+    Object.defineProperty(m,'parts',{enumerable:true,get:()=>m.standing?full:dry??=full.filter(a=>!a.water),set(list){full=list;dry=null}})
+  }
   draw(scene,view,castShadows){
     this.lines.draw(scene)
     const {eye,moving,shadowObjects}=scene
+    for(let i=0;i<this.shells.length;i++){
+      const shell=this.shells[i],{p}=shell.s
+      if((shell.standing||shell.busy)&&scene.visible(p.x-eye.x,p.y-eye.y,p.z-eye.z,shell.s.radius))moving.place(scene.model(water),p,ID)
+    }
     for(let i=0;i<this.rotors.length;i++){
       const r=this.rotors[i]
       if(!r.m.standing)continue

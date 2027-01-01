@@ -78,6 +78,12 @@ export function makeKit(city,area,{makeTower,dressBuilding,tree,streetLamp,stree
       city.structures.push(o)
       return o
     },
+    // Many small things that nobody can touch, in one piece that is drawn only
+    // when it is near and in the picture. See static-sectors.js.
+    sector(sector){
+      city.sectors.push(sector)
+      return sector
+    },
     // Waits for the player: tank, apc, truck, patrol, helicopter, jet, boat ...
     vehicle(kind,x,z,yaw=0,extra={}){city.parked.push({kind,x,z,yaw,area:area.id,...extra})},
     // A named place, for the map, the missions and the signs.

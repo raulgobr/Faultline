@@ -118,6 +118,26 @@ export class Program{
     gl.activeTexture(gl.TEXTURE0+u.unit)
     gl.bindTexture(target,texture)
     gl.bindSampler(u.unit,sampler)
+    if(!this.bound)return this
+    if(!this.bound.includes(u))this.bound.push(u)
+    u.target=target;u.texture=texture;u.sampler=sampler
+    return this
+  }
+  // For a pass that lets others draw in between, on the same units: fresh() at its
+  // start notes the textures that it binds from there on, again() puts them back.
+  fresh(){
+    this.bound??=[]
+    this.bound.length=0
+    return this
+  }
+  again(){
+    const {gl}=this
+    this.use()
+    for(const {unit,target,texture,sampler} of this.bound){
+      gl.activeTexture(gl.TEXTURE0+unit)
+      gl.bindTexture(target,texture)
+      gl.bindSampler(unit,sampler)
+    }
     return this
   }
 }

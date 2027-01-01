@@ -25,6 +25,10 @@ export class ResidentBatch extends Batch{
     this.gaps.clear()
     this.release()
   }
+  drop(){
+    this.empty()
+    super.drop()
+  }
   // Replace the geometry of one owner. Without a batch it is removed.
   put(owner,batch=null){
     for(const [shape,runs] of this.runs)if(runs.has(owner)&&!batch?.shapes.get(shape)?.count){

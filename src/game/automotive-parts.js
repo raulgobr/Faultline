@@ -4,6 +4,8 @@ import {rimsOf,wheelParts} from './automotive-wheels.js'
 import {tankerStyle} from './automotive-truck.js'
 import {taxiKit} from './automotive-taxi.js'
 import {armyStyle,lorryStyle} from './automotive-lorry.js'
+import {camperBody,camperKit,countryStyle} from './automotive-country.js'
+import {isRampKind,rampStyle} from './ramp-vehicles.js'
 
 export {cabin} from './cabin-parts.js'
 
@@ -103,21 +105,27 @@ function carStyle(kind,model){
     sign(0,y-.004,z+dir*.0085,.29,.074,plateSlot,0x1d2631,dir===1?ID:reverse)
   }
   if(taxi)taxiKit(sheet)
-  const {s,hulls,mass}=spec.physics
+  let {s,hulls,mass}=spec.physics
+  if(kind==='camper'){
+    camperKit(sheet)
+    hulls=[...hulls,...camperBody.hulls]
+    s=camperBody.s;mass=camperBody.mass
+  }
   return sheet.finish(s[1]/2,s,hulls.map(h=>hull(...h)),{mass,seat:spec.seat,cargo:spec.cargo,inside:name,kit:taxi?'cabKit':undefined,
     caster:Object.assign(mesh('Cast',0,M.CAB),{coachwork:true})})
 }
 
-export const models={car:'saloon',cab:'saloon',suv:'suv',hatch:'hatch',van:'van'}
+export const models={car:'saloon',cab:'saloon',suv:'suv',hatch:'hatch',van:'van',camper:'van'}
 // What the rest of the traffic drives, once cabs, SUVs and tankers are dealt.
 export const commuter=n=>n%7===1?'van':n%4===2?'hatch':'car'
 const styles=new Map()
 // Long and heavy ones: they need more road for a turn and to stop.
 const trucks={tanker:tankerStyle,lorry:lorryStyle,armytruck:armyStyle}
-export const isTruck=({kind})=>kind==='tanker'||kind==='lorry'||kind==='armytruck'
+const LONG={tanker:true,lorry:true,armytruck:true,logger:true,tipper:true,straw:true,bus:true}
+export const isTruck=({kind})=>LONG[kind]===true
 export function styleOf(kind){
   let style=styles.get(kind)
-  if(!style)styles.set(kind,style=trucks[kind]?.()??carStyle(kind,models[kind]||'saloon'))
+  if(!style)styles.set(kind,style=isRampKind(kind)?rampStyle(kind,new StyleSheet(),hull):trucks[kind]?.()??countryStyle(kind)??carStyle(kind,models[kind]||'saloon'))
   return style
 }
 export function panel(a,paint,serial){

@@ -1,5 +1,6 @@
 import {MAT,PITCH} from './common.js'
 import {AREAS,CENTRAL,NORTH,landAt} from './world.js'
+import {spare} from './spare.js'
 
 // The solver takes longer to learn about a city than the city takes to build.
 // So only the old island, Northbank and the bridges are solid when the game
@@ -11,7 +12,7 @@ import {AREAS,CENTRAL,NORTH,landAt} from './world.js'
 // What waits is a part of the ground, a building, a member of a structure (see
 // steelwork.js) or a prop. All of them come through take(): it keeps what stands
 // on a far shore and returns true. False means that the caller mounts it now.
-const BUDGET=1             // milliseconds a step while the game goes its way
+const BUDGET=1             // milliseconds a step while the game goes its way, if spare.js has them
 const BUSY=.3              // while a building comes down
 const HURRY=4              // for a shore that the player heads for or has hit
 const COMING=260           // metres from which he heads for a shore
@@ -65,6 +66,7 @@ const kinds={
   }
 }
 const order=Object.keys(kinds)
+const PROPS=order.indexOf('prop')     // somebody may move them while they wait
 
 // Does a ray of this length come into the box?
 function crosses(o,d,max,{low,high},wide){
@@ -87,17 +89,28 @@ function crosses(o,d,max,{low,high},wide){
 class Shore{
   constructor(){
     this.lists=order.map(()=>[])
+    this.balls=order.map(()=>[])     // four numbers for each of these: a ray asks thousands
     this.low=[Infinity,Infinity,Infinity]
     this.high=[-Infinity,-Infinity,-Infinity]
     this.touched=false
   }
   add(kind,item){
-    const {x,y,z,r}=kinds[kind].ball(item),{low,high}=this
-    this.lists[order.indexOf(kind)].push(item)
+    const {x,y,z,r}=kinds[kind].ball(item),{low,high}=this,i=order.indexOf(kind)
+    this.lists[i].push(item)
+    this.balls[i].push(x,y,z,r)
     low[0]=Math.min(low[0],x-r);low[1]=Math.min(low[1],y-r);low[2]=Math.min(low[2],z-r)
     high[0]=Math.max(high[0],x+r);high[1]=Math.max(high[1],y+r);high[2]=Math.max(high[2],z+r)
   }
   get empty(){return this.lists.every(a=>!a.length)}
+  // Takes one out. The last one gets its place.
+  remove(i,k){
+    const list=this.lists[i],balls=this.balls[i],item=list[k],end=list.length-1
+    list[k]=list[end]
+    list.pop()
+    for(let n=0;n<4;n++)balls[k*4+n]=balls[end*4+n]
+    balls.length=end*4
+    return item
+  }
   distance({x,y,z}){
     const {low,high}=this
     const u=Math.max(low[0]-x,0,x-high[0]),v=Math.max(low[1]-y,0,y-high[1]),w=Math.max(low[2]-z,0,z-high[2])
@@ -143,15 +156,15 @@ export class Mounting{
   }
   // Makes everything on a shore that passes a test now.
   pick(shore,test){
-    for(const [i,list] of shore.lists.entries()){
-      const kind=order[i]
+    for(let i=0;i<order.length;i++){
+      const list=shore.lists[i],balls=shore.balls[i],kind=order[i]
+      // The one that takes a free place comes from the end and has had its test.
       for(let k=list.length-1;k>=0;k--){
-        const item=list[k]
-        if(!test(kinds[kind].ball(item)))continue
-        // The last one has had its test already and takes the free place.
-        list[k]=list.at(-1)
-        list.pop()
-        this.make(kind,item)
+        if(i===PROPS){
+          const a=kinds.prop.ball(list[k])
+          if(!test(a.x,a.y,a.z,a.r))continue
+        }else if(!test(balls[k*4],balls[k*4+1],balls[k*4+2],balls[k*4+3]))continue
+        this.make(kind,shore.remove(i,k))
       }
     }
   }
@@ -160,14 +173,14 @@ export class Mounting{
   reach(p,r,hit=false){
     for(const shore of this.shores.values())if(shore.distance(p)<r){
       shore.touched||=hit
-      this.pick(shore,a=>(a.x-p.x)**2+(a.y-p.y)**2+(a.z-p.z)**2<(r+a.r)**2)
+      this.pick(shore,(x,y,z,own)=>(x-p.x)**2+(y-p.y)**2+(z-p.z)**2<(r+own)**2)
     }
   }
   // What a ray could meet has to be there before it is cast. `wide` is the half
   // size of a thing that flies along it.
   ray(o,d,max,wide=0){
     for(const shore of this.shores.values())if(crosses(o,d,max,shore,wide)){
-      this.pick(shore,({x,y,z,r})=>{
+      this.pick(shore,(x,y,z,r)=>{
         const u=x-o.x,v=y-o.y,w=z-o.z,along=Math.min(max,Math.max(0,u*d.x+v*d.y+w*d.z))
         return (u-along*d.x)**2+(v-along*d.y)**2+(w-along*d.z)**2<(r+wide)**2
       })
@@ -190,19 +203,21 @@ export class Mounting{
       if(d<least){least=d;next=shore}
     }
     if(!next)return this.close()
-    this.work(next,least<COMING?HURRY:arena.falling.length?BUSY:BUDGET)
+    if(least<COMING)return this.work(next,performance.now()+HURRY)
+    const end=spare.open(arena.falling.length?BUSY:BUDGET)
+    if(end>spare.from)this.work(next,end)
+    spare.close()
   }
-  work(shore,budget){
-    const end=performance.now()+budget
+  work(shore,end){
     let count=0
     for(const [i,list] of shore.lists.entries())while(list.length){
-      this.make(order[i],list.pop())
+      this.make(order[i],shore.remove(i,list.length-1))
       if(++count>=MOST||performance.now()>=end)return
     }
   }
   finish(){
     for(const shore of this.shores.values())for(const [i,list] of shore.lists.entries()){
-      while(list.length)this.make(order[i],list.pop())
+      while(list.length)this.make(order[i],shore.remove(i,list.length-1))
     }
     this.close()
   }

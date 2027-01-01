@@ -2,6 +2,8 @@ import {MAT,UP,clamp,vec} from './common.js'
 import {blame} from './score.js'
 import {breakUp,divide,giveWay} from './steelwork-fall.js'
 import {gapTo,strike,tell} from './steelwork-damage.js'
+import {isPainted} from './airliner-types.js'
+import {CHARRED} from './finishes.js'
 
 // Members with fuel in them. A leak burns like a torch and eats its way on. When the
 // member breaks it goes up, and the blast reaches the next one: where tanks stand close
@@ -55,7 +57,8 @@ export function advanceFires(sys){
 }
 
 const black=color=>((color>>16&255)*.3|0)<<16|((color>>8&255)*.27|0)<<8|((color&255)*.26|0)
-const charred=a=>({...a,parts:a.parts.map(b=>b.mat===MAT.GLOW||b.mat===MAT.GLASS?{...b,mat:MAT.PLAIN,color:0x141210}:{...b,color:black(b.color)})})
+// The paint of an airliner has colours of its own, so it is told that it has burnt.
+const charred=a=>({...a,parts:a.parts.map(b=>b.mat===MAT.GLOW||b.mat===MAT.GLASS?{...b,mat:MAT.PLAIN,color:0x141210}:{...b,color:black(b.color),...isPainted(b)&&{coverage:CHARRED}})})
 
 function explode(sys,{m,p}){
   const {arena}=sys,s=m.structure,{fuel}=m,stood=m.standing,fallen=!stood&&m.wreck?.body?m.wreck:null

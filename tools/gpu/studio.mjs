@@ -60,7 +60,8 @@ async function serve(){
   const lab=await openLab(resolve(dirname(fileURLToPath(import.meta.url)),'../..'))
   let open=true,n=0
   for(const signal of ['SIGTERM','SIGINT','SIGHUP'])process.once(signal,()=>{open=false})
-  const enter=async()=>{await lab.load();await lab.evaluate('lab.tick(1)')}
+  // The airfield brings the grass that large models stand on.
+  const enter=async()=>{await lab.load();await lab.evaluate(`lab.reset({areas:['airfield']})`);await lab.evaluate('lab.tick(1)')}
   await enter()
   console.log('The studio is open:',box)
   while(open){

@@ -1,12 +1,13 @@
 import {PITCH,vec,clamp} from './common.js'
-import {AREAS,inWorld,onLand,mainGrid,northGrid} from './world.js'
+import {AREAS,DAMS,inWorld,onLand,mainGrid,northGrid} from './world.js'
 import {LOOP} from './viaduct-route.js'
 
 // The way of the great machine over the lattice of the streets, and through the harbour,
 // where every line of the lattice is as good as any other. One search from the place it
 // wants to reach fills the whole map, so a machine that is pushed off its way or a
-// player who moves along the same block needs no new one.
-const LEFT=-14,RIGHT=14,TOP=-20,BOTTOM=14
+// player who moves along the same block needs no new one. The map goes from Fernhill
+// to the sea behind the runways and from there to Meridian. The mountains are not in it.
+const LEFT=-19,RIGHT=25,TOP=-20,BOTTOM=28
 const W=RIGHT-LEFT+1,D=BOTTOM-TOP+1,NODES=W*D
 const STREET=1,WATER=1.15,QUAY=1.7,BLOCK=9,DECK=1.8,ALONG=7,TRACK=.8
 const PASSED=8                    // metres from a crossing at which it turns
@@ -17,9 +18,12 @@ const index=(i,j)=>(j-TOP)*W+i-LEFT
 const inside=(i,j)=>i>=LEFT&&i<=RIGHT&&j>=TOP&&j<=BOTTOM
 const lineX=n=>(n%W+LEFT)*PITCH,lineZ=n=>(Math.floor(n/W)+TOP)*PITCH
 
-// Runs of streets, as in AREAS: [axis,line,from,to]. Axis 0 goes along z.
+// Runs of streets, as in AREAS: [axis,line,from,to]. Axis 0 goes along z. Dams and the
+// roads through the open country carry one street each, from crossing to crossing.
+const middle=(a,b)=>Math.round((a+b)/2/PITCH),before=a=>Math.floor(a/PITCH),after=b=>Math.ceil(b/PITCH)
 function runs(){
-  const list=[[0,1,-16,-13],[1,9,-9,-5],[1,9,5,9]]
+  const list=DAMS.map(({left,right,top,bottom})=>right-left>bottom-top?
+    [1,middle(top,bottom),before(left),after(right)]:[0,middle(left,right),before(top),after(bottom)])
   for(const {left,right,top,bottom} of [mainGrid,northGrid]){
     for(let i=left;i<=right;i++)list.push([0,i,top,bottom])
     for(let j=top;j<=bottom;j++)list.push([1,j,left,right])
@@ -37,17 +41,26 @@ const underTrack=(i,j,axis)=>{
   return a>=from&&a<to&&(axis?line===LOOP.top||line===LOOP.bottom:line===LOOP.left||line===LOOP.right)
 }
 
+// What it costs to go from one crossing to the next where there is no street.
+function ground(i,j,a,b){
+  let land=0
+  for(let k=0;k<5;k++)if(onLand((i+(a-i)*k/4)*PITCH,(j+(b-j)*k/4)*PITCH))land++
+  return !land?WATER:land<5?QUAY:BLOCK
+}
+
 let costs=null
 function survey(){
   const east=new Float32Array(NODES).fill(Infinity),south=new Float32Array(NODES).fill(Infinity)
   const streets=[new Set(),new Set()]
-  for(const [axis,line,from,to] of runs())for(let k=from;k<to;k++)streets[axis].add(axis?index(k,line):index(line,k))
+  // Some streets leave the map. Their numbers would fall into the next row.
+  for(const [axis,line,from,to] of runs())for(let k=from;k<to;k++){
+    const i=axis?k:line,j=axis?line:k
+    if(inside(i,j))streets[axis].add(index(i,j))
+  }
   for(let j=TOP;j<=BOTTOM;j++)for(let i=LEFT;i<=RIGHT;i++)for(const axis of [0,1]){
     const a=axis?i+1:i,b=axis?j:j+1,n=index(i,j)
     if(!inside(a,b)||!inWorld(i*PITCH,j*PITCH)||!inWorld(a*PITCH,b*PITCH))continue
-    let land=0
-    for(let k=0;k<5;k++)if(onLand((i+(a-i)*k/4)*PITCH,(j+(b-j)*k/4)*PITCH))land++
-    let cost=streets[axis].has(n)?STREET:!land?WATER:land<5?QUAY:BLOCK
+    let cost=streets[axis].has(n)?STREET:ground(i,j,a,b)
     const from=onDeck(i,j),to=onDeck(a,b)
     if(from&&to)cost+=ALONG
     else if(from||to)cost+=DECK

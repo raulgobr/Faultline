@@ -2,11 +2,12 @@ import {frameBlock,lightBlock,mathGLSL,readGLSL,trackBlock} from './glsl.js'
 import {TRACK_SLOT} from './gl.js'
 import {TRACKS} from '../game/tracks.js'
 import {shadowGLSL} from './shadows.js'
+import {ridgeGLSL} from './ridge-shade.js'
 
 // How much sunlight, and how much light of the strongest flash, reaches each
 // pixel. The six depth maps have a pass of their own, because WebGL 2 grants
 // a shader only sixteen textures and the lighting pass has ten others.
-const fragment=frameBlock+lightBlock+mathGLSL+readGLSL+trackBlock+shadowGLSL+`
+const fragment=frameBlock+lightBlock+mathGLSL+readGLSL+trackBlock+shadowGLSL+ridgeGLSL+`
 uniform sampler2D gTrackMap;
 out vec2 shade;
 in vec2 uv;
@@ -34,7 +35,8 @@ void main(){
   }
   // Leaves and skin are lit from behind as well. Kind 6 never sees the sun.
   if(kind!=6&&(facing>0.||kind==1||kind==2))
-    shade.x=sunlight(q,kind==1?sun:N,ign(gl_FragCoord.xy,frameIndex));
+    shade.x=ridgeLight(p);
+  if(shade.x>0.)shade.x*=sunlight(q,kind==1?sun:N,ign(gl_FragCoord.xy,frameIndex));
   if(lightCount.y>0)shade.y=flashVisibility(p-lightPlace[0].xyz);
 }
 `
@@ -42,10 +44,11 @@ export const shadeGLSL=`
 uniform sampler2D shadeMap; // r = share of sunlight, g = share of light 0
 `
 export class Shade{
-  constructor(ctx){
+  constructor(ctx,ridge){
     this.ctx=ctx
     this.program=ctx.screen(fragment,'shade')
     this.target=ctx.target({colors:['rg16f'],filter:'nearest',label:'shade'})
+    this.ridge=ridge
     this.tracks=ctx.gl.createBuffer()
     ctx.upload(this.tracks,new Float32Array(TRACKS*12))
   }
@@ -58,7 +61,7 @@ export class Shade{
     this.target.bind()
     gl.disable(gl.DEPTH_TEST)
     gl.depthMask(false)
-    shadows.bind(this.program.use()).tex('gNormalMap',g.normal).tex('gDepthMap',g.depth).tex('gTrackMap',g.track)
+    this.ridge.bind(shadows.bind(this.program.use())).tex('gNormalMap',g.normal).tex('gDepthMap',g.depth).tex('gTrackMap',g.track)
     ctx.quad()
     gl.bindBufferBase(gl.UNIFORM_BUFFER,TRACK_SLOT,ctx.trackBuffer)
     gl.depthMask(true)

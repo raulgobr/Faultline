@@ -1,4 +1,6 @@
 import {vec,clamp} from './common.js'
+import {groundAt} from './world.js'
+import {RUNWAYS} from './airfield-plan.js'
 import {inputLabel} from './input-names.js'
 import {LIFTOFF} from './pilot-air-jet.js'
 
@@ -80,15 +82,16 @@ export function makeLessons(arena,player){
   }
   // The end of a runway that is closest to the jet, and the way along it.
   function runway(p){
-    let near=null,far=null,least=FAR,most=0
-    for(const a of arena.city.places??[])if(a.kind==='runway'){
-      const d=Math.hypot(a.x-p.x,a.z-p.z)
-      if(d<least){least=d;near=a}
-      if(d>most){most=d;far=a}
+    if(!arena.city.areas?.some(a=>a.id==='airfield'))return null
+    let least=FAR,found=false
+    for(const {z,x0,x1} of RUNWAYS)for(const [x,way] of [[x0,1],[x1,-1]]){
+      const d=Math.hypot(x-p.x,z-p.z)
+      if(d>=least)continue
+      least=d
+      found=true
+      spot.set(x+way*INSET,1,z)
     }
-    if(!near)return null
-    const length=Math.hypot(far.x-near.x,far.z-near.z),in_=length>2*INSET?INSET/length:0
-    return spot.set(near.x+(far.x-near.x)*in_,1,near.z+(far.z-near.z)*in_)
+    return found?spot:null
   }
   return {
     step(dt){
@@ -148,7 +151,7 @@ export function makeLessons(arena,player){
     },
     // Out of it in the air, on purpose or not.
     out(name,lost){
-      if(player.eye.y<14)return
+      if(player.eye.y-groundAt(player.eye.x,player.eye.z)<14)return
       arena.emit('notice',player.eye.clone(),1,null,{text:lost?name+' lost':'Bailed out',
         sub:`You glide down. ${inputLabel('Space')} flies on`,tone:lost?'bad':'info'})
     }

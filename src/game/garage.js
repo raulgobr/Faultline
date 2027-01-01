@@ -12,8 +12,8 @@ import {edges,gates,lookAtStreets,nodes,reachedAt,resetSearch,spread,startFrom} 
 // parked vehicles: they never shoot, and anybody can destroy them.
 // `arena.garage` lists what can be entered now, {kind,name,p,obj} each, for the
 // map and for the prompt. Other handlers may add their own entries to it.
-export const NAMES={tank:'Battle tank',apc:'Armored carrier',truck:'Army truck',patrol:'Police car'}
-const HEALTH={tank:240,apc:160,truck:130,patrol:75}
+export const NAMES={tank:'Battle tank',apc:'Armored carrier',truck:'Army truck',patrol:'Police car',dumper:'Haul truck',dozer:'Bulldozer',tractor:'Tractor',combine:'Harvester',groomer:'Snow groomer'}
+export const HEALTH={tank:240,apc:160,truck:130,patrol:75,dumper:900,dozer:620,tractor:120,combine:170,groomer:260}
 const AWAY=70             // metres to the player before anything is replaced
 const PAUSE=45            // seconds until a lost tank is replaced
 const ASK=5               // seconds between two looks at the roads that lead there

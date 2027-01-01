@@ -1,10 +1,10 @@
 import { PITCH, UP, clamp, vec, quat } from './common.js'
-import { landAt, mainGrid, northGrid, NORTH, CENTRAL } from './world.js'
+import { landAt, mainGrid, northGrid, CENTRAL, DAMS, NATURE, NORTH } from './world.js'
 import { fireReachable } from './fire-access.js'
 import { nearbyCutouts } from './road-course.js'
 import { inView } from './spawn-sight.js'
 import { transit } from './route-legs.js'
-import { shoreAt, streetNear } from './street-net.js'
+import { shoreAt, stopsAt, streetNear } from './street-net.js'
 
 // How a ground unit gets to the scene: what stands in the streets, where it
 // can start unseen, which way it takes and where it stops. The driving itself
@@ -12,16 +12,19 @@ import { shoreAt, streetNear } from './street-net.js'
 export const driving={patrol:[18,5,8],engine:[13,2.7,6],apc:[14,3,6],tank:[10,2.1,5],truck:[14,3,6],ambulance:[17,4.5,8]}
 export const LANE=1.86, SHOULDER=4.94
 export const directions=[{x:0,z:1},{x:1,z:0},{x:0,z:-1},{x:-1,z:0}]
-// Between the outer streets of one shore.
-export const onStreet=(p,g=shoreAt(p.x,p.z))=>p.x>=g.left*PITCH-5&&p.x<=g.right*PITCH+5&&p.z>=g.top*PITCH-5&&p.z<=g.bottom*PITCH+5
+// Between the outer streets of one shore, or on a road through the country.
+export const onStreet=(p,g=shoreAt(p.x,p.z))=>p.x>=g.left*PITCH-5&&p.x<=g.right*PITCH+5&&p.z>=g.top*PITCH-5&&p.z<=g.bottom*PITCH+5||
+  stopsAt(p.x,p.z)
 // Ground crews stage at the closest quay when the incident is over water, and
 // at the closest street when it is in the middle of a wide yard or an airfield.
+// Up on a mountain or in the woods that is the nearest road, wherever it leads.
 // `areas` are the districts that the city has besides the island and Northbank.
 const YARD=60
 export function streetTarget(p,areas=[]){
   const g=shoreAt(p.x,p.z,areas),parcel=landAt(p.x,p.z),old=g===mainGrid||g===northGrid
+  const country=!old&&(parcel===NATURE||DAMS.includes(parcel))
   let {x,z}=p
-  if(!onStreet(p,g)&&!(old?parcel===CENTRAL||parcel===NORTH:parcel===g.land)){
+  if(!country&&!onStreet(p,g)&&!(old?parcel===CENTRAL||parcel===NORTH:parcel===g.land)){
     x=clamp(x,g.left*PITCH,g.right*PITCH)
     z=clamp(z,g.top*PITCH,g.bottom*PITCH)
   }else if(old)return p
@@ -84,6 +87,8 @@ export function survey(arena,patience=0){
     if(project(a,arena.held,record))list.push(record)
   }
   for(const pile of next.piles)list.push(pile)
+  // Rock that came down in the quarry and stays, see quarry-falls.js.
+  for(const heap of arena.quarry?.falls.blocks??[])list.push(heap)
   next.serial++
   next.time=arena.time
   next.count=arena.objects.length
@@ -158,23 +163,37 @@ export function overlaps(p,half,width,h,pad) {
 // Metres from a place to the further one of its two streets. In a full grid it
 // is never more than this, where the blocks are larger it may be.
 const BLOCK=34
-const offStreet=(runs,p)=>Math.max(...runs.map(r=>Math.abs((r.axis?p.z:p.x)-r.line*PITCH)))
+const offStreet=(runs,p)=>Math.max(...runs.map(r=>r?Math.abs((r.axis?p.z:p.x)-r.line*PITCH):0))
+// The streets beside a place, one along z and one along x. In the country and on
+// the airfield the second one may be far away. Then it is of no use to anybody.
+const REMOTE=150
+function beside(arena,{x,z}){
+  const runs=[0,1].map(axis=>streetNear(axis,x,z,arena.areas??[]))
+  const away=runs.map(({axis,line,low,high})=>{
+    const at=axis?x:z
+    return Math.hypot((axis?z:x)-line*PITCH,Math.max(low-at,0,at-high))
+  })
+  const far=away[0]>away[1]?0:1
+  if(away[far]>REMOTE&&away[far]>away[1-far]+REMOTE*.5)runs[far]=null
+  return runs
+}
 
 // Estimate the usable frontage before allocating a reinforcement. Check a
 // short arrival corridor on either side of each street. The full route
 // planner still has to find a safe start, transit and stopping place.
 export function streetAccess(arena,target){
   target=streetTarget(target,arena.areas)
-  const runs=[0,1].map(axis=>streetNear(axis,target.x,target.z,arena.areas??[]))
+  const runs=beside(arena,target)
   const reach=46+Math.max(0,offStreet(runs,target)-BLOCK)
   const nearby=obstacles(arena).filter(h=>!h.moving&&h.bottom<2.8&&
     Math.abs(h.p.x-target.x)<h.x+reach&&Math.abs(h.p.z-target.z)<h.z+reach)
   nearbyCutouts(arena.craters,target,reach,nearby)
   let open=0,wide=0
   for(const {x:fx,z:fz} of directions){
+    if(!runs[fx?1:0])continue
     let light=false,heavy=false
-    const {line,low,high}=runs[fx?1:0],at=fx?target.x-20*fx:target.z-20*fz
-    if(at<low-5||at>high+5)continue
+    const {line,first,last}=runs[fx?1:0],at=fx?target.x-20*fx:target.z-20*fz
+    if(at<first*PITCH-5||at>last*PITCH+5)continue
     for(const lane of [LANE,SHOULDER]){
       const x=fx?at:line*PITCH-lane*fz,z=fz?at:line*PITCH+lane*fx
       const p={x,z,fx,fz}
@@ -324,7 +343,7 @@ const aim=vec()
 // No candidate starts or passes further out than the annulus from the scene, or
 // from the streets beside it where these are further away.
 function search(arena,u,target,sequence,fire,patient,seconds){
-  const runs=[0,1].map(axis=>streetNear(axis,target.x,target.z,arena.areas??[]))
+  const runs=beside(arena,target)
   const reach=ANNULUS+Math.max(0,offStreet(runs,target)-BLOCK)
   try{
     for(const h of obstacles(arena))if(h.a!==u && h.bottom<u.s.y &&
@@ -354,11 +373,11 @@ export function approach(arena,u,target,sequence,fire=null,patient=false) {
 
 // Where the last street can begin: a little way past one of the two junctions
 // before the place to stop.
-function fromJunctions(stop,sign,{from,to},merge){
+function fromJunctions(stop,sign,{first,last},merge){
   joints.length=0
   const nearest=stop*sign-JOINT-(merge?34:14)
   let n=Math.floor(nearest/PITCH)*sign
-  for(let i=0;i<2;i++,n-=sign)if(n>=from&&n<=to)joints.push(stop*sign-JOINT-n*PITCH*sign)
+  for(let i=0;i<2;i++,n-=sign)if(n>=first&&n<=last)joints.push(stop*sign-JOINT-n*PITCH*sign)
   return joints
 }
 
@@ -391,10 +410,10 @@ function findRoute(arena,u,target,runs,sequence,fire,patient,seconds){
   // approach direction plus its two feeder streets. Incoming lanes follow
   // right-hand traffic. Reserve the stopping bay as soon as a unit deploys.
   for(let n=0;n<4;n++){
-    const last=trial.last=directions[(sequence+n)%4]
+    const last=trial.last=directions[(sequence+n)%4],run=runs[last.x?1:0]
+    if(!run)continue
     const axis=last.x?'x':'z', across=last.x?'z':'x', sign=last[axis]
-    const side=last.x||-last.z
-    const run=runs[last.x?1:0],lane=run.line*PITCH
+    const side=last.x||-last.z,lane=run.line*PITCH
     for(let shoulder=0;shoulder<2;shoulder++)for(const range of standOff?WIDE:NEAR){
       const lateral=lane+side*(shoulder?SHOULDER:LANE)
       const off=Math.abs(lateral-target[across])

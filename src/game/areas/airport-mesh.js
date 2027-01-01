@@ -3,8 +3,8 @@ import {bounds,boxed,panel} from '../bake.js'
 import {richShapes} from './airport-rich.js'
 
 // The curved outlines of the airfield, modelled in metres once and drawn as
-// instances. Aircraft point to -Z with the ground at y=0. The hull of the
-// airliner is cut at the same places as its members, see airport-planes.js.
+// instances. Aircraft point to -Z with the ground at y=0. The airliners have
+// models of their own, see airliner-models.js.
 const {sin,cos,sqrt,max,min,abs,PI}=Math
 
 // ---- a sheet of points with smooth normals ----
@@ -36,100 +36,6 @@ function lid(out,ring,n){
     const facing=across.subVectors(p,middle).cross(q.clone().sub(middle)).dot(n)>0
     for(const c of facing?[middle,p,q]:[middle,q,p])out.push(c.x,c.y,c.z,n.x,n.y,n.z,.5,.5)
   }
-}
-
-// ---- the airliner ----
-export const LINER={length:36,radius:1.95,axis:3.62,cuts:[-18,-12,-4.5,4.5,11,18]}
-const {radius:R,axis:AXIS,cuts:CUT}=LINER
-// Middle and radius of the hull at a place along it.
-function hullAt(z){
-  if(z<CUT[1]){
-    const t=max(0,(z-CUT[0])/(CUT[1]-CUT[0])),f=max(.02,(1-(1-t)**2.15)**.56)
-    return {r:R*f,y:AXIS-.62*(1-t)**2}
-  }
-  if(z>CUT[4]){
-    const t=min(1,(z-CUT[4])/(CUT[5]-CUT[4])),f=1-.86*t**1.45
-    return {r:R*f,y:AXIS+R*(1-f)*.7}
-  }
-  return {r:R,y:AXIS}
-}
-// A point of the skin. The angle starts at +X and goes over the top.
-const skin=(a,z,lift=0)=>{
-  const {r,y}=hullAt(z)
-  return vec(cos(a)*(r+lift),y+sin(a)*(r+lift)*1.03,z)
-}
-// The rows and columns of the hull. Paint lies on the same ones, a little proud
-// of it: on any others its flat facets would cut through those of the skin.
-const COLUMNS=24,around=steps(0,TAU,COLUMNS),column=i=>i*TAU/COLUMNS
-const rows=(from,to,n,ease=1)=>steps(0,1,n).map(t=>from+(to-from)*t**ease)
-const NOSE=rows(CUT[0],CUT[1],9,1.7),TUBE=[CUT[1],CUT[2]],TAIL=rows(CUT[4],CUT[5],7)
-function hull(zs){
-  const out=[]
-  sheet(out,around,zs,(a,z)=>skin(a,z))
-  for(const [z,n] of [[zs[0],-1],[zs[zs.length-1],1]])lid(out,around.slice(0,-1).map(a=>skin(a,z)),vec(0,0,n))
-  return out
-}
-// A pane that follows the skin, with cut corners.
-function pane(out,a0,a1,z0,z1,lift=.012){
-  const am=(a0+a1)*.5,zm=(z0+z1)*.5,da=(a1-a0)*.5,dz=(z1-z0)*.5,ring=[]
-  for(const [u,v] of [[1,.5],[.5,1],[-.5,1],[-1,.5],[-1,-.5],[-.5,-1],[.5,-1],[1,-.5]])ring.push(skin(am+da*u,zm+dz*v,lift))
-  const n=skin(am,zm,1).sub(skin(am,zm)).normalize()
-  lid(out,ring,n)
-}
-const WINDOW=.235,PITCH=.56
-// Windows on both sides between two places, and the outline of a door.
-function windows(from,to,doors=[]){
-  const out=[],n=Math.round((to-from-.5)/PITCH)
-  for(const s of [0,1]){
-    const turn=a=>s?PI-a:a
-    for(let i=0;i<n;i++){
-      const z=from+.25+(i+.5)*(to-from-.5)/n
-      if(doors.some(d=>abs(d-z)<.95))continue
-      const a0=turn(WINDOW-.085),a1=turn(WINDOW+.085)
-      pane(out,min(a0,a1),max(a0,a1),z-.12,z+.12)
-    }
-    for(const d of doors){
-      const lines=[[-.36,.64,-.52,-.49],[-.36,.64,.49,.52],[-.37,-.345,-.52,.52],[.625,.65,-.52,.52],[.3,.46,-.15,.15]]
-      for(const [a,b,c,e] of lines){
-        const a0=turn(a),a1=turn(b)
-        // Long uprights bend with the hull.
-        const parts=b-a>.5?steps(min(a0,a1),max(a0,a1),5):[min(a0,a1),max(a0,a1)]
-        for(let k=1;k<parts.length;k++){
-          const c0=skin(parts[k-1],d+c,.011),c1=skin(parts[k],d+c,.011),c2=skin(parts[k],d+e,.011),c3=skin(parts[k-1],d+e,.011)
-          const face=skin((parts[k-1]+parts[k])*.5,d,1).sub(skin((parts[k-1]+parts[k])*.5,d))
-          const out1=c1.clone().sub(c0).cross(c2.clone().sub(c0)).dot(face)>0
-          panel(out,out1?[c0,c1,c2,c3]:[c3,c2,c1,c0])
-        }
-      }
-    }
-  }
-  return out
-}
-// Six panes around the nose, in front of the crew.
-function cockpit(){
-  const out=[],z0=-16.72,z1=-15.72
-  for(const s of [1,-1])for(const [a,b,lean] of [[PI/2+s*.03,PI/2+s*.52,0],[PI/2+s*.57,PI/2+s*.98,.32],[PI/2+s*1.03,PI/2+s*1.36,.72]]){
-    const [a0,a1]=a<b?[a,b]:[b,a],lines=steps(a0,a1,3)
-    for(let k=1;k<lines.length;k++){
-      const c=[[lines[k-1],z0],[lines[k],z0],[lines[k],z1],[lines[k-1],z1]].map(([q,z])=>skin(q,z+lean,.016))
-      const face=skin((lines[k-1]+lines[k])*.5,(z0+z1)*.5+lean,1).sub(skin((lines[k-1]+lines[k])*.5,(z0+z1)*.5+lean))
-      const good=c[1].clone().sub(c[0]).cross(c[2].clone().sub(c[0])).dot(face)>0
-      panel(out,good?c:c.reverse())
-    }
-  }
-  return out
-}
-const PROUD=.016
-function belly(zs){
-  const out=[]
-  sheet(out,Array.from({length:9},(_,i)=>column(14+i)),zs,(a,z)=>skin(a,z,PROUD))
-  return out
-}
-// A narrow line below the windows, on both sides.
-function stripe(zs){
-  const out=[]
-  for(const turn of [[-.02,.035,.09],[PI-.09,PI-.035,PI+.02]])sheet(out,turn,zs,(a,z)=>skin(a,z,PROUD))
-  return out
 }
 
 // ---- wings and fins ----
@@ -166,13 +72,7 @@ function aerofoil(stations,upright=false){
   }
   return out
 }
-// A swept wing in two lengths. Each comes loose by itself.
-export const JOINT=9.4,SPAN=17
-const kink=[JOINT,.13,3.58,0,.41]
-export const rootWing=[[1.2,-4.1,7.2,0,.92],[5.6,-1.75,4.6,0,.52],kink],tipWing=[kink,[SPAN,3.9,1.55,0,.18]]
 export const finned=[[0,-3.1,5.9,0,.46],[1.1,-1.75,4.55,0,.4],[6.3,2.35,2.2,0,.22]]
-// Ten metres of a straight wing for slow aircraft.
-export const straightWing=[[0,-1.6,3.4,0,.46],[10,-1.15,2.45,0,.33]]
 
 // ---- the small aircraft ----
 export const KITE={length:7.6}
@@ -270,56 +170,45 @@ function sock(from,to){
 }
 
 const recipes={
-  linerNose:()=>hull(NOSE),linerTube:()=>hull(TUBE),linerTail:()=>hull(TAIL),
-  linerBelly:()=>belly(TUBE),linerBellyNose:()=>belly(NOSE.slice(1)),linerBellyTail:()=>belly(TAIL.slice(0,-1)),
-  linerStripe:()=>stripe(TUBE),linerStripeNose:()=>stripe(NOSE.slice(2)),linerStripeTail:()=>stripe(TAIL.slice(0,-1)),
-  linerCockpit:cockpit,
-  linerPanes:()=>windows(CUT[1],CUT[2],[-10.9]),
-  linerPanesMid:()=>windows(CUT[2],CUT[3],[]),
-  linerPanesRear:()=>windows(CUT[3],CUT[4],[9.9]),
-  linerRoot:()=>aerofoil(rootWing),linerTip:()=>aerofoil(tipWing),linerFin:()=>aerofoil(finned,true),
-  plankWing:()=>aerofoil(straightWing),
-  kiteBody,kiteGlass,
+  linerFin:()=>aerofoil(finned,true),kiteBody,kiteGlass,
   // The hall has a vault of its own, whose close-ups are in tools/models/terminal-hall.mjs.
   hallRoof:()=>vault(),hallCeiling:()=>vault(),
-  fieldVault:()=>vault(),fieldBarrel:()=>vault(.07),fieldLunette:lunette,fieldLookout:lookout,fieldDish:dish,
+  fieldVault:()=>vault(),fieldLunette:lunette,fieldLookout:lookout,fieldDish:dish,
   sockA:()=>sock(0,SOCK.length*.2),sockB:()=>sock(SOCK.length*.2,SOCK.length*.4),sockC:()=>sock(SOCK.length*.4,SOCK.length*.6),
   sockD:()=>sock(SOCK.length*.6,SOCK.length*.8),sockE:()=>sock(SOCK.length*.8,SOCK.length)
 }
 // Models that come baked, see tools/models/airport.mjs, with the box that their parts
 // fill in metres: [middle, size]. Everything is where it stands on its own ground.
 export const BAKED={
-  linerTrack:[0,0,.1,.26,.42,2.5],linerKeel:[0,2.02,-.2,3.9,1.36,9.6],linerEngine:[0,.05,2.6,2.2,2.6,5.4],
-  linerGear:[-.1,1.25,0,1.5,2.5,1.2],linerNoseGear:[0,.98,-.1,.8,1.96,.9],
   kiteStripe:[0,1.3,.45,1.2,.7,7.3],kiteGear:[0,.55,-1.05,2.5,1.1,3.9],kiteProp:[0,0,-.07,.3,1.96,.32],kiteStrut:[1.6,1.65,-.18,2.3,1.25,.25],
   kiteWing:[2.7,0,.02,5.5,.2,1.6],kiteTies:[0,1.1,1.5,7.6,2.2,6.4],
   hangarWall:[0,4.2,0,1,8.4,8],hangarRoof:[0,3,0,40.5,6,8],hangarRoofEnd:[0,3,0,40.5,6,8],hangarBack:[0,4.2,0,13.33,8.4,.8],hangarFront:[0,.5,0,39,2.6,.8],hangarDoor:[0,4,0,5,8,.6],
   hangarBench:[.5,1.25,.9,5.8,2.5,1.2],hangarShelves:[.6,1.6,.9,6.2,3.2,1.2],hangarStores:[0,1.1,.9,7.8,2.2,1.6],hangarDock:[0,2,1.3,5,4.1,5.6],hangarStand:[0,1.5,-.2,2.4,2.9,6.2],
-  cargoEngine:[0,0,0,4,4,6],cargoFront:[0,3.2,-8.6,5,5,7.6],cargoRear:[0,3.2,8.1,5,5,6.6],cargoTube:[0,3.62,-8.25,3.9,4.02,7.5],cargoTail:[0,3.9,14.5,3.9,4.6,7],
-  cargoGear:[0,1,0,1.2,2,2.9],cargoHold:[0,2.18,10.25,3.1,2.7,7.8],cargoRamp:[0,.4,0,3.3,1,4.4],
   shedDock:[0,4,0,11,8,.5],shedFront:[0,4,0,11,8,.6],shedRoof:[0,1.05,0,11.4,2.3,25.6],shedSide:[0,4,0,.5,8,23.6],stationGate:[0,2.75,0,5.7,5.5,.3],fieldLamp:[0,0,0,1,1,1]
 }
-let made
-// Every mesh with the box that it fills in metres.
-export function airportPieces(){
-  if(made)return made
-  made=Object.fromEntries(Object.entries(BAKED).map(([name,[x,y,z,w,h,d]])=>[name,{box:{p:vec(x,y,z),s:vec(w,h,d)},mesh:null}]))
-  for(const [name,recipe] of Object.entries(recipes)){
-    const mesh=recipe(),box=bounds(mesh)
+const made=new Map()
+// A mesh with the box that it fills in metres, made when somebody first asks for it.
+export function airportPiece(name){
+  let piece=made.get(name)
+  if(piece)return piece
+  if(BAKED[name]){
+    const [x,y,z,w,h,d]=BAKED[name]
+    piece={box:{p:vec(x,y,z),s:vec(w,h,d)},mesh:null}
+  }else{
+    const mesh=recipes[name](),box=bounds(mesh)
     // A sheet without depth still needs a size to be scaled by.
     for(const k of ['x','y','z'])box.s[k]=max(box.s[k],1e-3)
-    made[name]={box,mesh:boxed(mesh,box)}
+    piece={box,mesh:boxed(mesh,box)}
   }
-  return made
+  made.set(name,piece)
+  return piece
 }
-export const airportShapes=()=>({
-  ...Object.fromEntries(Object.entries(airportPieces()).filter(([,a])=>a.mesh).map(([name,{mesh}])=>[name,mesh])),...richShapes()
-})
+export const airportPieces=()=>Object.fromEntries([...Object.keys(BAKED),...Object.keys(recipes)].map(name=>[name,airportPiece(name)]))
+export const airportShapes=()=>({...Object.fromEntries(Object.keys(recipes).map(name=>[name,airportPiece(name).mesh])),...richShapes()})
 
 // A baked shape at its own place, moved by (x,y,z) and scaled by k around the origin.
 export function piece(name,color,mat=M.CAB,{x=0,y=0,z=0,k=1,kx=k,ky=k,kz=k,q=ID}={}){
-  const {p,s}=airportPieces()[name].box
+  const {p,s}=airportPiece(name).box
   const at=vec(p.x*kx,p.y*ky,p.z*kz).applyQuaternion(q)
   return part(at.x+x,at.y+y,at.z+z,s.x*kx,s.y*ky,s.z*kz,color,mat,q,name)
 }
-export {hullAt}

@@ -4,6 +4,7 @@ import {tower} from './harbor.js'
 import {unit,buildPier,buildDeck,tornGirder,updateBridgePose} from './bridge-model.js'
 import {sever,moveStay,swingStays} from './bridge-stays.js'
 import {blockedPanel,deckSupports} from './bridge-paths.js'
+import {crossings} from './navigation.js'
 
 const waterNormal=vec(),boxNormal=vec(),waterInverse=quat(),contactCorner=vec()
 export function bridgeChips(a,u,p,n,count){
@@ -221,6 +222,12 @@ function releaseShaft(a,s){
   a.emit('dust',s.pivot.clone(),4,UP)
 }
 
+// Police, army and traffic have to go round from now on. That is worth a word.
+function tell(a,b,u){
+  const all=a.bridges??[],open=all.filter(o=>o.roadOpen).length,name=crossings.find(c=>c.k===b.k)?.name
+  if(name)a.emit('notice',u.p.clone(),1,null,{text:name+' is cut',
+    sub:open?`${open} of ${all.length} ways into the centre left`:'No way into the centre left'})
+}
 function checkLanes(a,b){
   if(!b.roadOpen)return
   const u=blockedPanel(b)
@@ -230,7 +237,7 @@ function checkLanes(a,b){
     a.score.destroy(b)
     a.award(u.p,3600,'structure')
   }
-  a.bridgeLost?.(b,u,u.p.clone())
+  tell(a,b,u)
 }
 
 function supported(u,k){

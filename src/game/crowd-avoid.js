@@ -5,11 +5,15 @@ import {SIDE_CLEARANCE} from './crowd-traffic.js'
 import {insertFallen,avoidFallen,blocksWalker,clearFallen,fallenDepth} from './crowd-routing.js'
 import {climbFace,pushOutside} from './crowd-piles.js'
 import {holdInside} from './soldier-rooms.js'
+import {keepOnDeck,onStairs,upstairs} from './crowd-halls.js'
+import {above} from './terrain-contact.js'
 
 const sq=(x,z)=>x*x+z*z
 // Nothing fixed on a pavement reaches a walker from further away than this.
 const PROP_REACH=3,UNIT_REACH=8,NOBODY=[]
 const PERSON_WIDTH=.79,RELAY=3.8**2
+// Up here is nothing that stands on the street.
+const ABOVE=3
 
 function insert(grid,p,rx,rz,object){
   const x0=Math.floor((p.x-rx)/TILE),x1=Math.floor((p.x+rx)/TILE)
@@ -45,17 +49,17 @@ export function refreshLoose(crowd){
   if(!crowd.indexed){
     crowd.props=new Set(arena.city.props||[])
     for(const {pieces} of arena.petrol||[])for(const obj of pieces)crowd.props.add(obj)
-    for(const obj of crowd.props)if(!obj.active&&obj.p.y<=4.5)insert(bins,obj.p,PROP_REACH,PROP_REACH,obj)
+    for(const obj of crowd.props)if(!obj.active&&above(obj.p)<=4.5)insert(bins,obj.p,PROP_REACH,PROP_REACH,obj)
     bins.seal()
     crowd.indexed=true
   }else bins.clear()
   insertRubble(crowd)
   bins.markMovers()
-  for(const unit of arena.response?.units||[])if(unit.p.y<=4.5)insert(bins,unit.p,UNIT_REACH,UNIT_REACH,unit)
-  for(const unit of arena.response?.parked||[])if(unit.p.y<=4.5)insert(bins,unit.p,UNIT_REACH,UNIT_REACH,unit)
+  for(const unit of arena.response?.units||[])if(above(unit.p)<=4.5)insert(bins,unit.p,UNIT_REACH,UNIT_REACH,unit)
+  for(const unit of arena.response?.parked||[])if(above(unit.p)<=4.5)insert(bins,unit.p,UNIT_REACH,UNIT_REACH,unit)
   // What the player took from the army or the police is in neither list.
   const driven=arena.physics?.driven
-  if(driven?.military&&driven.p.y<=4.5)insert(bins,driven.p,UNIT_REACH,UNIT_REACH,driven)
+  if(driven?.military&&above(driven.p)<=4.5)insert(bins,driven.p,UNIT_REACH,UNIT_REACH,driven)
 }
 export function refreshBins(crowd){
   refreshLoose(crowd)
@@ -135,7 +139,7 @@ function avoidVehicle(item,p,wish,canStop,goal){
   const cross=fz*dx-fx*dz,aside=Math.abs(cross)
   if(aside>=lateral+SIDE_CLEARANCE)return
   const halfHeight=(item.s?.y||2)*.5
-  if(item.p.y>5||item.p.y-halfHeight>p.y+1.86||item.p.y+halfHeight<p.y)return
+  if(above(item.p)>5||item.p.y-halfHeight>p.y+1.86||item.p.y+halfHeight<p.y)return
   const along=fx*dx+fz*dz,half=(item.s?.z||4)*.5
   const approaching=along*speed>0&&Math.abs(along)<half+.98*Math.abs(speed)
   if(canStop&&approaching&&aside>lateral){
@@ -162,7 +166,7 @@ function avoidPeople(crowd,a,p,wish,bin){
     const q=other.p,dx=p.x-q.x,dz=p.z-q.z
     const close=dx<PERSON_WIDTH&&dx>-PERSON_WIDTH&&dz<PERSON_WIDTH&&dz>-PERSON_WIDTH
     if(!close&&!(listening&&other.warnUntil>time))continue
-    if(other.dead||q.y>5||Math.abs(q.y-p.y)>1.65)continue
+    if(other.dead||Math.abs(q.y-p.y)>1.65)continue
     if(listening&&other.warnUntil>time&&sq(dx,dz)<RELAY){
       crowd.warn(a,other.threat,.14+.09*crowd.rng(),true)
     }
@@ -176,6 +180,7 @@ export function avoid(crowd,a,wish,canStop){
   const goal=a.goal??(a.soldier?a.soldier.goal:a.role==='civilian'?a.exit||a.spot||a.dest?.p:null)
   const folk=crowd.hitBins.get(key)
   if(folk)avoidPeople(crowd,a,p,wish,folk)
+  if(p.y>ABOVE||onStairs(a))return
   const {road}=crowd,traffic=road.around(p)
   if(traffic)for(let i=0;i<traffic.length;i++)
     if(road.noticed(traffic[i],p)&&avoidVehicle(road.cars[traffic[i]],p,wish,canStop,goal))a.dodge=true
@@ -199,6 +204,11 @@ const PINCHED=.27
 export function constrain(crowd,a){
   const p=a.p
   let wreck=null
+  // For everybody else a flight of stairs is something to walk around.
+  if(onStairs(a)||p.y>ABOVE&&upstairs(a)){
+    keepOnDeck(a)
+    return
+  }
   keepAshore(p,2)
   if(crowd.looseObstacles&&!a.dead){
     const bin=crowd.bins.get(tile(p.x,p.z))

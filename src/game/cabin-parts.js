@@ -71,7 +71,10 @@ export function cabin(serial,style,driver){
 const SERVICE={
   patrol:{room:'car',model:'saloon',kit:'patrolKit',person:'Officer',coat:0x1f2c47,seat:specs.saloon.seat,scale:[1.09,1.11,1.0632],shift:-.0316},
   ambulance:{room:'van',model:'van',kit:'vanThings0',person:'Medic',coat:0x2c5a4c,seat:specs.van.seat,scale:[1.02,1.05,1.06],shift:-.491},
-  engine:{room:'heavy',model:'crew',person:'Firefighter',coat:0x3a3a36,seat:seated('crew'),scale:PLAIN,shift:0}
+  engine:{room:'heavy',model:'crew',person:'Firefighter',coat:0x3a3a36,seat:seated('crew'),scale:PLAIN,shift:0},
+  // The farmers of Goldfield, see farm-machines.js.
+  tractor:{room:'heavy',model:'farmTractor',person:'Courier',coat:0x4f6a8c,seat:{head:2.33,x:0,z:.768-PITCH},scale:PLAIN,shift:0},
+  combine:{room:'heavy',model:'farmCombine',person:'Designer',coat:0x9a4436,seat:{head:3.24,x:0,z:-1.5-PITCH},scale:PLAIN,shift:0}
 }
 const SKINS=[0x9a7462,0xcfa892,0x7d5a49,0xb08a74]
 let units=0
@@ -88,8 +91,9 @@ export function serviceCabin(kind,half){
 // crew of a unit is on the street, and the tag that moving bodies use for their
 // number tells the shader about the soot.
 // A unit keeps the list of its crew after they have climbed back in. Whoever is
-// on the street stands in the grid of the crowd. A parked one is for the player.
-const away=car=>car.offDuty||!!car.crew?.some(a=>a.dead||a.cells?.length>0)
+// on the street stands in the grid of the crowd. A parked one is for the player, unless
+// somebody works with it.
+const away=car=>car.offDuty&&!car.atWork||!!car.crew?.some(a=>a.dead||a.cells?.length>0)
 export function furnish(rooms,parts,car,p,q){
   const angle=car.steering?.[0]?.angle??car.wheels?.[0]?.steer??0
   for(const a of parts)if(a.helm&&a.turned!==angle){

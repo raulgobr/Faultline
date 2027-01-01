@@ -188,7 +188,7 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
 }
 
 // Whoever is run over on the way out of an earthquake is a victim of that.
-const fleeing=({disasters})=>!!disasters?.run&&!disasters.paid
+const fleeing=({disasters})=>!!disasters?.upsets
 
 // Bound the sweep on the ground plan. The sum of the half extents is never
 // shorter than half the diagonal that trace() uses.

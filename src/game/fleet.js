@@ -10,6 +10,9 @@ import {tank} from './fleet-tank.js'
 import {serviceCabin} from './cabin-parts.js'
 import {advanceBelts} from './tank-belt.js'
 import {helicopter} from './fleet-helicopter.js'
+import {dozer,dumper,DOZER_SIZE,DUMPER_SIZE} from './areas/quarry-fleet.js'
+import {tractor,combine,TRACTOR_SIZE,COMBINE_SIZE} from './farm-machines.js'
+import {groomer,GROOMER_SIZE} from './areas/highmoor-fleet.js'
 
 const STEEL=0x9ea5a8, GLASS=0x193043, X=vec(1,0,0)
 const steering=quat()
@@ -29,7 +32,12 @@ const models={
   helicopter:[2.85,3.7,10.8,7.95,helicopter],
   fighter:[9.96,4.88,15.06,11.8,fighter],
   truck:[...TRUCK_SIZE,11.5,armyTruck],
-  ambulance:[2.2,2.8,6.6,4.6,m=>ambulance(m,wheel)]
+  tractor:[...TRACTOR_SIZE,6.2,tractor],
+  combine:[...COMBINE_SIZE,14.5,combine],
+  ambulance:[2.2,2.8,6.6,4.6,m=>ambulance(m,wheel)],
+  dumper:[...DUMPER_SIZE,60,m=>dumper(m,wheel)],
+  dozer:[...DOZER_SIZE,38,dozer],
+  groomer:[...GROOMER_SIZE,9.5,groomer]
 }
 
 // Large turned and domed parts get the fine cylinder and sphere.

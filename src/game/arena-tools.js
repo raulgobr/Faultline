@@ -2,6 +2,7 @@
 // firing, and the flight of the shots until they hit something.
 import { vec, TAU, UP, TOOLS, clamp, toVec } from './common.js'
 import {onLand,waterPoint} from './world.js'
+import {groundUnder,inCountry} from './terrain-contact.js'
 import {advanceMelee} from './melee.js'
 import {resolveContact} from './outcomes.js'
 import { halfExtent, stepSize } from './physics.js'
@@ -158,20 +159,21 @@ export function trigger(arena,origin,dir,weapon,fire,dt=stepSize){
   const target = surface||hit?.p || origin.clone().addScaledVector(dir,63)
   if (weapon===2) {
     if (hit&&!surface) target.addScaledVector(hit.normal,3.8)
-    target.y = Math.max(6,target.y)
+    target.y = Math.max(6+Math.max(0,groundUnder(arena,target.x,target.z)),target.y)
     arena.wells.push({p:target,age:0,life:3.24,nextPulse:0})
     arena.emit('well',target.clone(),5)
   } else if (weapon===3) {
     // Falling projectiles are real swept trajectories. A roof or another
     // collapsing building may intercept a meteor before its marked point.
-    if (!hit&&!surface) target.y = 0
+    if (!hit&&!surface) target.y = groundUnder(arena,target.x,target.z)
     // Vary the spread around the marked point. Only the leading rock
     // is aimed precisely, so repeat barrages don't draw a five-petal rim.
-    const street=target.y<3&&onLand(target.x,target.z)
+    const wild=inCountry(target.x,target.z),street=target.y-(wild?groundUnder(arena,target.x,target.z):0)<3&&onLand(target.x,target.z)
     const bearing=street?(arena.salvos||0)*2.39996+target.x*.063+target.z*.031:0
     for (let i=0;i<6;i++) {
       const a = bearing+i*TAU/5+(i&&street?arena.range(-.42,.42):0), r = i ? arena.range(street?6.6:8,16) : 0
       const destination = target.clone().add(vec(Math.cos(a)*r,0,Math.sin(a)*r))
+      if(wild&&street)destination.y=groundUnder(arena,destination.x,destination.z)
       arena.meteors.push({destination,at:arena.time+i*.22,first:i===0})
     }
     arena.emit('meteor',target.clone(),14)
@@ -231,7 +233,7 @@ export function advanceShots(arena,dt){
         // A parked car or a loose fragment can be the first object
         // touched on the street. Let a near-ground impact reach the
         // floor beneath it without drilling through an intervening roof.
-        const ground=arena.craters.heightAt(hit.p.x,hit.p.z)??0
+        const ground=groundUnder(arena,hit.p.x,hit.p.z)
         if(hit.obj.kind==='ground'||hit.p.y-ground<2.6&&hit.obj.kind!=='tower'){
           const bowl=arena.craters.hit(hit.p,radius,shot.first)
           if(bowl)arena.excavate(bowl,hit.p)

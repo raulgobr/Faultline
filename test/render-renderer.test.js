@@ -47,8 +47,12 @@ test('Every pass works in every quality, look and state of the city, and hands b
     }
   }
 })
+// The near shapes of the forest trees grow during the first pictures and stay as
+// long as the renderer, see nursery.js.
+const grown=({geometry:{nursery}})=>{while(!nursery.done)nursery.step(50)}
 test('A steady scene creates nothing, and any change of size gives back what it replaces',()=>{
   const {gl,renderer}=smallRenderer(),arena=smallArena(),fx=smallEffects()
+  grown(renderer)
   const frames=(quality='high',n=4)=>{for(let i=0;i<n;i++){arena.time+=.02;renderer.render(arena,smallView({quality}),fx)}}
   frames()
   const before=alive(gl),made=gl.calls.createTexture
@@ -80,7 +84,7 @@ test('Leaving a city frees its instance data and the next one starts without its
     assert.ok(held()[0]>start[0]+5&&held()[1]>start[1]+5)
     renderer.releaseRun()
     assert.deepEqual(held(),start)
-    assert.ok(!renderer.arena&&!renderer.frame.arena&&!renderer.frame.viewState&&!renderer.shadows.shoreBatch)
+    assert.ok(!renderer.arena&&!renderer.frame.arena&&!renderer.frame.viewState&&!renderer.shadows.land)
   }
   renderer.render(smallArena({time:0}),smallView())
   assert.ok(renderer.frame.cut)
@@ -120,6 +124,7 @@ test('A fresh crater brings a shadow pass with casters of the same frame',()=>{
 })
 test('Blasts of the running game do not make GPU objects pile up',()=>{
   const {gl,renderer}=smallRenderer(),arena=smallArena(),fx=new Effects(),view=smallView({aspect:16/9})
+  grown(renderer)
   const run=(n,k)=>{
     for(let i=0;i<n;i++){
       if(!(i%20))fx.emit(k%2?'blast':'meteor',vec(i%7-3,3,-8),7,vec(0,2,0))

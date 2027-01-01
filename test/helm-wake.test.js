@@ -8,7 +8,7 @@ import {ferryOver} from '../src/game/landing-craft.js'
 import {harborSlips,passable} from '../src/game/slipway.js'
 import {MARKS} from '../src/game/boat-handling.js'
 import {berths} from '../src/game/vessels.js'
-import {CUTTER,FERRY,FREIGHTER,MOTORBOAT,harbour,moveTo} from './helpers/harbour.js'
+import {CUTTER,FERRY,FREIGHTER,MOTORBOAT,harbour,moveTo,speedOf} from './helpers/harbour.js'
 
 const points=view=>Array.from({length:view.trailArea[3]},(_,i)=>[...view.trail.subarray(i*4,i*4+4)])
 
@@ -96,13 +96,19 @@ test('a landing craft can be rammed, and both pay for it',t=>{
   assert.ok(ferryOver(arena,Object.assign(tank,{hp:100,p:vec(),q:quat()}),vec(0,0,150)))
   const [craft]=arena.landings
   run(4)
-  // Close to its bow, across its way.
-  const ahead=vec(Math.cos(craft.yaw),0,-Math.sin(craft.yaw)),aside=vec(-ahead.z,0,ahead.x)
+  // Close to its bow, across its way, from the west. In the east stands the bridge to
+  // the airport: there the ship lay in its deck and had to break its way out first.
+  const ahead=vec(Math.cos(craft.yaw),0,-Math.sin(craft.yaw)),aside=vec(-Math.abs(ahead.z),0,ahead.x)
   const from=craft.p.clone().addScaledVector(aside,75).addScaledVector(ahead,38)
   moveTo(ship,from.x,from.z,Math.atan2(aside.z,-aside.x),8)
   const before=ship.hp
-  run(9,'W ShiftLeft',()=>craft.hp===craft.maxHp)
+  let slowest=Infinity
+  run(9,'W ShiftLeft',()=>{
+    if(craft.hp<craft.maxHp)return false
+    slowest=Math.min(slowest,speedOf(ship))
+  })
   assert.ok(craft.hp<craft.maxHp,'the landing craft got away')
+  assert.ok(slowest>6.5,`open water holds the ship back to ${slowest} m/s`)
   assert.ok(ship.hp<before,'the ship did not feel it')
 })
 

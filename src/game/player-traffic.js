@@ -4,6 +4,12 @@ import {canStand} from './navigation.js'
 // Use the player's actual foot and head heights. A driver can pass under
 // a flying player or over one sheltering below a bridge.
 export function playerRoom(player,car,fx,fz){
+  let room=personRoom(player,car,fx,fz)
+  // Deer and cattle on the road stop a car as well.
+  if(player?.herds)for(const herd of player.herds)room=Math.min(room,herd.room(car,fx,fz))
+  return room
+}
+function personRoom(player,car,fx,fz){
   if(!player||player.vanished)return Infinity
   const {eye,velocity}=player,{p,s}=car
   if(eye.y-1.64>p.y+s.y*.5+.17||eye.y+.16<p.y-s.y*.5)return Infinity

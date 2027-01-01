@@ -1,5 +1,5 @@
 import {vec,seeded} from './common.js'
-import {CENTRAL,NORTH,landAt,WATER} from './world.js'
+import {CENTRAL,DAMS,EAST_DAM,NORTH,NORTH_DAM,WEST_DAM,landAt,WATER} from './world.js'
 import {cell} from './crowd-grid.js'
 import {pavement} from './crowd-routing.js'
 import {blame} from './score.js'
@@ -47,6 +47,9 @@ export function retireDriver(arena,car){
   else settle(arena,car,'departed')
 }
 
+// Along the roads through the open country and on the causeways somebody can walk to
+// the next houses. The three short dams of the old bay have nothing but the sea.
+const walkable=new Set([CENTRAL,NORTH,...DAMS.filter(dam=>dam!==NORTH_DAM&&dam!==WEST_DAM&&dam!==EAST_DAM)])
 const down=vec(0,-1),probe=vec(),across=vec(),door=vec()
 function exitPoint(arena,car){
   const cabin=car.hulls.find(h=>h.cabinHull)
@@ -59,7 +62,7 @@ function exitPoint(arena,car){
     // the shores. A harbor deck, rooftop or ferry turnaround is not a sidewalk
     // on the nearest shore.
     const land=landAt(spot.x,spot.z,2.1)
-    if(!land||land!==CENTRAL&&land!==NORTH&&!arena.crowd.blocks?.get(cell(spot.x,spot.z))?.shore)continue
+    if(!land||!walkable.has(land)&&!arena.crowd.blocks?.get(cell(spot.x,spot.z))?.shore)continue
     spot.y=pavement(spot.x,spot.z,arena.craters)
     if(Math.abs(spot.y-(car.p.y-car.s.y*.5))>.52)continue
     if(arena.crowd.exitBlocked(spot,.5,car))continue

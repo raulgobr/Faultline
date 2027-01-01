@@ -11,6 +11,8 @@ import {pierShapes} from './areas/pier-shapes.js'
 import {airy} from './areas/docks-models.js'
 import {airy as openwork} from './areas/works-models.js'
 import {isWhole,standFor} from './areas/airport-rich.js'
+import {TREES,TWINS,LEVELS,treeName} from './forest-mesh.js'
+import {SOOT} from './forest-models.js'
 
 export const sun=vec(.82,.38,-.57).normalize()
 export const near=.065
@@ -144,6 +146,12 @@ function drawMesh(renderer,mesh,color){
     renderer.face(triangle,color)
   }
 }
+// A whole tree of the forest is a cone here, and a burnt one its bare stem.
+const green=new Set(),burnt=new Set(),STEM=.1
+for(const name of TREES)for(let twin=0;twin<TWINS;twin++)for(const level in LEVELS){
+  green.add(treeName(name,twin,level))
+  burnt.add(treeName(name,twin,level,true))
+}
 // As a box, what hangs at a window would shut it.
 const drapes=new Set(['curtains','blind'])
 export function drawBox(renderer,p,s,q,color,mat=0,param=0,shape='box'){
@@ -154,6 +162,12 @@ export function drawBox(renderer,p,s,q,color,mat=0,param=0,shape='box'){
   if(own){
     p=plate.copy(own.p).multiply(s).applyQuaternion(q).add(p)
     s=width.copy(own.s).multiply(s)
+  }
+  if(green.has(shape))shape='cone'
+  else if(burnt.has(shape)){
+    shape='cone'
+    color=SOOT
+    s=width.set(s.x*STEM,s.y,s.z*STEM)
   }
   const rel=renderer.xyz.subVectors(p,renderer.eye)
   const center=renderer.project(rel,renderer.center)

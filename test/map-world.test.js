@@ -57,7 +57,7 @@ const all={left:WORLD.left-100,right:WORLD.right+100,top:WORLD.top-100,bottom:WO
 test('the overview holds the whole world, each district and each bridge has its button and its view',t=>{
   const {page,arena,player,map}=open(t)
   const {overview}=views
-  assert.ok(inView(overview,WORLD.left,WORLD.top)&&inView(overview,WORLD.right,WORLD.bottom)&&overview.r<1010)
+  assert.ok(inView(overview,WORLD.left,WORLD.top)&&inView(overview,WORLD.right,WORLD.bottom)&&overview.r<1980)
   const buttons=page.querySelectorAll('[data-map-region]')
   assert.deepEqual(buttons.map(b=>b.dataset.mapRegion).sort(),['overview',...quarters.map(q=>q.id)].sort())
   map.show(arena,player)
@@ -87,7 +87,7 @@ test('zooming keeps the point under the pointer where it is and stays in the wor
   const before=at(.2,.3)
   zoom(view,.3,.2,.3)
   const after=at(.2,.3)
-  assert.ok(view.r<300&&Math.hypot(after[0]-before[0],after[1]-before[1])<.01)
+  assert.ok(view.r<views.overview.r*.301&&Math.hypot(after[0]-before[0],after[1]-before[1])<.01)
   zoom(view,.01)
   assert.equal(view.r,CLOSEST)
   aim(view,-5000,5000)
@@ -244,9 +244,16 @@ test('places of the districts are listed under their names, with a picture for t
   for(const [kind,picture] of Object.entries({helipads:'pad',bunkers:'star',fuel:'drop',battery:'star',substation:'bolt','container yard':'box',
     lighthouse:'spire',runway:'plane',airstrip:'plane',school:'civic',nonsense:'flag'}))assert.equal(pictureOf(kind),picture,kind)
   for(const [name,kind,picture] of [['Water tower','landmark','spire'],['The flare','landmark','works'],['Television mast','landmark','mast'],
-    ['Turbine hall','place','bolt'],['Coal pier','place','anchor'],['Market Square','crowd','market'],['Parade ground','place','star'],
+    ['Turbine hall','place','bolt'],['Reactors','place','reactor'],['Market Square','crowd','market'],['Parade ground','place','star'],
     ['Harbour battery','battery','star'],['Slipway','yard','anchor'],['Breakwater Field Terminal','landmark','plane'],
     ['Airfield Fire Rescue','station','hospital'],['Brightwater Light','place','spire'],['Wild Heron','crowd','wheel']])assert.equal(pictureOf(kind,name),picture,name)
+  // The larger world. A gate of the airport is no gate of a base.
+  for(const [kind,name,area,picture] of [['gate','Gate A1','concourse','boarding'],['gate','Calder gate','fort','gate'],['strip','Runway 09L/27R','airfield','strip'],
+    ['summit','Highmoor Summit','','summit'],['cableway','Halfway Station','','cableway'],['lake','Larch Lake','','lake'],['dam','Stillwater Dam','','dam'],
+    ['landmark','Pinewood Timber','pinewood','sawmill'],['pasture','Sheep Pasture','goldfield','farm'],['place','Greyrock Quarry','quarry','quarry'],
+    ['crowd','Opera','meridian','opera'],['place','Museum','meridian','museum'],['crowd','Arena','meridian','arena'],
+    ['crowd','Breakwater International','concourse','plane'],['seat','Airport station','concourse','stop'],['place','Mountain rescue','highmoor','hospital'],
+    ['crowd','General store','pinewood','market'],['place','Ski jump','highmoor','flag'],['crowd','Camp Pinewood','pinewood','tent']])assert.equal(pictureOf(kind,name,area),picture,name)
   assert.deepEqual(menuGroups([]),[])
 })
 
@@ -263,7 +270,7 @@ test('what a mission points at is marked, and stays on the rim of the radar',t=>
   assert.ok(drawn.some(a=>a.tint===TINT.good))
   map.show(arena,player)
   const mark=map.markers.find(m=>m.goal?.x===-640&&m.w<40)
-  assert.ok(mark&&mark.x<150&&mark.y<300)
+  assert.ok(mark&&mark.x<220&&mark.y<330)
   map.pick(mark.x/map.size,mark.y/map.size)
   assert.ok(map.view.r<200&&Math.hypot(map.x+640,map.z+336)<.01)
   // The number of a charge shows from nearby, not on the overview.
@@ -396,6 +403,9 @@ test('names on the overview never cover each other, and every district can be cl
 
 test('the overview is painted ahead, so that opening the map only copies it',t=>{
   const {arena,player,map}=open(t,{city:{towers:[tower(28,28)]}})
+  // A clock of its own: how busy this machine is does not count.
+  let clock=1e5
+  t.mock.method(performance,'now',()=>clock+=.02)
   for(let i=0;i<400&&(!map.overview?.scale||map.overview.fresh);i++)map.draw(arena,player,true)
   assert.ok(map.overview.scale>0&&!map.overview.soiled.length)
   const painted=ink(map.overview.ctx)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {flightRun} from './helpers/flight.js'
 import {vec} from '../src/game/common.js'
 import {headingOf} from '../src/game/pilot-tools.js'
-import {HARBOR} from '../src/game/world.js'
+import {sidesAt} from '../src/game/pilot-air-tools.js'
 
 const near=(a,b,by,what)=>assert.ok(Math.abs(a-b)<=by,`${what}: ${a} is not within ${by} of ${b}`)
 const up=u=>vec(0,1,0).applyQuaternion(u.q)
@@ -130,7 +130,9 @@ test('a fall without a rotor is the end of it, though not of the player',t=>{
 })
 
 test('the edge of the world turns it back without a stop, and says why',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),craft=run.launch(u,vec(HARBOR.right-150,90,-200),-Math.PI/2,40)
+  // The world is no box any more: east of the new town it ends sooner than in the hills.
+  const {right}=sidesAt(vec(0,0,-200))
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),craft=run.launch(u,vec(right-150,90,-200),-Math.PI/2,40)
   run.hold('KeyW','ShiftLeft')
   let most=-Infinity,jerk=0,before=craft.v.clone()
   run.step(14,()=>{
@@ -138,7 +140,7 @@ test('the edge of the world turns it back without a stop, and says why',t=>{
     jerk=Math.max(jerk,craft.v.distanceTo(before))
     before.copy(craft.v)
   })
-  assert.ok(most<HARBOR.right+60,`got to ${most}`)
+  assert.ok(most<right+60,`got to ${most}`)
   assert.ok(jerk<.5,`${jerk} m/s in one step`)
   assert.ok(run.player.craft===craft&&craft.hp===craft.maxHp)
   assert.ok(run.seen('notice').some(e=>e.obj===undefined||e.name==='notice'))

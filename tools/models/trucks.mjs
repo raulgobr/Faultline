@@ -4,6 +4,9 @@ import {Cab} from './trucks-cab.mjs'
 import {lorryFrame,tankerFrame} from './trucks-frame.mjs'
 import {bumper,headlight,markers,spoiler} from './trucks-parts.mjs'
 import {container,parcels,timber} from './trucks-loads.mjs'
+import {bales,crumbs,logs,stone,tub} from './trucks-country.mjs'
+import {bus,panes,signs} from './trucks-bus.mjs'
+import {bale,camper,glass as farmGlass,tractor} from './trucks-farm.mjs'
 
 // Lamps along the sides: on the alloy edge of the tank, on the edge of the bed.
 const MARKS={tanker:{sides:[-1.6,1.26,4.1],x:1.215,y:1.46},lorry:{sides:[-1.55,1.45,4.45],x:1.231,y:1.16}}
@@ -32,4 +35,18 @@ export default function*(){
   yield* twice('lorryBox',container,{size:boxes.lorryLoad})
   yield* twice('lorryParcels',parcels,{size:boxes.lorryLoad})
   yield* twice('lorryTimber',timber,{size:boxes.lorryLoad})
+  // On the roads through the country.
+  yield* twice('lorryLogs',logs)
+  yield* twice('tipperTub',tub)
+  yield* twice('tipperStone',stone)
+  yield* twice('tipperEmpty',crumbs,{size:boxes.tipperStone})
+  yield* twice('lorryBales',bales)
+  const lit={close:{shade:false,edge:0},plain:{shade:false}}
+  yield* twice('busBody',bus)
+  yield* twice('busGlass',panes,lit)
+  for(const [name,text] of [['Airport','AIRPORT'],['Meridian','MERIDIAN'],['Harbor','HARBOR 7']])yield* twice('busSign'+name,signs(text),{size:boxes.busSign,...lit})
+  yield* twice('tractorBody',tractor)
+  yield* twice('tractorGlass',farmGlass,lit)
+  yield* twice('tractorBale',bale)
+  yield* twice('camperBody',camper)
 }

@@ -110,7 +110,7 @@ function strike(arena,hit,dir,light=false){
     arena.response?.damage(obj,p,45*(light&&ARMOUR[obj.kind]||share),dir)
   }else if(obj.kind==='falling'){
     obj.damage?.(p,3.8,dir,true)
-  }else{
+  }else if(!obj.nick||obj.nick(share*.55)){
     arena.activate(obj)
     if(!obj.body)return
     obj.unpaid=!!arena.unpaid

@@ -34,6 +34,8 @@ function city(t,areas,x=-690,z=-20){
   }}
 }
 
+// Few people live in the country, and the ring road of the airport is long.
+const quiet={hills:.35,airfield:.2,pinewood:.25,highmoor:.25,goldfield:.25,quarry:.3}
 test('every new district has moving traffic, about two thirds as dense as on the island',()=>{
   const cars=everybody().filter(c=>c.speed&&!c.quay)
   // Cars on one block of a street, both ways.
@@ -42,7 +44,7 @@ test('every new district has moving traffic, about two thirds as dense as on the
   assert.ok(usual>2.8&&usual<3.3)
   for(const a of AREAS){
     const blocks=a.streets.reduce((n,[,,from,to])=>n+to-from,0),part=density(a,blocks)/usual
-    assert.ok(part>(a.id==='hills'?.35:.5)&&part<1.1,`${a.id} ${part.toFixed(2)}`)
+    assert.ok(part>(quiet[a.id]??.5)&&part<(quiet[a.id]?.7:1.1),`${a.id} ${part.toFixed(2)}`)
   }
 })
 

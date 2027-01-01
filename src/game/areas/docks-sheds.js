@@ -26,7 +26,7 @@ const frontsOf=(first,last)=>[0,2,...first?[3]:[],...last?[1]:[]]
 // Calls `dress` for every wall panel: `side` 0 faces +z, 1 +x, 2 -z, 3 -x, `n` counts
 // the bays from the left as one stands before them, `add` hangs parts on the wall. At a
 // `door` one can walk in: that bay needs the glass of a porch, see openings.js.
-function walls(b,dress){
+export function walls(b,dress){
   const doors=entrances(b)
   for(const row of b.rows)for(const tile of row.tiles)if(tile.wall){
     const panes=tile.parts.filter(isPane)

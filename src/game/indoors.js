@@ -2,6 +2,7 @@
 // into the floors, and the storey he is on gets walls, stairs and furniture,
 // with the ones above and below it. All of it is built in small portions, one
 // a step, and taken away again when he has gone. Nothing happens elsewhere.
+import {blame} from './score.js'
 import {H,MAT as M,part,vec,clamp} from './common.js'
 import {floorPlan} from './floor-plan.js'
 import {furnishing} from './furnish.js'
@@ -199,8 +200,11 @@ export class Indoors{
     for(const s of storeys.values())if(s.stale&&s.goods){this.refresh(s);return true}
     return false
   }
-  // After a hit. `layers` says which collision meshes are out of date.
-  refresh(s){
+  // After a hit. What falls out of a broken bay, and who lives there, is on the account
+  // of whoever has broken it.
+  refresh(s){blame(this.arena,s.b.unpaid,()=>this.rebuild(s))}
+  // `layers` says which collision meshes are out of date.
+  rebuild(s){
     if(s.layers===ALL)this.shed(s)
     const {layers}=s
     s.stale=false

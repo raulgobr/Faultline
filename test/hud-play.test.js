@@ -220,7 +220,7 @@ test('menu and pause share the saved difficulty and show the current pursuit lim
   assert.match(read('difficulty-limits'),/2 police cars, 3 tanks and 2 F-16s/)
 })
 
-test('the help names all eight districts, the new keys and the gamepad',t=>{
+test('the help names every district, what is new, the keys of 0.11 and the gamepad',t=>{
   const {page,ui}=open(t)
   ui.show('menu')
   page.querySelectorAll('[data-command="controls"]')[0].click()
@@ -232,6 +232,7 @@ test('the help names all eight districts, the new keys and the gamepad',t=>{
   const real=Object.values(AREAS).map(area=>area.name+' '+side(area)).sort()
   assert.deepEqual(districts.map(([,name,at])=>name+' '+at).sort(),real)
   assert.match(text,/Airport\s*Breakwater Field, south/)
+  for(const part of [/Cable car to the summit\s*Walk in, Highmoor/,/Haul truck, bulldozer\s*Greyrock Quarry/,/25 seconds to get 400 m away/,/W is faster, S slower/])assert.match(text,part)
   for(const part of [/Missions\s*O/,/Upgrades\s*I/,/Sandbox and disasters\s*U/,/Demolition charges\s*0/,/Set them off\s*Y/,/Fly a helicopter or a jet\s*Z/,/Select weapon or power\s*1–0/,/Nose gun\s*E/,/Bombs\s*E/,/Fire\s*RT/,/Flares in an aircraft\s*LBRB/,
     /0 Demolition charges/,/Helicopters\s*Fort Calder helipads/,/Jets\s*Fort Calder airstrip/,/Armed cutter\s*Fort Calder east quay/,
     /Vehicles to drive.*Street, then Reappear.*Press Z to board/,/Incoming missiles come first/,/Hold X to stay on your target/])assert.match(text,part)

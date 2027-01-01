@@ -104,6 +104,7 @@ export function damage(response,u,p,amount,dir=UP,contactImpulse=null){
   u.military=false
   u.wrecked=u.hit=true
   if(!u.offDuty)response.reserve[u.kind]=t+period[u.kind]
+  else response.fort?.lose(u)
   u.crew=null
   response.arena.activate(u)
   if(!u.failing&&!u.dislodged)u.body.setLinvel(u.v,true)
@@ -130,6 +131,7 @@ export function damage(response,u,p,amount,dir=UP,contactImpulse=null){
     if(a.mat===MAT.GLOW)a.mat=MAT.PLAIN
   }
   u.parts=u.full
+  u.unpaid=!!response.arena.unpaid
   response.wrecks.push({u,at:t+24,burst:!u.submerged&&!u.landed,airborne:aircraft&&!u.submerged,unpaid:!!response.arena.unpaid})
   if(!response.arena.unpaid)response.arena.score.destroy(u)
   response.arena.award(u.p,RESCUE[u.kind]?150:u.kind==='fighter'?1500:620,'vehicle')

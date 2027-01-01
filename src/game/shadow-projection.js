@@ -1,26 +1,30 @@
 import {Matrix4,OrthographicCamera} from 'three'
-import {vec,quat,MAT} from './common.js'
+import {vec,quat} from './common.js'
 import {Batch} from './batches.js'
 
 const point=vec(),dims=vec(),q=quat()
-// The far shoreline is static. Bake the actual stepped roofs and wings in
-// a separate sun view once per city, independent of main-camera culling. SHORE
-// counts in texels, whose size in metres does not depend on how much is covered.
-// It reaches as far as the wooded ridges behind the last houses.
-const TEXEL={x:2.515625,y:2.109375}
-export const SHORE={width:2688,height:1024,left:-1274,top:440}
-export function shoreSun(sun){
-  const {width,height,left,top}=SHORE,{x,y}=TEXEL
-  const light=new OrthographicCamera(left*x,(left+width)*x,top*y,(top-height)*y,-400,5900)
-  light.position.copy(sun).multiplyScalar(2755).add(vec(0,128,0))
-  light.lookAt(0,128,0)
+// The sun's view of the whole land as far as the houses on the opposite shores. It
+// holds the given points (landPoints in land-casters.js) as tightly as it can. North
+// is up in it and not the sky: under a high sun the land fills the square that way.
+export const LAND={depth:6000}     // metres from front to back, whatever the sun
+const NORTH=vec(0,0,-1)
+export function landSun(sun,points){
+  const light=new OrthographicCamera(),{x:lo,y:hi}={x:vec(Infinity,Infinity,Infinity),y:vec(-Infinity,-Infinity,-Infinity)}
+  light.up.copy(NORTH)
+  light.position.copy(sun)
+  light.lookAt(0,0,0)
   light.updateMatrixWorld()
+  for(const p of points){
+    point.copy(p).applyMatrix4(light.matrixWorldInverse)
+    lo.min(point)
+    hi.max(point)
+  }
+  const edge=Math.max(8,(hi.x-lo.x)*.004),middle=-(lo.z+hi.z)*.5
+  light.left=lo.x-edge;light.right=hi.x+edge
+  light.bottom=lo.y-edge;light.top=hi.y+edge
+  light.near=middle-LAND.depth*.5;light.far=middle+LAND.depth*.5
+  light.updateProjectionMatrix()
   return new Matrix4().multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse)
-}
-export function shoreCasters(fixed){
-  const group=new Batch()
-  for(const a of fixed)if(a.mat===MAT.FAR)group.add(a.shape,a.p,a.s,a.q)
-  return group
 }
 
 // A bank of small depth views on the same sun axes as the far projection.

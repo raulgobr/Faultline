@@ -139,7 +139,7 @@ export class Trail{
 // One continuous sound out of several trails. Its layers follow whichever is
 // loudest at the ear. When another takes the lead, the old layers fade under
 // it instead of gliding across the sky to a new place and pitch.
-class Lead{
+export class Lead{
   // Every change glides for `glide` seconds, so the trail is asked for what is
   // heard that much later. Otherwise pitch would limp behind the flight.
   constructor(trails,glide,layers){
@@ -208,7 +208,7 @@ class Lead{
     }
   }
 }
-const layer=spec=>({level:0,hz:0,pitch:1,smooth:0,glide:0,delay:0,from:null,solid:true,...spec})
+export const layer=spec=>({level:0,hz:0,pitch:1,smooth:0,glide:0,delay:0,from:null,solid:true,...spec})
 
 // Levels at the ear. The low roar goes out almost evenly and announces a jet
 // from a kilometre away, although it comes in with little thrust. The tearing

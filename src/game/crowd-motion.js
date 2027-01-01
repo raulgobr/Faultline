@@ -1,5 +1,7 @@
 import {vec,clamp,TAU} from './common.js'
 import {curbDistance} from './crowd-routing.js'
+import {inCountry} from './crowd-streets.js'
+import {heightAt} from './terrain.js'
 import {gait,measure,smooth,swingFoot,stanceFoot,cadence} from './crowd-gait.js'
 import {manner} from './crowd-manner.js'
 export {strideLength,grounded} from './crowd-gait.js'
@@ -130,6 +132,7 @@ const pose={p:vec(),face:vec(),phase:0,speed:0,turn:0,push:0,feet:null}
 function surface(x,z,field){
   const y=field?.heightAt(x,z)
   if(y!=null)return y
+  if(inCountry(x,z))return heightAt(x,z)
   const edge=curbDistance(x,z)
   return edge<0?.02:edge<.39?.26:.22
 }
@@ -242,6 +245,9 @@ function aim(foot,face,toe){
 }
 
 const lift=t=>smooth(clamp(t,0,1))
+// Whoever stands higher than this does not stand on a pavement, and if the ground that has
+// been dug up lies this far below them, they stand on a floor above it.
+const DECK=.27,BELOW=1
 // Through the air nobody strides on. The feet stay under the body where they
 // left the ground, from there the legs begin to hang, and after the landing
 // they are set down afresh.
@@ -264,9 +270,11 @@ export function displayWalk(a,view,dt,lod,field,placed=false){
   if(a.airborne)return aloft(a,m)
   const t=m.span&&!view.resetMotion?clamp((a.pending+(view.alpha??1)*dt)/m.span,0,1):1
   pose.p.lerpVectors(m.p,a.p,t)
-  // Rubble and floors carry the feet at the height of the body.
-  const {x,z}=pose.p,flat=!!a.indoor||!!a.onRubble
-  if(lod<2&&!flat)pose.p.y=field?.heightAt(x,z)??(.02+.2*lift(.5+curbDistance(x,z)/.96))
+  // Rubble, boards and the floors of a hall carry the feet at the height of the body.
+  // The rim of a crater is as high, but there every foot finds its own height.
+  const {x,z}=pose.p,hill=inCountry(x,z),dug=lod<2&&field?field.heightAt(x,z)??null:null
+  const flat=!!a.indoor||!!a.onRubble||!hill&&a.p.y>DECK&&(dug===null||a.p.y-dug>BELOW)
+  if(lod<2&&!flat)pose.p.y=dug??(hill?heightAt(x,z):.02+.2*lift(.5+curbDistance(x,z)/.96))
   if(placed)return pose
   pose.face.lerpVectors(m.face,a.face,t).normalize()
   if(pose.face.lengthSq()<.5)pose.face.copy(a.face)

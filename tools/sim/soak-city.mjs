@@ -113,6 +113,7 @@ export class Game{
       const speed=obj.contactSpeed||obj.velocity?.length()||size*.55
       device.landing(.5*(obj.mass||obj.liveVolume||8)*speed*speed,p,player)
     }
+    fx.unpaid=!!arena?.unpaid
     fx.emit(kind,p,size,player.eye,dir,obj)
     arena?.dust?.event(kind,p,size,dir,obj)
     arena?.crowd?.event(kind,p,size,dir,obj)

@@ -5,7 +5,9 @@ import {district,makeTower} from '../src/game/district.js'
 import {signalPhase,light,traffic,updateCar,updateSignals} from '../src/game/traffic.js'
 import {approachCrossing} from '../src/game/crowd-routing.js'
 import {GroundLight} from '../src/game/ground-light.js'
-import {shoreSun,shoreCasters} from '../src/game/shadow-projection.js'
+import {landSun} from '../src/game/shadow-projection.js'
+import {LandCasters,farHouse} from '../src/game/land-casters.js'
+import {LANDS} from '../src/game/world.js'
 import {BlockMap,MAP,SURFACE} from '../src/render/block-map.js'
 import {vehicleShapes} from '../src/game/automotive.js'
 import {coach} from '../src/game/automotive-coach.js'
@@ -80,11 +82,14 @@ test('R056 storefront light starts outside each threshold and goes out with the 
 test('R060 static depth projection covers the far buildings and preserves light-ray depth order',()=>{
   const city=district()
   const sun=vec(.817,.376,-.571).normalize()
-  const matrix=shoreSun(sun)
-  const group=shoreCasters(city.fixed)
-  const buildings=city.fixed.filter(a=>a.mat===MAT.FAR)
+  const land=new LandCasters({city:{fixed:city.fixed.filter(a=>a.mat===MAT.FAR)}})
+  const matrix=landSun(sun,land.points)
+  const buildings=city.fixed.filter(farHouse)
   assert.ok(buildings.length>600)
-  assert.equal([...group.shapes.values()].reduce((s,a)=>s+a.count,0),buildings.length)
+  assert.equal([...land.batch.shapes.values()].reduce((s,a)=>s+a.array.subarray(0,a.count*16).filter((v,i)=>i%16===4&&v>0).length,0),buildings.length)
+  // Left out are the ridges on the horizon and what stands a kilometre from all land.
+  const away=p=>Math.min(...LANDS.map(l=>Math.hypot(Math.max(l.left-p.x,0,p.x-l.right),Math.max(l.top-p.z,0,p.z-l.bottom))))
+  for(const a of city.fixed)if(a.mat===MAT.FAR&&!farHouse(a))assert.ok(a.shape.startsWith('ridge')||away(a.p)>800,a.shape+' at '+[a.p.x,a.p.z])
   for(const b of buildings){
     const p=b.p.clone().applyMatrix4(matrix)
     assert.ok(Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<1)

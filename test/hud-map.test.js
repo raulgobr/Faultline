@@ -123,7 +123,7 @@ test('an ambulance and a landing craft look different from everything that hunts
 })
 
 test('a landing craft shows at the edge of the overview before it reaches the harbor',t=>{
-  const craft={p:vec(40,0,880),q:rot(0,1.57),hp:200,ramp:0,cargo:[]},crew={kind:'truck',hp:90,p:craft.p,v:vec(),aboard:craft}
+  const craft={p:vec(40,0,1560),q:rot(0,1.57),hp:200,ramp:0,cargo:[]},crew={kind:'truck',hp:90,p:craft.p,v:vec(),aboard:craft}
   const {map,arena,player}=chart(t,{landings:[craft]}),half=300,seen=[]
   arena.response={units:[crew]}
   // The square goes from 0 to 600 on the page. Where is something red, in these pixels?
@@ -146,8 +146,8 @@ test('a landing craft shows at the edge of the overview before it reaches the ha
   // In the harbor south of the island it is where it is, and gone when it is far out.
   craft.p.set(40,0,350)
   assert.equal(watch().length,1)
-  assert.ok(seen[0][0]>305&&seen[0][0]<320&&seen[0][1]>445&&seen[0][1]<465)
-  craft.p.set(40,0,1000)
+  assert.ok(seen[0][0]>305&&seen[0][0]<320&&seen[0][1]>415&&seen[0][1]<430)
+  craft.p.set(40,0,1700)
   assert.equal(watch().length,0)
 })
 
@@ -176,11 +176,11 @@ test('the cross of a broken bridge lies on its gap, an intact one has none',t=>{
 
 test('the legend draws every kind of mark with the code of the map',t=>{
   const {page}=chart(t),names=page.querySelectorAll('[data-mark]').map(el=>el.dataset.mark)
-  assert.deepEqual([...names].sort(),['ambulance','army','boat','bridge','crew','dark','fire','flood','goal','petrol','police','ride','tornado','walker','you'])
+  assert.deepEqual([...names].sort(),['ambulance','army','boat','bridge','burnt','crew','dark','fire','flood','goal','petrol','plane','police','reactor','ride','tornado','walker','you'])
   for(const name of names){
     const r=recorder()
     legend(r.c,name)
     assert.ok(r.list.length>0,name)
   }
-  assert.ok(page.querySelector('.map-legend').textContent.replace(/\s+/g,' ').length<140)
+  assert.ok(page.querySelector('.map-legend').textContent.replace(/\s+/g,' ').length<160)
 })

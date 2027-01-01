@@ -1,11 +1,13 @@
-import {CENTRAL,EAST,HILLS,NORTH,SOUTH,WEST} from './world.js'
+import {CENTRAL,EAST,FIELD,FIELD_EAST,FIELD_WEST,GOLDFIELD,HIGHMOOR,HILLS,MERIDIAN,NORTH,PINEWOOD,QUARRY,SOUTH,WEST} from './world.js'
 import {GATE,crossings,isOpen,stretches,streetAt} from './street-net.js'
 
 // The shores share their drivers over the bridges. So that none of them runs
 // empty in the long run, a driver prefers the direction in which there is more
 // room, compared with the beginning. Whoever is on a bridge or a dam counts for
-// no shore.
-const SHORES=[CENTRAL,NORTH,WEST,EAST,SOUTH,HILLS],BETWEEN=SHORES.length
+// no shore. From the seventh on they are the places of the larger world, to which
+// no tunnel leads straight: see homecomer() in newcomers.js.
+export const SHORES=[CENTRAL,NORTH,WEST,EAST,SOUTH,HILLS,FIELD_EAST,FIELD_WEST,FIELD,MERIDIAN,PINEWOOD,HIGHMOOR,GOLDFIELD,QUARRY]
+const BETWEEN=SHORES.length
 export const ISLAND=0
 // The shore at the far end of bridge k, as an index into SHORES.
 const beyond=[1,2,4,3]

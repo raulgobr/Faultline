@@ -64,9 +64,10 @@ async function disaster(stage,kind){
 }
 // Nobody has fired a shot, so nothing of this may count for the player.
 async function blameless(stage,was){
-  const {score,level,counts}=await stage.state()
+  const {score,level,counts,alarm}=await stage.state()
   const paid=Object.entries(counts).map(([kind,n])=>[kind,n-(was.counts[kind]??0)]).filter(([,n])=>n>0).map(([kind,n])=>n+' '+kind)
-  stage.check(score-was.score<1&&!level,'nobody blames the player for it',Math.round(score-was.score)+' damage points and '+level+' stars for the player: '+paid.join(', '))
+  stage.check(score-was.score<1&&!level,'nobody blames the player for it',Math.round(score-was.score)+' damage points and '+level+' stars for the player: '+paid.join(', ')+
+    (alarm?'; first report after '+alarm.t.toFixed()+' s, '+alarm.amount+' from '+alarm.from:''))
 }
 async function worst(stage,kind,before){
   if(kind==='flood'){

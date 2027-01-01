@@ -1,6 +1,6 @@
 import R from '@dimforge/rapier3d-simd-compat'
 import {vec,quat,rot,clamp,UP} from './common.js'
-import {WATER} from './world.js'
+import {WATER,groundAt} from './world.js'
 import {clearAerial} from './navigation.js'
 import {headingOf,stepOut} from './pilot-tools.js'
 import {flyRotor,rotorState,FEEL as ROTOR_FEELS} from './pilot-air-rotor.js'
@@ -99,9 +99,10 @@ export const wings={
     if(player.craft!==craft)return
     craft.v.copy(jet?u.v:u.body.linvel())
     if(!jet)u.v.copy(craft.v)
-    // Whatever is too far down for the ray that feels for the ground: the height over the streets.
+    // Whatever is too far down for the ray that feels for the ground: the height over the
+    // streets, or over the hill below.
     const {height}=craft.flight,feels=jet?JET_FEELS:ROTOR_FEELS
-    craft.height=height<feels?height:Math.max(feels,u.p.y-u.s.y*.5)
+    craft.height=height<feels?height:Math.max(feels,u.p.y-Math.max(0,groundAt(u.p.x,u.p.z))-u.s.y*.5)
     if(!jet)craft.warning=craft.flight.blades<4?'Rotor damaged':''
     if(!craft.warning&&craft.hp<craft.maxHp*DOOMED)craft.warning=`On fire. ${inputLabel('KeyZ')} to bail out`
     u.viewDistance=0

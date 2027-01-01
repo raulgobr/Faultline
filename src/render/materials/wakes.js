@@ -63,7 +63,8 @@ float splashes(vec2 p,inout vec2 slope,inout float air,float froth){
     slope+=away*(.42*life*sqrt(life)*packet*cos(behind*k));
     // Churned water: upwelling smooths the chop and leaves a torn sheet.
     float core=1.-smoothstep(.35,1.,r/max(front,.1)+.5*(froth-.5));
-    float sheet=life*core*(.55+.6*life);
+    // What a whole reactor has pushed away is a swell with foam on it, not a white sheet.
+    float sheet=life*core*(.55+.6*life)*(f.w>40.?.46:1.);
     float ring=life*life*exp(-sq((r-front+(froth-.5)*.5*f.w)/(.18+.12*f.w)));
     foam=max(foam,tornFoam(max(sheet,ring*.9),froth));
     air=max(air,max(core*life,ring));

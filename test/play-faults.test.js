@@ -4,6 +4,7 @@ import R from '@dimforge/rapier3d-simd-compat'
 import {Arena} from '../src/game/arena.js'
 import {ID,UP,vec} from '../src/game/common.js'
 import {swallow} from '../src/game/burial.js'
+import {blame} from '../src/game/score.js'
 import {Physics,stepSize as dt} from '../src/game/physics.js'
 import {Player} from '../src/game/player.js'
 import {closeSystems,createSystems} from '../src/game/systems.js'
@@ -111,4 +112,35 @@ test('a driver who runs into what a storm has left there is not the doing of the
   arena.damageVehicle(shot,shot.p.clone(),UP,.5)
   arena.wreck(shot)
   assert.equal(counts.traffic,before+1,'shot in the middle of it')
+})
+
+test('a car that is already loose goes up on the account of whoever lit it first',t=>{
+  const arena=new Arena()
+  t.after(()=>arena.dispose())
+  const cars=arena.cars.filter(c=>c.body&&!c.wrecked),{counts}=arena.score
+  for(const unpaid of [true,false]){
+    const car=cars.pop(),before=counts.traffic
+    arena.activate(car)
+    blame(arena,unpaid,()=>arena.ignite(car,.5))
+    blame(arena,!unpaid,()=>arena.ignite(car,5))
+    arena.wreck(car)
+    assert.ok(car.wrecked)
+    assert.equal(counts.traffic-before,unpaid?0:1,unpaid?'the fire in the woods':'the player')
+  }
+})
+
+test('what an untouched car breaks when it goes up in a disaster counts for nobody',t=>{
+  const arena=new Arena(),cars=arena.cars.filter(c=>c.body&&!c.wrecked),blamed=[]
+  t.after(()=>arena.dispose())
+  arena.blast=()=>blamed.push(arena.unpaid)
+  const burst=(upsets,mark)=>{
+    const car=Object.assign(cars.pop(),{unpaid:mark})
+    arena.disasters={upsets}
+    arena.activate(car)
+    arena.wreck(car)
+    return blamed.pop()
+  }
+  assert.equal(burst(true),true,'a car that the flood has carried into a wall')
+  assert.equal(burst(true,false),false,'one that the player has shot in the middle of it')
+  assert.equal(burst(false),false,'one on a dry day')
 })

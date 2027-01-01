@@ -1,5 +1,6 @@
 import {vec,PITCH,seeded} from './common.js'
 import {onLand,WATER} from './world.js'
+import {above} from './terrain-contact.js'
 import {buildGoliath,joints} from './boss-model.js'
 import {advanceWalk,follow,hang,poseHull,standAt,stampAt,PACE} from './boss-walk.js'
 import {Route} from './boss-route.js'
@@ -29,6 +30,9 @@ const FAR=260                     // metres from which nobody misses one that ca
 const STAMPS=[8,13],STAMPING=33   // seconds between two stamps, and how close
 const DETAIL=[135,150]            // metres
 const LEFT=4                      // stars that are left afterwards
+// A substation that blows up this close, in metres, stops it for so many seconds. The
+// box at a street corner is too small for that.
+const ARC=25,STUNNED=6,YARD=1.8
 const PRICE=12000
 const NOTHING=vec(0,-90,0)
 
@@ -39,11 +43,12 @@ class Goliath{
     this.mark={kind:'boss',boss:this,p:vec(),v:vec(),s:vec(3,3,3),q:null,hp:0,maxHp:TOUGH}
   }
   get alive(){return this.state==='rising'||this.state==='hunt'||this.state==='leaving'}
+  get stunned(){return this.arena.time<this.stunnedUntil}
   get ready(){return this.state==='away'&&this.arena.time>=this.readyAt}
   // Whether it may fight: it sees the same player as everybody else.
   get engaged(){
     const {response,score}=this.arena
-    return this.state==='hunt'&&!!response&&!response.hidden&&!(this.player.arrival>0)&&!score.ended
+    return this.state==='hunt'&&!this.stunned&&!!response&&!response.hidden&&!(this.player.arrival>0)&&!score.ended
   }
   // Its searching light counts as a witness, see sighted() in response.js.
   get watching(){return this.engaged&&!!this.guns?.sees}
@@ -64,7 +69,7 @@ class Goliath{
     if(!from)return false
     this.model=buildGoliath(this)
     Object.assign(this,{state:'rising',bornAt:t,maxHp:TOUGH,hp:TOUGH,store:STORE,broken:0,blast:{at:-1,p:vec(),size:9.6,done:0},
-      tipAt:0,hitAt:-Infinity,ventedAt:-Infinity,provokedUntil:0,calmSince:t,planAt:0,stamping:-1,stampAt:t+14,retreat:false,
+      tipAt:0,hitAt:-Infinity,ventedAt:-Infinity,provokedUntil:0,stunnedUntil:0,arcAt:0,calmSince:t,planAt:0,stamping:-1,stampAt:t+14,retreat:false,
       prints:[],strides:0,bites:0,biteAt:0,gnawed:0,turn:0,surveyAt:0,sweepAt:0,steelAt:0,rammedAt:0,near:null,fall:null,goal:player.eye.clone(),
       goneAt:0,called:!this.wanted})
     for(const leg of this.model.legs)leg.hp=KNEE
@@ -119,6 +124,7 @@ class Goliath{
     poseGuns(this)
     follow(this,dt)
     if(this.state!=='rising')crush(this)
+    if(this.stunned)this.arcs(t)
     this.busy=false
     this.place()
     this.detail()
@@ -149,7 +155,7 @@ class Goliath{
     this.standing=this.state==='hunt'&&!this.retreat&&g.sees&&d<(this.standing?FOLLOW:STAND)&&onLand(w.at.x,w.at.z)
     this.stamp(t,d)
     const next=this.route.toward(w.at),off=next?Math.hypot(next.x-w.at.x,next.z-w.at.z):0
-    const halt=this.standing||this.stamping>=0||off<1.5
+    const halt=this.standing||this.stamping>=0||off<1.5||this.stunned
     // It comes to a halt while the great gun winds up, for the shot has to sit.
     const pace=halt?0:g.held?PACE*.3:PACE
     advanceWalk(this,dt,halt||!next?w.yaw:Math.atan2(w.at.x-next.x,w.at.z-next.z),pace)
@@ -198,7 +204,7 @@ class Goliath{
       if(legs[this.stamping].planted){this.stamping=-1;this.stampAt=t+STAMPS[0]+random()*(STAMPS[1]-STAMPS[0])}
       return
     }
-    if(t<this.stampAt||!this.engaged||w.kneeling||d>STAMPING||player.eye.y>14||this.guns.charge)return
+    if(t<this.stampAt||!this.engaged||w.kneeling||d>STAMPING||above(player.eye)>14||this.guns.charge)return
     if(legs.some(a=>!a.planted))return
     let best=-1,least=Infinity
     legs.forEach((leg,i)=>{
@@ -218,18 +224,36 @@ class Goliath{
   }
   // The feet of others have to be somewhere as well.
   occupied(x,z){
-    for(const u of this.arena.response?.units??[])if(u.p&&u.hp>0&&u.p.y<4&&(u.p.x-x)**2+(u.p.z-z)**2<17)return true
+    for(const u of this.arena.response?.units??[])if(u.p&&u.hp>0&&above(u.p)<4&&(u.p.x-x)**2+(u.p.z-z)**2<17)return true
     return false
   }
   // Damage of every kind, see boss-armor.js.
   struck(o,p,amount,dir,share,forced){return struck(this,o,p,amount,dir,forced)}
   event(kind,p,size){
+    if(kind==='transformerBlow'&&size>=YARD)this.short(p)
     if(kind!=='blast'||!this.model)return
     const {blast}=this
     blast.at=this.arena.time
     blast.p.copy(p)
     blast.size=size
     blast.done=0
+  }
+  // The current goes into the nearest steel. It stands there with open radiators and
+  // does not see or fire. What it tramples itself is no trick of the player.
+  short(p){
+    const {arena,guns}=this
+    if(!this.alive||this.state==='rising'||arena.unpaid||Math.hypot(p.x-this.p.x,p.z-this.p.z)>ARC)return
+    const again=this.stunned
+    this.stunnedUntil=arena.time+STUNNED
+    guns.cooledAt=Math.max(guns.cooledAt,this.stunnedUntil)
+    if(!again)arena.emit('notice',this.p.clone(),1,null,{text:'Goliath stands still',sub:'The surge has opened its cooling vents',tone:'good'})
+  }
+  // Arcs run over its steel until its own current is back.
+  arcs(t){
+    if(t<this.arcAt)return
+    this.arcAt=t+.28
+    const {random,model:{hull}}=this,at=vec((random()-.5)*hull.s.x,(random()-.3)*hull.s.y,(random()-.5)*hull.s.z)
+    this.arena.emit('spark',at.applyQuaternion(hull.q).add(hull.p),2.6)
   }
   kneel(){
     this.walk.kneeling=true
@@ -322,6 +346,7 @@ class Goliath{
     if(!this.alive&&this.state!=='falling')return null
     const {guns:g}=this
     const text=this.state==='falling'?'Going down':this.state==='rising'?'Rising from the harbor':
+      this.stunned?'Stunned. The cooling vents are open':
       this.state==='leaving'&&!this.walk.kneeling?'Withdrawing to the harbor':g?.charge?'Charging. The cooling vents are open':
       g?.vents>.45?'The cooling vents are open':this.broken>1?'On its knees':this.broken?'One knee broken':'Aim for the knees'
     return {id:'boss',title:this.title,text,bar:Math.max(0,this.hp/this.maxHp),tone:'bad'}

@@ -2,7 +2,7 @@ import {Euler,Matrix4} from 'three'
 import {vec,quat,clamp} from './common.js'
 import {THIGH,SHIN,ANKLE,HIPS} from './boss-mesh.js'
 import {poseRam} from './boss-model.js'
-import {onLand} from './world.js'
+import {groundAt as streetAt,onLand} from './world.js'
 
 // How Goliath walks. The feet stand still on whatever is under them, one pair across
 // the corners swings while the other carries, and the hull follows its feet like a
@@ -45,13 +45,13 @@ const STATIC=(1<<16)|1,SKY=26,down=vec(0,-1,0),high=vec()
 let owners=null
 const firm=c=>!!FIRM[owners.get(c.handle)?.kind]
 export function groundAt(arena,x,z){
-  const {physics}=arena
-  high.set(x,SKY,z)
+  const {physics}=arena,sky=SKY+Math.max(0,streetAt(x,z))
+  high.set(x,sky,z)
   if(!physics?.first)return onLand(x,z)?arena.streetHeight?.(high)??0:BED
   owners=physics.targets
-  const hit=physics.first(high,down,SKY-BED,STATIC,null,firm,true)
+  const hit=physics.first(high,down,sky-BED,STATIC,null,firm,true)
   owners=null
-  return hit?SKY-hit.timeOfImpact:onLand(x,z)?arena.streetHeight(high):BED
+  return hit?sky-hit.timeOfImpact:onLand(x,z)?arena.streetHeight(high):BED
 }
 
 // The edge of a quay carries nobody.

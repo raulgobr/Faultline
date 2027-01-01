@@ -84,13 +84,17 @@ test('Vertex outputs and fragment inputs agree in name, type and interpolation',
 // GLSL and JavaScript agree on the syntax of this switch. Ask it about a part
 // of a building, high above anything that lies on the ground.
 // The sheets of the power station, army paint, armour and Goliath are told by their seed, which is 0 here.
-const choices=new Function('id','seed','device','w','mod','plantPart','armyPart','armoured','onGoliath',materialMain.replace(/(\w+)\(s\);/g,'return "$1";'))
-const choose=id=>choices(id,0,0,{x:0,y:30,z:0},(a,b)=>a%b,code=>id===19&&code>=100,()=>false,()=>false,()=>false)
+// Whatever the switch asks is answered with no, except `yes` and the sheets of the power station.
+const questions=[...new Set([...materialMain.matchAll(/\b(\w+)\(/g)].map(m=>m[1]))].filter(n=>!/^(if|mod)$|Surface$/.test(n))
+const choices=new Function('id','seed','device','w','mod',...questions,materialMain.replace(/(\w+Surface)\(s\b[^;]*;/g,'return "$1";'))
+const choose=(id,yes)=>choices(id,0,0,{x:0,y:30,z:0},(a,b)=>a%b,...questions.map(q=>code=>q===yes||q==='plantPart'&&id===19&&code>=100))
 test('Every material of the game reaches a surface function of its own',()=>{
-  const defined=new Set(declarations(materialSource).filter(d=>d.kind==='function'&&d.signature==='Surface').map(d=>d.name))
+  const defined=new Set(declarations(materialSource).filter(d=>d.kind==='function'&&/^Surface\b/.test(d.signature)).map(d=>d.name))
   // Crater earth has no name in MAT. Facades come in six styles.
   const ids=new Set([...Object.values(MAT),39,...Array.from({length:6},(_,i)=>MAT.FACADE+i)])
   for(const id of ids)assert.ok(defined.has(choose(id)),'material '+id+' calls '+choose(id))
+  for(const q of questions)assert.ok(defined.has(choose(0,q)),q+' leads to '+choose(0,q))
+  assert.equal(choose(0,'airlinerPart'),'airlinerSurface')
   // Plain parts, concrete, roofs, broken walls, brick and timber belong to
   // the building itself. Everything else must not look like concrete.
   const fallback=choose(-1),own=new Set([MAT.PLAIN??0,MAT.CONCRETE,MAT.ROOF,MAT.WALL,MAT.BRICK,MAT.WOOD,31,34,35,36,38])

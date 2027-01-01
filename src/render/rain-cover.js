@@ -2,6 +2,7 @@ import {Matrix4} from 'three'
 import {vec} from '../game/common.js'
 import {fallSpeed} from '../game/weather.js'
 import {WATER} from '../game/world.js'
+import {BIOME,biomeAt,heightAt,normalAt} from '../game/terrain.js'
 
 // What keeps the rain off. The city around the player is drawn once more, seen
 // from high above, a few times a second and only while it rains. A drop
@@ -22,6 +23,7 @@ export const coverGLSL=`
 uniform sampler2D coverMap;
 uniform mat4 coverVP;
 uniform vec4 coverWay;        // way of the drops, metres between the two planes
+uniform vec4 coverGround;     // the ground as a plane over x and z, metres from it down to water
 // Metres that p lies behind the first thing in the way of the drops there.
 float underCover(vec3 p){
   vec3 c=(coverVP*vec4(p,1.)).xyz*.5+.5;
@@ -29,17 +31,18 @@ float underCover(vec3 p){
   return (c.z-texelFetch(coverMap,ivec2(c.xy*vec2(textureSize(coverMap,0))),0).r)*coverWay.w;
 }
 // The place where the drops end that would fall on this point of the street.
-// Without ground below they reach the water. a tells whether there was a map.
+// Without ground below they reach the water, in the hills the slope itself, which is
+// not in the map. a tells whether there was a map.
 vec4 landing(vec2 street){
-  vec3 p=vec3(street.x,0.,street.y),c=(coverVP*vec4(p,1.)).xyz*.5+.5;
+  vec3 p=vec3(street.x,dot(coverGround.xyz,vec3(street,1.)),street.y),c=(coverVP*vec4(p,1.)).xyz*.5+.5;
   if(any(greaterThan(abs(c.xy-.5),vec2(.499))))return vec4(p,0.);
   float d=texelFetch(coverMap,ivec2(c.xy*vec2(textureSize(coverMap,0))),0).r;
-  float way=d>=1.?${(-WATER).toFixed(2)}/-coverWay.y:(d-c.z)*coverWay.w;
+  float way=d>=1.?coverGround.w/-coverWay.y:(d-c.z)*coverWay.w;
   return vec4(p+coverWay.xyz*way,1.);
 }
 `
 
-const side=vec(),up=vec(),north=vec(0,0,-1)
+const side=vec(),up=vec(),north=vec(0,0,-1),slope=vec()
 
 export class RainCover{
   constructor(ctx){
@@ -48,6 +51,7 @@ export class RainCover{
     this.matrix=new Matrix4()
     this.way=vec(0,-1,0)
     this.packed=new Float32Array(4)
+    this.ground=new Float32Array([0,0,0,-WATER])
     this.at=vec(Infinity,0,0)
     this.last=-Infinity
   }
@@ -82,6 +86,7 @@ export class RainCover{
     draw(scene.mounted,matrix,true)
     // Tunnels and the shores further out are kept apart from the city.
     for(const {batch,center,radius} of scene.far)if(Math.hypot(center.x-eye.x,center.z-eye.z)<radius+HALF)draw(batch,matrix,true)
+    for(const sector of scene.sectors?.close??[])draw(sector.batch,matrix,true)
   }
   aim(eye,{air,rain}){
     const {way,matrix,map}=this
@@ -94,6 +99,15 @@ export class RainCover{
     matrix.set(side.x/HALF,side.y/HALF,side.z/HALF,-u/HALF, up.x/HALF,up.y/HALF,up.z/HALF,-v/HALF,
       2*way.x/range,2*way.y/range,2*way.z/range,-2*w/range-1, 0,0,0,1)
     this.packed.set([way.x,way.y,way.z,range])
+    this.level(eye)
   }
-  bind(p){return p.tex('coverMap',this.map.depth).set('coverVP',this.matrix.elements).set('coverWay',this.packed)}
+  // The streets lie at zero. A hillside is taken for a plane through the place of the player.
+  level({x,z}){
+    const height=heightAt(x,z)
+    if(height<1||biomeAt(x,z)===BIOME.FLAT)return this.ground.set([0,0,0,-WATER])
+    normalAt(x,z,slope)
+    const east=-slope.x/slope.y,south=-slope.z/slope.y
+    this.ground.set([east,south,height-east*x-south*z,0])
+  }
+  bind(p){return p.tex('coverMap',this.map.depth).set('coverVP',this.matrix.elements).set('coverWay',this.packed).set('coverGround',this.ground)}
 }

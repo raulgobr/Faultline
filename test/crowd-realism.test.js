@@ -196,6 +196,24 @@ test('R010 losing the final storey transfers grounded residents to free fall wit
   assert.ok(Math.abs(high.p.y-b.base)<.01)
 })
 
+test('whoever falls to their death while a disaster rages is its victim',()=>{
+  for(const upsets of [true,false]){
+    const b=tower(),c=fixture(b),{arena}=c,counted=[]
+    Object.assign(arena,{disasters:{upsets},score:{casualty(){counted.push(!arena.unpaid)}}})
+    const a=c.add(vec(b.x,b.base+H*5,b.z))
+    a.indoor=b
+    c.indoors++
+    a.cover=a.p.clone()
+    c.step(dt,eye)
+    b.rows.length=0
+    b.crown=[]
+    b.top=b.base
+    for(let i=0;i<146;i++)c.step(dt,eye)
+    assert.ok(a.dead)
+    assert.deepEqual(counted,[!upsets])
+  }
+})
+
 test('R041 an intact window loses its resident, desk and chair when only the supporting slab breaks',()=>{
   const b=tower(),c=fixture(b)
   const block=c.occupants.walls.get(b)

@@ -129,10 +129,16 @@ test('One draw after the other needs nothing but its first row and its mesh',()=
   for(let i=0;i<40;i++)crowd.add(vec(i%15*.8-5,.02,14-(i/15|0)*2))
   picture()
   renderer.nextShadow=-1 // both maps in one picture
-  const before={...gl.calls},draws=picture()
+  const lists=new Map(),send=gl.uniform4fv
+  gl.uniform4fv=function(place,list){
+    lists.set(place.u.name,(lists.get(place.u.name)??0)+1)
+    return send.call(this,place,list)
+  }
+  const draws=picture()
   assert.ok(new Set(crowd.bodies.groups.slice(0,crowd.bodies.used).map(g=>g.model)).size>2,'several models')
   assert.ok(draws.every(d=>d.reads.some(([u])=>u.name==='restPose')))
-  assert.ok(gl.calls.uniform4fv-before.uniform4fv<draws.length,'no lists of joints')
+  // What the scene itself needs comes once in each pass, and nothing with the draws.
+  assert.ok(Math.max(...lists.values())<=2&&![...lists.keys()].some(name=>/joint|bone|rest/i.test(name)),'no lists of joints')
   // The row of a person leads to the joints of their model.
   const {library}=renderer.people,rests=library.rests(),{rows,groups,used}=crowd.bodies
   for(const {from,count,model} of groups.slice(0,used))for(let row=from;row<from+count;row++)

@@ -107,7 +107,7 @@ export class Library{
   // wrong on a young face, but an older face goes with almost any hair.
   unlike(m,look,style){
     const {clothes}=m,wanted=wish(style,look),grey=style.hair===GREY
-    return (clothes&&(clothes==='suit')!==(wanted==='suit')||unfit(style,clothes)?9:clothes===wanted?0:.35)+
+    return (clothes&&(clothes==='suit')!==(wanted==='suit')||unfit(style,clothes,m.name)?9:clothes===wanted?0:.35)+
       (m.old===grey?0:grey?.9:.1)+(m.skin===undefined?0:apart(m.skin,style.skin)/300)+1.2*chance(look.seed+look.turn,m.index)
   }
 }

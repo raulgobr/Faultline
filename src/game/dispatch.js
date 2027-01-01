@@ -389,7 +389,7 @@ function strayed(u,r){
 }
 
 // Nothing carries the vehicle any more. The solver takes over at its speed.
-function release(arena,u){
+export function release(arena,u){
   if(!u.body||!arena.activate){stage(u.route,u,arena.time);return}
   arena.activate(u)
   u.body.setLinvel(u.v,true)

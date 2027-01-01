@@ -1,4 +1,4 @@
-import {onLand,WATER} from './world.js'
+import {groundAt,onLand,WATER} from './world.js'
 
 // Height of whatever a falling block would land on, without the bridges and
 // buildings that have their own contact. Piles count as ground once they
@@ -14,7 +14,7 @@ export function footing(arena){
   for(const r of piles)crest=Math.max(crest,r.p.y+r.s.y)
   return {towers:arena.city.towers,crest,level(x,z){
     if(!onLand(x,z))return bed
-    let y=arena.craters?.heightAt(x,z)??.16
+    let y=arena.craters?.heightAt(x,z)??(groundAt(x,z)||.16)
     for(const r of piles){
       if(Math.abs(x-r.p.x)>r.s.x*.5||Math.abs(z-r.p.z)>r.s.z*.5||r.p.y+r.s.y<=y)continue
       for(let i=r.steps.length-1;i>=0;i--){

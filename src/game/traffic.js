@@ -6,8 +6,9 @@ import {northGrid} from './world.js'
 import {light} from './signals.js'
 import {steerWheels} from './car-motion.js'
 import {styleOf,panel,cabin,commuter,isTruck,PAINT} from './automotive-parts.js'
-import {civilNet} from './street-net.js'
+import {civilNet,streetUnder} from './street-net.js'
 import {districtDrivers,paintOf} from './district-traffic.js'
+import {LOOKS} from './ramp-vehicles.js'
 export {light,signalPhase,updateSignals} from './signals.js'
 export {roadHazards,TrafficGrid} from './traffic-grid.js'
 export {updateCar} from './car-motion.js'
@@ -183,10 +184,10 @@ export function traffic(city) {
   if(city?.expanded)sideTraffic(city,cars,spawn,net)
   // Customers of the petrol stations stand on the forecourt, off every lane.
   for(const {customers} of [...city?.petrol??[],...city?.yards??[]])for(const {p,turn,kind} of customers){
-    const n=cars.length,paint=kind==='tanker'?0x2f6f73:kind==='cab'?0xffba24:seededChoice(rng,PAINT)
+    const n=cars.length,paint=kind==='tanker'?0x2f6f73:kind==='cab'?0xffba24:LOOKS[kind]?.paint??seededChoice(rng,PAINT)
     const model=new StreetCar(paint,kind,n,false),axis=Number(Math.abs(Math.sin(turn))>.5)
     cars.push(Object.assign(model,{p:vec(p.x,p.y+model.s.y*.5+.045,p.z),q:rot(0,turn),axis,sign:1,
-      street:streetAt(axis,Math.round((axis?p.z:p.x)/PITCH)),serial:n,vehicle:true,peers:[]}))
+      street:streetUnder(axis,p.x,p.z),serial:n,vehicle:true,peers:[]}))
   }
   if(net)city.drivers=districtDrivers(city,net,cars.length)
   return cars

@@ -1,5 +1,6 @@
 // What the big events cost the processor, each in a fresh city: disasters, fires,
-// weather, and Goliath together with all forces of seven stars.
+// weather, Goliath together with all forces of seven stars, the airport at work, a
+// burning wood, the breaking dam and the explosion of the power station.
 //   node tools/e2e/strain.mjs game.html [--browser=firefox] [--only=quake,boss] [--out=dir]
 // `script` is the time of the page per picture, `step` the part of the simulation,
 // `cpu` the main thread as the kernel counts it, which hardly depends on other
@@ -39,6 +40,24 @@ function isHere(){
   const {arena:{boss},player:{eye}}=__tour.run()
   return boss.state==='hunt'&&Math.hypot(boss.walk.at.x-eye.x,boss.walk.at.z-eye.z)<140
 }
+// The open country: a wood on fire, the lake that comes down its valley and the
+// explosion of the power station, all of them as if the city had done it.
+function kindle(){
+  const {arena,player}=__tour.run()
+  let lit=0
+  for(const [x,z] of [[150,-1262],[176,-1256],[126,-1268]])lit+=arena.wildfire.ignite(player.eye.clone().set(x,0,z),10,false,true)
+  return lit
+}
+function crack(){
+  const {reservoir}=__tour.run().arena
+  reservoir.crack()
+  return reservoir.state==='cracked'
+}
+function melt(){
+  const {reactor}=__tour.run().arena
+  reactor.lose(null,true)
+  return reactor.state==='critical'
+}
 const events={
   calm:{at:plaza},
   night:{at:plaza,look:'night'},
@@ -47,7 +66,11 @@ const events={
   tornado:{at:roof,begin:strike,arg:'tornado',after:12},
   flood:{at:roof,begin:strike,arg:'flood',after:35},
   blaze:{at:roof,begin:burn,after:30},
-  boss:{at:roof,begin:wake,until:isHere,after:90,seconds:20}
+  boss:{at:roof,begin:wake,until:isHere,after:90,seconds:20},
+  apron:{at:{eye:[500,2.2,830],target:[430,6,770]},after:5,seconds:15},
+  woods:{at:{eye:[170,3,-1190],target:[150,14,-1330]},begin:kindle,after:45,seconds:15},
+  dam:{at:{eye:[512,40,-1200],target:[505,17,-1355]},begin:crack,until:()=>__tour.run().arena.reservoir.broken,after:90,seconds:20},
+  reactor:{at:{eye:[330,60,-250],target:[580,24,-410]},begin:melt,until:()=>__tour.run().arena.reactor.state==='blast',after:60,seconds:20}
 }
 
 function readOptions(argv){

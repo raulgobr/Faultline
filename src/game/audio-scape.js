@@ -5,6 +5,14 @@ import {siren,ambulance,scrape,screen} from './audio-sources.js'
 // fires and whatever the player is holding.
 const any=()=>true
 const flying=o=>o.kind==='helicopter'&&o.hp>0
+// The helicopter with the bucket belongs to the forest fire and not to the police.
+const aloft=[],whirls=()=>true
+function rotors(units,bucket){
+  aloft.length=0
+  if(units)for(const o of units)if(flying(o))aloft.push(o)
+  if(bucket?.out&&bucket.craft)aloft.push(bucket.craft)
+  return aloft
+}
 const driving=o=>!o.wrecked&&Math.abs(o.velocity)>2
 const SCAN=.32,BLOCKS=190
 
@@ -35,11 +43,12 @@ function traffic(state,ear,{cars,physics},t){
   return nearest(ear,state.car&&driving(state.car)?[state.car]:[],any,24)
 }
 
-function city(loops,ear,state,{t,drive,built,inside}){
+function city(loops,ear,state,{t,drive,built,inside,wild=0}){
   const height=Math.max(0,ear.eye.y),street=1/(1+(height/52)**1.4),walls=inside?.3:1
   // Slow swells keep the background from standing still.
   const swell=.86+.14*Math.sin(t*.43+2*Math.sin(t*.17)),gust=.72+.28*Math.sin(t*.61+2.3*Math.sin(t*.23))
-  const hum=(.25+.75*state.busy)*(.3+.7*street)*(.6+.4*built)*swell*walls
+  // Out in the open country a city is only a rumour.
+  const hum=(.25+.75*state.busy)*(.3+.7*street)*(.6+.4*built)*swell*walls*(1-.8*wild)
   loops.set('hum',{texture:'bass',hz:96,level:.1*hum,smooth:.5,cut:inside?240:900})
   loops.set('murmur',{texture:'air',hz:430,q:.5,level:.036*hum,smooth:.5,cut:inside?380:2600})
   // Wind rises with height and with the listener's own speed.
@@ -101,8 +110,8 @@ export function soundscape(ear,loops,state,arena,fx,now){
   if(state.turn===0)state.stone=scrape(ear,fx?.chips,false)
   if(state.turn===2)state.glass=scrape(ear,fx?.chips,true)
   const sources={
-    rotor:nearest(ear,units,flying,86),
-    alarm:siren(ear,units,now.t),
+    rotor:nearest(ear,rotors(units,arena?.wildfire?.watch?.air?.copter),whirls,86),
+    alarm:siren(ear,arena?.ramp?.brigade.calls.length?[...units??[],...arena.ramp.brigade.calls]:units,now.t),
     medic:ambulance(ear,units),
     car:traffic(state,ear,arena??{},now.t),
     meteor:nearest(ear,arena?.projectiles,o=>o.kind==='meteor',77),

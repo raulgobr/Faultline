@@ -24,7 +24,13 @@ import {hillShapes} from './areas/hills-shapes.js'
 import {roomShapes} from './furniture-shapes.js'
 import {powerShapes} from './areas/power-lines.js'
 import {pierShapes} from './areas/pier-shapes.js'
+import {reservoirShapes} from './reservoir-shapes.js'
+import {pathShapes} from './reservoir-path.js'
 import {airportShapes} from './areas/airport-mesh.js'
+import {airlinerShapes} from './airliner-mesh.js'
+import {wayShapes} from './areas/ways-shapes.js'
+import {ridgeShapes} from './far-land.js'
+import {forestShapes} from './forest-shapes.js'
 
 function flattened(g) {
   const geo=g.index?g.toNonIndexed():g
@@ -104,7 +110,7 @@ export function geometry({flora=true}={}){
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
     leaf:hedgeSpray(),...flora&&floraShapes(),...furnitureShapes(),...sculptureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
-    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...powerShapes(),...gateShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...truckShapes(),...roomShapes(),...refineryShapes(),...fortShapes(),...hillShapes(),...pierShapes().shapes,...airportShapes(),}
+    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...powerShapes(),...gateShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...truckShapes(),...roomShapes(),...refineryShapes(),...fortShapes(),...hillShapes(),...wayShapes(),...ridgeShapes(),...pierShapes().shapes,...airportShapes(),...airlinerShapes(),...forestShapes(),...reservoirShapes(),...pathShapes()}
 }
 
 export {Batch,facadeParam,partChannel} from './batches.js'

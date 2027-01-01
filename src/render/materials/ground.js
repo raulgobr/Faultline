@@ -2,8 +2,31 @@
 // repeats, standing water, the cut-out above craters, and the soot and powder
 // that past collapses left behind. Needs materialCommon.
 import {PAGES} from '../../game/crater-map.js'
-import {ACROSS,BANKS,DOWN} from '../../game/history-map.js'
-const layingGLSL=`
+import {ACROSS,CELLS,DOWN} from '../../game/history-map.js'
+// Needs the sampler excavationMap.
+export const excavatedGLSL=`
+// Crater field, see crater-map.js. Red and green mark the two triangles of a
+// square metre that were dug up, blue holds the depth of the damage at its
+// corners. Where nothing was dug one look at the table is enough.
+float excavated(vec2 p){
+  vec2 a=p+vec2(${PAGES.left*16}.,${PAGES.top*16}.);
+  if(min(a.x,a.y)<0.||max(a.x,a.y)>=${PAGES.squares*16}.)return 0.;
+  ivec2 i=ivec2(a);
+  ivec2 at=i>>4;
+  vec2 entry=texelFetch(excavationMap,ivec2(at.x+(at.y/${PAGES.table})*${PAGES.squares},at.y%${PAGES.table}),0).rg;
+  int page=int(entry.x*255.+entry.y*65280.+.5)-1;
+  if(page<0)return 0.;
+  i=(i&15)+ivec2(page%${PAGES.across},page/${PAGES.across})*${PAGES.page}+ivec2(0,${PAGES.table});
+  vec2 f=fract(a);
+  vec3 o=texelFetch(excavationMap,i,0).rgb;
+  float s=f.x+f.y;
+  if((s>1.?o.g:o.r)<.5)return 0.;
+  float x=texelFetch(excavationMap,i+ivec2(1,0),0).b,z=texelFetch(excavationMap,i+ivec2(0,1),0).b;
+  return max(.002,s<=1.?o.b*(1.-s)+x*f.x+z*f.y:
+    texelFetch(excavationMap,i+ivec2(1),0).b*(s-1.)+x*(1.-f.y)+z*(1.-f.x));
+}
+`
+export const layingGLSL=`
 const vec3 EAST=vec3(1.,0.,0.),SOUTH=vec3(0.,0.,1.);
 vec3 hash32(vec2 p){
   vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
@@ -103,26 +126,7 @@ void flood(inout Surface s,float depth,float soak,float porous,float film){
   s.normal=normalize(mix(mix(s.normal,N,soak*.42),calm,pool));
 }
 
-// Crater field, see crater-map.js. Red and green mark the two triangles of a
-// square metre that were dug up, blue holds the depth of the damage at its
-// corners. Where nothing was dug one look at the table is enough.
-float excavated(vec2 p){
-  vec2 a=p+vec2(${PAGES.left*16}.,${PAGES.top*16}.);
-  if(min(a.x,a.y)<0.||max(a.x,a.y)>=${PAGES.table*16}.)return 0.;
-  ivec2 i=ivec2(a);
-  vec2 entry=texelFetch(excavationMap,i>>4,0).rg;
-  int page=int(entry.x*255.+entry.y*65280.+.5)-1;
-  if(page<0)return 0.;
-  i=(i&15)+ivec2(page%${PAGES.across},page/${PAGES.across})*${PAGES.page}+ivec2(0,${PAGES.table});
-  vec2 f=fract(a);
-  vec3 o=texelFetch(excavationMap,i,0).rgb;
-  float s=f.x+f.y;
-  if((s>1.?o.g:o.r)<.5)return 0.;
-  float x=texelFetch(excavationMap,i+ivec2(1,0),0).b,z=texelFetch(excavationMap,i+ivec2(0,1),0).b;
-  return max(.002,s<=1.?o.b*(1.-s)+x*f.x+z*f.y:
-    texelFetch(excavationMap,i+ivec2(1),0).b*(s-1.)+x*(1.-f.y)+z*(1.-f.x));
-}
-// Asphalt and flagstones break into irregular slabs. A slab is whole or gone,
+${excavatedGLSL}// Asphalt and flagstones break into irregular slabs. A slab is whole or gone,
 // so the rim of a crater is a line of broken corners instead of a curve.
 const float BROKEN_SLAB=.58;
 vec2 slabCentre(vec2 cell){return (cell+.1+.8*hash22(cell+19.))*BROKEN_SLAB;}
@@ -166,19 +170,20 @@ bool dugOut(){
   return m>.085&&slabGone(nearestSlab(w.xz));
 }
 `
-const banks=BANKS.map(({x,z,left,right,top,bottom},n)=>
-  `  if(p.x>=${left}.&&p.x<${right}.&&p.y>=${top}.&&p.y<${bottom}.)return vec3((p-vec2(${x},${z}))/512.+.5,${n});`).join('\n')
 // Needs a world position called w and the uniform historyMap.
 export const powderGLSL=`
 // Soot in red and settled powder in green, one metre per texel. Blue and
 // alpha hold sixteen slices of what the walls above caught, with its wind.
-// Every part of the land has a bank of its own, see history-map.js. x and y are
-// the place in it from 0 to 1, z is its number. Far from land x and y are 9.
+// Every square of the world that has been marked has a bank of its own, see
+// history-map.js. x and y are the place in it from 0 to 1, z is its number. Where
+// nothing ever fell x and y are 9.
 vec3 pastAt(vec2 p){
-${banks}
-  return vec3(9.,9.,0.);
+  vec2 square=floor(p/${CELLS.size}.+.5),at=square+vec2(${CELLS.left}.,${CELLS.top}.);
+  if(min(at.x,at.y)<0.||at.x>=${CELLS.wide}.||at.y>=${CELLS.deep}.)return vec3(9.,9.,0.);
+  float n=floor(texelFetch(historyMap,ivec2(int(at.x)+int(at.y)*${CELLS.wide},${DOWN*512}),0).r*255.+.5)-1.;
+  return n<0.?vec3(9.,9.,0.):vec3((p-square*${CELLS.size}.)/512.+.5,n);
 }
-vec2 pastTexel(vec3 at){return (vec2(mod(at.z,${ACROSS}.),floor(at.z/${ACROSS}.))+at.xy)/vec2(${ACROSS}.,${DOWN}.);}
+vec2 pastTexel(vec3 at){return (vec2(mod(at.z,${ACROSS}.),floor(at.z/${ACROSS}.))+at.xy)*512./vec2(${ACROSS*512}.,${DOWN*512+1}.);}
 vec2 powderSlice(vec3 at,float layer){
   vec2 slice=vec2(mod(layer,4.),floor(layer*.25));
   return textureLod(historyMap,pastTexel(vec3((slice+clamp(at.xy,.004,.996))*.25,at.z)),0.).ba;
@@ -202,10 +207,29 @@ const weatherGLSL=`
 // concrete is a kerb or a bridge deck.
 float cleared=0.;
 bool streetPart=false;
+// The ground around a reactor that has gone up. Whatever it was, it is coal now, under
+// patches of grey ash. Nothing else burns the map above 213 of 255, see history-map.js.
+void turnToCoal(inout Surface s,vec3 up){
+  vec3 at=pastAt(w.xz);
+  if(max(abs(at.x-.5),abs(at.y-.5))>.49)return;
+  float burn=smoothstep(.845,.97,textureLod(historyMap,pastTexel(at),0.).r);
+  if(burn<=0.)return;
+  // In the pit itself the bare soil still shows.
+  burn*=mix(.5,1.,smoothstep(-4.,-.1,w.y));
+  vec4 wide=texture(turbulence,w.xz*.013),fine=texture(turbulence,w.xz*.17);
+  float ash=smoothstep(.5,.74,wide.g*.62+fine.r*.38)*(.5+.5*fine.b);
+  s.albedo=mix(s.albedo,mix(vec3(.0105,.01,.0098),vec3(.088,.081,.074),ash)*(.7+.6*fine.g),burn*.97);
+  s.rough=mix(s.rough,.95,burn);
+  s.f0*=1.-.5*burn;
+  s.normal=normalize(mix(s.normal,up,burn*.3));
+}
 void weather(inout Surface s){
-  if(device>.5||id==4.||id==5.||id==7.||id==9.||id==37.||id==47.||dist>420.)return;
-  if(!streetPart&&(id<=1.||id>=10.&&id<=17.||id==28.||id==32.||id==48.))return;
+  // Powder is too fine to be seen from afar. The black ground around a reactor is not.
+  bool far=dist>420.;
+  if(device>.5||id==4.||id==5.||id==7.||id==9.||id==37.||id==47.||far&&(w.y>.5||dist>1500.))return;
   vec3 up=normalize(n);
+  if(w.y<1.6&&w.y>-12.&&(up.y>.4||w.y<.5)&&mover<.5)turnToCoal(s,up);
+  if(!streetPart&&(id<=1.||id>=10.&&id<=17.||id==28.||id==32.||id==48.))return;
   vec3 at=pastAt(w.xz);
   vec4 fleck=texture(turbulence,plane*.21),drift=texture(turbulence,plane*.047);
   if(w.y<.5&&up.y>.5&&max(abs(at.x-.5),abs(at.y-.5))<.49){
@@ -219,6 +243,7 @@ void weather(inout Surface s){
       s.f0*=1.-.4*soot;
     }
   }
+  if(far)return;
   // Counted from the cut-off, so the layer thins out to nothing at its edge.
   float dust=powderOn(up)-.012;
   if(dust<=0.)return;

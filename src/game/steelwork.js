@@ -16,6 +16,7 @@ import {SteelView} from './steelwork-view.js'
 // of lattices, shells, stairs and pipes that return the parts and hulls of a member.
 //
 // A structure: name, category, x, y, z (y is the height of its ground, 0), yaw, members.
+// `drops`: one bay of a row. It falls straight down and slides past the bays beside it.
 // Cranes, tanks (tank or tankfarm), trains, aircraft and bosses have rows of their own in
 // the statistics, every other category counts as a structure.
 // A member, in the frame of the structure with y=0 at the ground:
@@ -27,6 +28,9 @@ import {SteelView} from './steelwork-view.js'
 //   mass    tonnes, hp: strength (a bolt does 100). Both follow from the parts
 //   joint   how well it holds on to the others in a fall. 0 comes off, 1, 2 welded
 //   brittle breaks in pieces. Follows from the material
+//   crumbles goes to rubble when it breaks: rows of columns and walls below a floor.
+//           A number: so many metres stay at the top of what was cut, and do not prop it up
+//   whole   is never cut in two. inside: parts that show only once it has come off
 //   fuel    metres of the blast when it breaks. It burns first
 //   burst   'steam','gas','dust' or 'water' escapes when it breaks
 //

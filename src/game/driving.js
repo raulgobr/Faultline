@@ -172,7 +172,9 @@ export function advanceTraffic(arena,dt,origin){
     if(watch&&d<attentive)watch.watch(car,player.eye)
     const ticks=rhythm(car,d,origin,arena),phase=(tick+car.serial)%ticks
     // Whoever has to look more often from now on does so right away.
-    if(phase&&car.rhythm===ticks){coast(car,dt);continue}
+    // Only who drives by these rules rolls on by them: the vehicles of the apron
+    // have a velocity as well, and crews of their own who move them.
+    if(phase&&car.rhythm===ticks){if(car.speed)coast(car,dt);continue}
     const look=(ticks-(phase||0))*dt
     if(!car.active&&car.speed)think(arena,car,dt,look)
     car.rhythm=ticks

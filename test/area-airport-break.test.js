@@ -4,10 +4,12 @@ import {Arena} from '../src/game/arena.js'
 import {vec} from '../src/game/common.js'
 import {Physics,stepSize} from '../src/game/physics.js'
 import {createSystems,hearSystems} from '../src/game/systems.js'
-import {RUNWAY} from '../src/game/areas/airport-ground.js'
+import {LANES} from '../src/game/airfield-plan.js'
 import {APRON_BAYS} from '../src/game/areas/airport.js'
 
 await Physics.ready()
+// Where the short runway was, planes roll to the old terminal.
+const LANE=LANES.find(l=>l.id==='N')
 
 // The airport in the real physics world: what is hit gives way, what hangs on it
 // falls, and fuel burns. Every test has a city of its own.
@@ -43,12 +45,12 @@ test('a parked airliner loses its wing, its fuel goes up and the hull breaks apa
   let bolts=0
   while(wing.standing&&bolts<4){arena.blast(wing.p.clone().setY(wing.p.y+.4),9.65,vec(0,-1),null);bolts++}
   assert.ok(!wing.standing&&bolts<4,'the wing holds')
-  assert.equal(plane.ids.get('tipR').standing,false,'the tip hangs in the air without its wing')
+  assert.equal(plane.ids.get('engR').standing,false,'the engine hangs in the air without its wing')
   // The rest goes by itself: the leg below, the tank in the middle, the hull.
   const nose=plane.ids.get('nose').p.clone()
   run(1.2)
   assert.ok(count('tankRupture')>=2,'the fire did not reach the tank in the hull')
-  assert.deepEqual(standing(plane,'mid','front','nose','rear','tail','fin'),[],'the hull still stands')
+  assert.deepEqual(standing(plane,'mid','front','nose','rear','tail'),[],'the hull still stands')
   run(5)
   const pieceOf=id=>plane.ids.get(id).wreck,[front,rear]=[pieceOf('front'),pieceOf('rear')]
   assert.ok(front&&rear&&front!==rear&&pieceOf('mid')!==front&&pieceOf('mid')!==rear,'the hull lies there as one long tube')
@@ -107,9 +109,9 @@ test('in the physics world the runway and the route from the hangars are clear',
     assert.ok(!hit,`${name}: ${hit?.obj.kind} ${hit?.obj.structure?.name??''} at ${hit?.p.x.toFixed(0)}, ${hit?.p.z.toFixed(0)}`)
   }
   for(const y of [.8,2,4])for(const across of [-17,-8,0,8,17])
-    clear(vec(RUNWAY.x0,y,RUNWAY.z+across),vec(RUNWAY.x1,y,RUNWAY.z+across),'runway')
+    clear(vec(LANE.from,y,LANE.at+across),vec(LANE.to,y,LANE.at+across),'runway')
   for(const [x,z] of APRON_BAYS)for(const y of [.8,2,4])for(const u of [-5.4,0,5.4])
-    clear(vec(x+u,y,z),vec(x+u,y,RUNWAY.z),'way from hangar at '+x)
+    clear(vec(x+u,y,z),vec(x+u,y,LANE.at),'way from hangar at '+x)
 })
 
 test('all player aircraft have room to take off from the fort, including the full width of both jet lanes',t=>{

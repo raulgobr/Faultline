@@ -18,7 +18,9 @@ export const MOOD={
   SEARCHING:11,  // responder lifts rubble at the edge of a ruin
   GUARDING:12,   // officer holds a cordon, facing away from the ruin
   TALKING:13,    // stands and talks with a.friend
-  POINTING:14    // stands and shows the others what has happened
+  POINTING:14,   // stands and shows the others what has happened
+  WORKING:15,    // stands at some work, with the hands of a.hands (see ATTITUDES)
+  WAITING:16     // in line, on a seat or at a belt, see crowd-spots.js
 }
 const {CALM,STARTLED,FILMING,FLEEING,COUGHING,LIMPING,HELPING,WATCHING,FALLEN,SHELTERING,TALKING,POINTING}=MOOD
 const sq=(x,z)=>x*x+z*z
@@ -60,6 +62,11 @@ export function begin(a,act,seconds,look){
 export function interrupt(a){
   a.act=a.nod=a.wait=0
   a.spot=null
+  // Their place is free for somebody else.
+  if(a.stay){
+    a.stay.who=null
+    a.stay=null
+  }
   if(a.friend)leaveFriend(a)
   if(!a.show)return
   a.show.watchers--
@@ -67,12 +74,20 @@ export function interrupt(a){
 }
 // Rejoin the street from wherever this pause took place.
 export function moveOn(crowd,a){
-  const strayed=a.act===WATCHING||a.act===SHELTERING||!a.from
+  const strayed=a.act===WATCHING||a.act===SHELTERING||!a.from,corner=a.stay?.group.node
   if(a.show)a.bored=crowd.time+120
   interrupt(a)
+  if(corner){
+    a.from=null
+    a.dest=corner
+    return
+  }
   if(!strayed)return
+  // On to the closest corner, or back to the one that they have left for this if there
+  // is a wall in between.
+  const left=a.from!==null&&a.from===a.dest?a.from:null,next=crowd.nearest(a.p)
+  a.dest=left?.rest?.solids?.blocked(a.p.x,a.p.z,next.p.x,next.p.z,.35)?left:next
   a.from=null
-  a.dest=crowd.nearest(a.p)
 }
 
 // The first seconds after an alarm. Everyone close to the danger, or below

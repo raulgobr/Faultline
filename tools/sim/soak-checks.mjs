@@ -14,7 +14,7 @@ import {AudioFX} from '../../src/game/audio.js'
 import {Mounting} from '../../src/game/mounting.js'
 import {Game} from './soak-city.mjs'
 
-const FASTEST=700,FARTHEST=6000,LARGEST=600     // metres a second, metres, metres
+const FASTEST=700,BULLET=2000,FARTHEST=6000,LARGEST=600     // metres a second, metres, metres
 const cpu=()=>{const {user,system}=process.threadCpuUsage();return (user+system)/1000}
 
 // --- Numbers ---------------------------------------------------------------
@@ -48,11 +48,11 @@ function* bodies({arena,player,fx}){
   if(player.craft)yield ['craft',[{p:player.craft.eye,v:player.craft.v,speed:player.craft.speed,s:player.craft.boom}]]
 }
 const length=v=>typeof v==='number'?Math.abs(v):v&&typeof v.x==='number'?Math.hypot(v.x,v.y??0,v.z??0):0
-function flaw(o){
+function flaw(o,fastest=FASTEST){
   if(o.p&&!Number.isFinite(o.p.x+o.p.y+o.p.z))return 'p is no number'
   if(o.q&&!Number.isFinite(o.q.x+o.q.y+o.q.z+o.q.w))return 'q is no number'
   if(o.s&&typeof o.s.x==='number'&&!Number.isFinite(o.s.x+o.s.y+o.s.z))return 's is no number'
-  for(const key of ['v','velocity','speed'])if(o[key]!=null&&typeof o[key]!=='boolean'&&!(length(o[key])<=FASTEST))return key+' is '+length(o[key]).toPrecision(4)
+  for(const key of ['v','velocity','speed'])if(o[key]!=null&&typeof o[key]!=='boolean'&&!(length(o[key])<=fastest))return key+' is '+length(o[key]).toPrecision(4)
   if(o.p&&length(o.p)>FARTHEST)return 'p is '+length(o.p).toPrecision(4)+' m away'
   if(o.s&&typeof o.s.x==='number'&&length(o.s)>LARGEST&&o.kind!=='ground')return 's is '+length(o.s).toPrecision(4)
   return null
@@ -63,7 +63,7 @@ export function broken(game,all){
   for(const [name,list] of bodies(game)){
     if(!all&&name!=='active'&&name!=='player'&&name!=='craft'&&name!=='unit')continue
     for(const o of list){
-      const what=o&&flaw(o)
+      const what=o&&flaw(o,name==='projectile'?BULLET:FASTEST)
       if(!what)continue
       found.push(`${name} ${o.kind??o.role??o.craft??''}: ${what}, at ${[o.p?.x,o.p?.y,o.p?.z].map(n=>n?.toFixed?.(1))}, active ${!!o.active}, body ${!!o.body}`)
       break

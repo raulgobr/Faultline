@@ -2,10 +2,11 @@ import {MAT,UP,clamp,quat,toVec,vec} from './common.js'
 import {gravity} from './physics.js'
 import {boxAround,flat,makeMember,reachOf,sliceOf} from './steelwork-model.js'
 import {blame} from './score.js'
-import {parting,watchParting} from './steelwork-parting.js'
+import {parting,slide,watchParting} from './steelwork-parting.js'
 import {rupture} from './steelwork-fire.js'
 import {struck} from './steelwork-damage.js'
 import {crushCar} from './tank-ram.js'
+import {footOf,herald,pancake,sag} from './steelwork-pancake.js'
 
 // How a structure comes down. Whatever has lost its hold and hangs together falls
 // in one piece, as one body. If something still stands under one side of it, it
@@ -19,9 +20,11 @@ const SQUAT=.42         // radians that the middle of a piece may lie behind the
 const SOFT=5            // m/s of a landing that breaks nothing
 const STURDY=26         // kJ that every joint withstands
 const STUB=.9           // metres, shorter ends of a cut member are lost
+const FOOT=1.5          // metres that stay at most of a trunk that crumbles, or its load would stand on it
 const CRUMB=.4          // tonnes, lighter pieces are ordinary rubble
 const LIMP=14           // metres, a wire longer than that comes down in lengths
 const FLATTENS=3        // m/s and times its weight, from which a car goes flat under a piece
+const SNAPS=.11         // radians of lean at which a tower with `snaps` breaks in the air
 const spare=vec(),world=vec(),turn=quat()
 
 const toWorld=(s,p)=>p.clone().applyQuaternion(s.q).add(s.p)
@@ -51,7 +54,7 @@ export function unsupported(s){
 }
 
 // Members that fall together: those that are joined, directly or through others.
-function groups(loose){
+export function groups(loose){
   const left=new Set(loose),list=[]
   for(const first of loose){
     if(!left.delete(first))continue
@@ -69,10 +72,13 @@ function groups(loose){
 // is left of one that was cut before, and those that lie on something else: their
 // stump would hang in the air.
 export function cutUp(sys,m,p){
+  // In one piece with what they carry, such feet would go on holding it up.
+  if(m.crumbles===true)return divide(sys,m,0,Infinity)
   if(m.whole||!slender(m)||m.cuts>1)return divide(sys,m,0,0)
   const start=m.c.dot(m.axis)-m.long*.5,at=clamp(toFrame(m.structure,p).dot(m.axis)-start,0,m.long)
   const gap=clamp(.2+.04*m.long,.3,1.3)*.5
-  return divide(sys,m,at-gap,at+gap)
+  if(!m.crumbles)return divide(sys,m,at-gap,at+gap)
+  return divide(sys,m,Math.min(at-gap,FOOT),Math.max(at+gap,m.long-m.crumbles))
 }
 function slender(m){
   const wide=[m.s.x,m.s.y,m.s.z].sort((a,b)=>b-a)
@@ -95,6 +101,8 @@ export function divide(sys,m,low,high,look=a=>a){
   if(!rest)return null
   if(whole){
     m.parts=look(m).parts
+    // A fire in the tank has burnt what is inside as well.
+    if(m.inside)m.inside=look({parts:m.inside}).parts
     return m
   }
   const top=makeMember(s,look({...rest,id:m.id}))
@@ -137,6 +145,8 @@ function heading(sys,s,{bearing,lost},{p,dir,way}){
 
 // The edge that a loose group turns on, or null if it simply drops.
 function hingeOf(sys,s,w,cause){
+  // One bay of a long hall: its neighbours would hold it in the air, so it goes straight down.
+  if(s.def.drops&&!cause.way)return null
   const rests=restsOf(w.members,cause.way)
   if(!rests.bearing.length)return null
   const dir=heading(sys,s,rests,cause)
@@ -161,20 +171,26 @@ function hingeOf(sys,s,w,cause){
 }
 
 // --- bodies ---------------------------------------------------------------------
-function wreckOf(s,members){
+export function wreckOf(s,members){
   let mass=0
   const com=vec(),hulls=[],parts=[]
   for(const m of members){mass+=m.mass;com.addScaledVector(m.c,m.mass)}
   com.divideScalar(mass)
   for(const m of members){
-    const bulk=m.shapes.reduce((sum,h)=>sum+volume(h.s),0)
-    for(const h of m.shapes)hulls.push({p:h.p.clone().sub(com),s:h.s,q:h.q,weight:m.mass*volume(h.s)/bulk})
-    for(const list of [m.parts,m.marks??[]])for(const a of list)parts.push({...a,p:a.p.clone().sub(com)})
+    const shapes=members.length>1&&m.lumps||m.shapes,bulk=shapes.reduce((sum,h)=>sum+volume(h.s),0)
+    for(const h of shapes)hulls.push({p:h.p.clone().sub(com),s:h.s,q:h.q,weight:m.mass*volume(h.s)/bulk})
+    for(const list of [m.parts,m.marks??[],m.inside??[]])for(const a of list)parts.push({...a,p:a.p.clone().sub(com)})
+  }
+  // A ladder that nobody runs into while it stands has no hull. Without one it would fall
+  // as a thing without any size, and whoever looks for what is near it never comes back.
+  if(!hulls.length){
+    const {p,s:size,q}=boxAround(parts)
+    hulls.push({p,s:size,q,weight:mass})
   }
   return {kind:'structure',structure:s,members,rubble:true,crushed:true,active:true,originTower:s,
     p:vec(),q:quat(),s:boxAround(hulls).s,com,mass,hulls,parts,casters:parts.filter(shades),hinge:null,wear:0}
 }
-function launch(sys,w,p,q,v,spin){
+export function launch(sys,w,p,q,v,spin){
   const {arena}=sys
   w.p.copy(p)
   w.q.copy(q)
@@ -182,6 +198,7 @@ function launch(sys,w,p,q,v,spin){
   w.born=arena.time
   w.armAt=arena.time+.22
   const body=arena.physics.attach(w)
+  if(w.structure.def.drops)slide(w)
   body.setLinearDamping(.02)
   body.setAngularDamping(.12)
   body.setLinvel(v,true)
@@ -224,6 +241,13 @@ function roomFor(sys,wanted=1){
   return MOST-wrecks.size
 }
 
+// What stays where `m` was shows its torn end.
+function bare(m){
+  for(const list of [m.on,m.holds])for(const o of list)if(o.standing&&o.inside){
+    o.parts=[...o.parts,...o.inside]
+    o.inside=null
+  }
+}
 // Everything in `s` that is without a hold starts to fall. `cause` says where it
 // was hit (p, dir) or which way it has to go (way).
 export function giveWay(sys,s,cause,cut=null){
@@ -233,6 +257,7 @@ export function giveWay(sys,s,cause,cut=null){
   const {arena}=sys
   for(const m of loose){
     if(m.standing)sys.dismount(m)
+    bare(m)
     // The one that was hit has already been heard. Of the others only those tell that
     // let something out.
     if(m.burst&&m!==cut)arena.emit('steelBreak',toWorld(s,m.c),clamp(Math.sqrt(m.mass)*.5,.8,8),cause.dir??UP,m)
@@ -243,9 +268,11 @@ export function giveWay(sys,s,cause,cut=null){
     if(w.mass<CRUMB||roomFor(sys)<1&&w.mass<CRUMB*20){crumble(sys,w,p,s.q,vec(),arena.scatter(.5));continue}
     fallen.push(w)
     w.hinge=hingeOf(sys,s,w,cause)
-    launch(sys,w,p,s.q,vec(),w.hinge?vec():arena.scatter(.05))
+    // Half a degree is enough to jam a wide floor between its neighbours.
+    launch(sys,w,p,s.q,vec(),w.hinge||s.def.drops?vec():arena.scatter(.05))
     if(w.hinge)w.body.setGravityScale(0,true)
     watchParting(sys,w)
+    if(s.def.snaps)herald(sys,w,p)
     if(w.mass>4)arena.emit('steelGroan',p.clone(),clamp(Math.cbrt(w.mass),1.5,10),w.hinge?.dir??UP,w)
   }
   return fallen
@@ -273,9 +300,17 @@ function swing(sys,w,dt){
   const h=w.hinge,arm=spare.subVectors(w.p,h.at),angle=Math.atan2(arm.dot(h.dir),arm.y)
   const {arena}=sys
   if(!h.base.standing||angle-h.from>LET_GO&&angle>.3||arena.time>h.until||w===arena.held||arena.wells.length&&near(arena.wells,w))return letGo(w)
+  const {snaps}=w.structure.def
+  if(snaps&&angle-h.from>SNAPS&&w.members.length>snaps*3)return snap(sys,w,snaps)
   h.spin+=h.pull*Math.sin(angle+h.lean)*dt
   w.body.setAngvel(world.copy(h.axis).multiplyScalar(h.spin),true)
   w.body.setLinvel(world.cross(arm),true)
+}
+// A tower breaks in the air as soon as it leans, and its foot gives way.
+function snap(sys,w,count){
+  const foot=footOf(w)
+  if(!breakUp(sys,w,w.hinge.at.clone(),count,true))return letGo(w)
+  if(foot?.wreck)pancake(sys,foot.wreck)
 }
 const near=(wells,w)=>wells.some(a=>a.p.distanceToSquared(w.p)<37*37)
 
@@ -285,6 +320,7 @@ export function advanceWrecks(sys,dt){
     // The city lets go of what lies in the sea or was thrown out of it.
     if(!w.body||!arena.active.has(w)){wrecks.delete(w);continue}
     if(w.hinge)swing(sys,w,dt)
+    else if(w.structure.def.snaps)sag(sys,w,dt)
     if(w.parting)parting(w,(m,o,p,speed)=>struck(sys,m,o,p,UP,speed,.5*o.mass*speed*speed))
   }
 }
@@ -327,15 +363,18 @@ function slices(w,count){
 
 // A piece breaks up where it struck. The part that touched has lost its speed, the
 // rest goes on as before.
-export function breakUp(sys,w,p,hard){
+// `aloft`: it does so before it has touched the ground.
+export function breakUp(sys,w,p,hard,aloft=false){
   const {arena}=sys,room=roomFor(sys,hard)+1
   if(!w.body)return false
   const [m]=w.members,single=w.members.length===1
   if(single&&(!w.members[0].brittle||m.long<4.5))return false
   const count=Math.min(room,hard,single?Math.max(2,Math.floor(m.long/5)):w.members.length)
   if(count<2)return false
-  const lists=single?slices(w,count):piecesOf(w,p,count)
-  if(lists.length<2)return false
+  // Columns between two floors do not survive it, and the floors come down on each other.
+  const firm=w.members.filter(a=>a.crumbles!==true),soft=firm.length>0&&firm.length<w.members.length
+  const lists=single?slices(w,count):soft?groups(firm):piecesOf(w,p,count)
+  if(lists.length<2&&!soft)return false
   letGo(w)
   const s=w.structure,after={v:toVec(w.body.linvel()),w:toVec(w.body.angvel())}
   const before=w.beforeV?{v:toVec(w.beforeV),w:toVec(w.beforeW)}:after,{p:at,q,com}=w
@@ -346,7 +385,12 @@ export function breakUp(sys,w,p,hard){
     const roll=spin.clone().multiplyScalar(.8).add(arena.scatter(.12))
     if(piece.mass<CRUMB)crumble(sys,piece,pose,q,speed,roll)
     else launch(sys,piece,pose,q,speed,roll)
+    if(aloft&&piece.body)watchParting(sys,piece)
   }))
+  if(soft)for(const a of w.members)if(a.crumbles===true){
+    a.wreck=null
+    arena.emit('steelBreak',a.c.clone().sub(com).applyQuaternion(q).add(at),clamp(Math.sqrt(a.mass)*.6,1,9),UP,a)
+  }
   arena.emit('steelBreak',p.clone(),clamp(Math.sqrt(w.mass)*.35,1,9),UP,m)
   return true
 }
@@ -359,12 +403,15 @@ function fallsWith(w,p){
 // What a landing does to the piece itself and to a car under it.
 export function landed(sys,w,other,p,speed,energy){
   const {arena}=sys
-  if(arena.time<w.armAt||other.structure===w.structure&&other.standing)return
+  // Only a tower of floors and the roof of a hall break on what still stands below them.
+  const own=other.structure===w.structure&&other.standing,{snaps,drops}=w.structure.def
+  if(arena.time<w.armAt||own&&(!snaps&&!drops||w.hinge))return
   if(w.hinge&&(other.mass>w.mass*.02||!other.mass))letGo(w)
   if(other.vehicle&&w.mass>other.mass*FLATTENS&&fallsWith(w,p)>FLATTENS)blame(arena,w.unpaid,()=>crushCar(arena,other))
   // Something light in the way breaks, and not what falls on it.
   if(other.kind==='structure')energy*=other.mass/(w.mass+other.mass)
   if(speed<SOFT||energy<STURDY*w.members[0].joint)return
   for(const m of w.members)if(m.fuel)rupture(sys,m,p,.03)
+  if(snaps&&w.members.length>1&&pancake(sys,w))return
   breakUp(sys,w,p,2+Math.floor(clamp(speed/9,0,2)))
 }

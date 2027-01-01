@@ -1,6 +1,7 @@
 import {PITCH} from './common.js'
 import {TileGrid,tileKey} from './crowd-grid.js'
 import {UNIFORMED} from './crowd-person.js'
+import {above} from './terrain-contact.js'
 
 // A walker reacts to traffic up to a second ahead of its bumper, but only
 // within a lane's width to the side.
@@ -46,7 +47,7 @@ export class RoadView{
   }
   place(i,car){
     const k=i*4,{boxes,spans}=this
-    if(!car||car.p.y>4.5){this.assign(i,1,0,1,0);return}
+    if(!car||above(car.p)>4.5){this.assign(i,1,0,1,0);return}
     const {x,z}=car.p,speed=Math.abs(car.velocity??car.speed??0),half=(car.s?.z||4)*.5
     const wide=(car.s?.x||2)*.5+LATERAL+SIDE_CLEARANCE
     // A turning, uniformed or damaged vehicle may point anywhere.

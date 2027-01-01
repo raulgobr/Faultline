@@ -1,4 +1,5 @@
 import {vec,rand,clamp,pick,TAU} from './common.js'
+import {groundAt} from './world.js'
 import {SMOKE,DUST,DOWN} from './effects-kinds.js'
 import {spawn} from './effects-sprites.js'
 
@@ -39,7 +40,7 @@ export function dust(fx,p,r,normal,force=1){
     at.copy(p).addScaledVector(flow,(.08+.31*rng())*r)
     at.y=Math.max(fx.street(at)+.36,at.y)
     flow.multiplyScalar(Math.min(9,r*(.39+.47*rng())))
-    flow.y=(p.y>8?-.29:.14)*r+rng()*1.75
+    flow.y=(p.y-groundAt(p.x,p.z)>8?-.29:.14)*r+rng()*1.75
     billow(fx,at,flow,r*(1.68+rng()*.92),2.32+rng()*2.9,.45+rng()*.24,.57+rng()*.41,.09*rng(),false,p)
   }
 }
@@ -66,7 +67,7 @@ export function shockRing(fx,p,r){
 
 export function collapseDust(fx,p,r,normal,section){
   const rng=fx.silt,span=clamp(Math.max(r,Math.min(18,(section?.s?.x||0)*.5)),7,23)
-  const low=p.y<span*.75,phase=rng()*TAU
+  const low=p.y-groundAt(p.x,p.z)<span*.75,phase=rng()*TAU
   fx.breakPoint.copy(p)
   fx.breakTime=fx.time
   // A common dense centre joins the outflow while it spreads across

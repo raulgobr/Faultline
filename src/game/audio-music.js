@@ -43,8 +43,9 @@ export class Tape{
 // What the city tells the band. A number is how much of it comes down, a word
 // is a short piece of its own.
 const news={collapse:.5,floorCave:.25,steelBreak:.15,trackBreak:.3,quakeStart:1,tornadoStart:.8,floodWave:1,bossArrive:.6,
+  damBreak:1,planeCrash:.6,cableSnap:.35,quarryBlast:.2,forestFire:.1,reactorCritical:1,
   missionWon:'won',bossFall:'won',missionLost:'lost',disabled:'down'}
-const warnings={missileWarning:.75,floodWarning:.75,dispatchWarning:.5,alert:.35}
+const warnings={missileWarning:.75,floodWarning:.75,reactorAlarm:.75,dispatchWarning:.5,alert:.35}
 
 export class Music{
   // `band` starts a thread that runs audio-music-workshop.js.

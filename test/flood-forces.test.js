@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {vec} from '../src/game/common.js'
 import {stepSize as dt} from '../src/game/physics.js'
 import {onLand} from '../src/game/world.js'
 import {draftOf} from '../src/game/flood-float.js'
@@ -32,7 +33,9 @@ test('a car floats up, drifts with the current and comes to rest on the ground',
       const v=car.body.linvel()
       assert.ok(Math.hypot(v.x,v.y,v.z)<.3,'it stands still')
     })
-    assert.ok(car.p.y<rest+3.2,`it is on the ground or on another car, ${car.p.y.toFixed(1)} m`)
+    // The wave can leave one on the canopy of a house, which then carries it.
+    const under=arena.physics.ray(car.p,vec(0,-1,0),car.s.y,car)
+    assert.ok(car.p.y<rest+3.2||under&&car.p.y<=high,`it is on the ground or on something solid, ${car.p.y.toFixed(1)} m`)
   }
   assert.ok(car.unpaid&&arena.score.total===0,'nobody is paid for it')
 })

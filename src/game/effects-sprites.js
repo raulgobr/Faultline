@@ -1,5 +1,6 @@
 import {vec,rand,clamp,TAU} from './common.js'
-import {onLand,WATER} from './world.js'
+import {NATURE,onLand,WATER} from './world.js'
+import {surfaceUnder} from './terrain-contact.js'
 import {SMOKE,FIRE,GLOW,CORE,WAVE,TORCH,signed,spriteLimit} from './effects-kinds.js'
 
 const delta=vec()
@@ -117,7 +118,8 @@ export function moveSprites(fx,dt,arena){
       p.addScaledVector(m,Math.max(0,a.flowLimit-p.dot(m)))
       v.addScaledVector(m,Math.max(0,-v.dot(m)))
     }
-    if(p.y<1.08)p.y=Math.max(onLand(p.x,p.z)?fx.street(p)+.08:WATER+.03,p.y)
+    if(p.z<NATURE.bottom)p.y=Math.max(surfaceUnder(fx,p.x,p.z)+.08,p.y)
+    else if(p.y<1.08)p.y=Math.max(onLand(p.x,p.z)?fx.street(p)+.08:WATER+.03,p.y)
   }
   list.length=n
 }

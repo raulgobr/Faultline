@@ -7,6 +7,14 @@ const f=n=>Number.isInteger(n)?n.toFixed(1):String(n)
 const ATLAS={across:8,down:GRID.layers/8}
 export const VOLUME_SIZE=[ATLAS.across*GRID.width,ATLAS.down*GRID.depth*3]
 
+// Where a texel of the land lies in the store, whose sides are joined.
+export const cityCellGLSL=`ivec2 cityCell(ivec2 c){return (c+ivec2(${MAP.width*8},${MAP.depth*8}))%ivec2(${MAP.width},${MAP.depth});}`
+// And the other way round, for a place in the store: the one inside the window.
+export const cityPlaceGLSL=`
+uniform vec2 cityWindow; // north-west corner of the window in map space
+vec2 cityPlace(vec2 at){return cityWindow+mod(at-cityWindow,vec2(${f(MAP.width)},${f(MAP.depth)}));}
+`
+
 // Rays through the block map (block-map.js) and lookups in the light volume.
 // Map space: metres from the north-west corner of the map, y is world height.
 export const cityMapGLSL=`
@@ -14,8 +22,10 @@ uniform sampler2D cityVolume;   // one page per colour channel: mean radiance, m
 uniform sampler2D cityHeight;   // r = roof height, higher levels keep the maximum; g = top of the shade
 uniform highp usampler2D cityFacade; // colour and kind, then the building's corner or the tree above
 uniform float cityCeiling;      // height of the tallest crown
+uniform vec4 cityFrame;         // from and to in map space: what the map holds now, see block-frame.js
 const vec2 CITY_ORIGIN=vec2(${f(MAP.left)},${f(MAP.top)}),CITY_SPAN_XZ=vec2(${f(MAP.width)},${f(MAP.depth)});
 const int CITY_TOP_LEVEL=${MAP.levels-2};
+${cityCellGLSL}
 // Average glow of a shop front, measured from the facade material.
 const vec3 CITY_SHOPS=vec3(.072,.036,.019);
 
@@ -32,12 +42,13 @@ CityRay cityTrace(vec3 o,vec3 d,float reach,int budget,bool leave){
   vec2 run=heading*max(abs(d.xz),vec2(1e-5)),inv=1./run;
   float t=0.;
   int level=leave?0:4,side=3;
+  ivec4 edge=ivec4(cityFrame);
   for(int i=0;i<budget;i++){
     float from=o.y+d.y*t;
     ivec2 c=ivec2(floor(o.xz+run*t+heading*.0015));
-    if(any(lessThan(c,ivec2(0)))||any(greaterThanEqual(c,ivec2(CITY_SPAN_XZ)))||d.y>0.&&from>cityCeiling)break;
+    if(any(lessThan(c,edge.xy))||any(greaterThanEqual(c,edge.zw))||d.y>0.&&from>cityCeiling)break;
+    float top=texelFetch(cityHeight,cityCell(c)>>level,level).r;
     c>>=level;
-    float top=texelFetch(cityHeight,c,level).r;
     vec2 ends=((vec2(c)+ahead)*float(1<<level)-o.xz)*inv;
     bool acrossX=ends.x<ends.y;
     float next=acrossX?ends.x:ends.y;
@@ -59,6 +70,12 @@ CityRay cityTrace(vec3 o,vec3 d,float reach,int budget,bool leave){
   return CityRay(t,0,0.,1.);
 }
 
+// The roof over a place in the world, or no obstacle where the map does not reach.
+float cityRoof(vec2 xz,float none){
+  vec2 m=xz-CITY_ORIGIN;
+  if(any(lessThan(m,cityFrame.xy))||any(greaterThanEqual(m,cityFrame.zw)))return none;
+  return texelFetch(cityHeight,cityCell(ivec2(floor(m))),0).r;
+}
 struct CitySpot{vec3 p,n,paint;int kind;uint corner;float sunlit;};
 vec3 cityPaint(uint word){
   vec3 c=vec3(uvec3(word,word>>8u,word>>16u)&255u)/255.;
@@ -68,7 +85,7 @@ CitySpot citySpot(vec3 o,vec3 d,CityRay r){
   CitySpot s;
   s.p=o+d*r.t;
   s.n=r.side==1?vec3(d.x<0.?1.:-1.,0.,0.):r.side==2?vec3(0.,0.,d.z<0.?1.:-1.):vec3(0.,1.,0.);
-  uvec2 word=texelFetch(cityFacade,clamp(ivec2(floor(s.p.xz-s.n.xz*.5)),ivec2(0),ivec2(CITY_SPAN_XZ)-1),0).rg;
+  uvec2 word=texelFetch(cityFacade,cityCell(ivec2(floor(s.p.xz-s.n.xz*.5))),0).rg;
   s.paint=cityPaint(word.r);
   s.kind=int(word.r>>24u);
   s.corner=word.g;
@@ -90,7 +107,7 @@ vec2 cityPage(vec2 xz,float layer){
   return (vec2(mod(layer,${f(ATLAS.across)}),floor(layer/${f(ATLAS.across)}))*vec2(${f(GRID.width)},${f(GRID.depth)})+xz)/vec2(${VOLUME_SIZE.map(f).join()});
 }
 CitySH cityLight(vec3 m){
-  vec2 xz=clamp(m.xz/${f(GRID.cell)},vec2(.5),vec2(${f(GRID.width-.5)},${f(GRID.depth-.5)}));
+  vec2 xz=clamp(mod(m.xz,CITY_SPAN_XZ)/${f(GRID.cell)},vec2(.5),vec2(${f(GRID.width-.5)},${f(GRID.depth-.5)}));
   float k=clamp(cityLayer(m.y),0.,${f(GRID.layers-1)}),k0=min(floor(k),${f(GRID.layers-2)});
   vec2 a=cityPage(xz,k0),b=cityPage(xz,k0+1.);
   const vec2 page=vec2(0.,1./3.);
@@ -133,12 +150,12 @@ vec3 cityOpenSky(vec3 m,vec3 n){
 }
 vec3 cityIrradiance(vec3 p,vec3 n){
   vec3 m=vec3(p.x-CITY_ORIGIN.x,p.y,p.z-CITY_ORIGIN.y);
-  vec2 rim=min(m.xz,CITY_SPAN_XZ-m.xz);
-  float inside=smoothstep(2.,26.,min(rim.x,rim.y))*(1.-smoothstep(148.,170.,p.y));
+  vec2 rim=min(m.xz-cityFrame.xy,cityFrame.zw-m.xz);
+  float inside=smoothstep(2.,64.,min(rim.x,rim.y))*(1.-smoothstep(148.,170.,p.y));
   if(inside<=0.)return skyIrradiance(n);
   vec3 c=quality<.5?cityOpenSky(m,n):cityDiffuse(m+n*vec3(1.7,1.1,1.7),n);
   // The harbour below a bridge deck.
-  if(p.y<-1.&&texelFetch(cityHeight,ivec2(m.xz),0).r>-1.)c*=.42;
+  if(p.y<-1.&&cityRoof(p.xz,-9.)>-1.)c*=.42;
   return mix(skyIrradiance(n),c,inside);
 }
 // Share of a ray's footprint inside an opening that repeats once per unit.
@@ -168,7 +185,9 @@ vec4 cityReflection(vec3 p,vec3 d,float rough){
 
   CityWall wall=cityWall(s.kind,s.paint);
   vec2 corner=vec2(float(s.corner&65535u)/32.,float(s.corner>>16u)/16.);
-  vec2 at=vec2(r.side==1?s.p.z-corner.y:s.p.x-corner.x,s.p.y-.22)/wall.bay,h=wide/wall.bay;
+  // The numbers of the corner begin again after 2 km, and after 4 km along z.
+  vec2 gone=mod(s.p.xz-corner+512.,vec2(2048.,4096.))-512.;
+  vec2 at=vec2(r.side==1?gone.y:gone.x,s.p.y-.22)/wall.bay,h=wide/wall.bay;
   float open=cityShare(at.x-.5,1.-2.*wall.pier/wall.bay.x,h.x);
   float window=cityShare(at.y-.125*(wall.sill+wall.head),.25*(wall.head-wall.sill),h.y);
   // Panes mirror the sky or the other side of the street. Rooms have their

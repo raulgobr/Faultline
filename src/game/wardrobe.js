@@ -20,6 +20,6 @@ export function wardrobe(role,rng,trade=null){
   const style={skin,hair:pick(DARK.has(skin)?DARK_HAIR:HAIR),pants,coat:uniform||(suit?pants:pick(COATS)),
     shoe:uniform?0x242326:shoes(rng()),long:rng()<.3,short:!suit&&rng()<.29,
     guard:rng()<.41,suit,bag:!suit&&rng()<.27?pick(PANTS):0,
-    size:.926+rng()*.161,width:uniform?.415:.356+rng()*.081,trade}
+    size:.926+rng()*.161,width:uniform?.415:.356+rng()*.081,trade,haul:0,tint:0}
   return trade?dressFor(style):style
 }

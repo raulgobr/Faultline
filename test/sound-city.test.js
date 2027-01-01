@@ -278,9 +278,10 @@ test('the flare goes out with its mast, although the map still knows the place',
   assert.ok(gone(s,['flare']))
 })
 test('the builders of the districts still name every machine that the ambience looks for',()=>{
-  const {structures,places}=district({areas:['docks','power','refinery']}),ambience=new Ambience()
+  const {structures,places}=district({areas:['docks','power','refinery','pinewood','quarry']}),ambience=new Ambience()
   ambience.locate({city:{places},structures:{list:structures.map(d=>({name:d.name,category:d.category,area:d.area,p:vec(d.x,d.y,d.z),height:20,share:1}))}})
-  assert.deepEqual(ambience.beds.filter(bed=>bed.spot&&!bed.at).map(bed=>bed.name),[])
+  // A district without a single structure is still to be built.
+  assert.deepEqual(ambience.beds.filter(bed=>bed.spot&&!bed.at&&structures.some(d=>d.area===bed.area)).map(bed=>bed.name),[])
 })
 test('the fair: a chain that clacks uphill, wheels that roar downhill, an organ that runs down without power',t=>{
   const s=place(t,'places','rails','giant','havoc'),{arena,eye,run,level,pitch}=s,near=(x,z)=>eye.clone().add(vec(x,4,z))

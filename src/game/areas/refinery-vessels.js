@@ -13,10 +13,10 @@ export const REACH=36            // metres of air that heat crosses
 //   near  its neighbours with the air between them and the heat per second
 const POINTS={oil:1400,gas:3200,bell:4200,bullet:1500,column:2200,reactor:3600,heater:1500,wagon:1100,drum:900,arm:800,ship:5200}
 
-export function vesselsOf(list){
+export function vesselsOf(list,area='refinery'){
   const vessels=[]
   for(const s of list){
-    if(s.area!=='refinery')continue
+    if(s.area!==area)continue
     for(const def of s.def?.members??[]){
       if(!def.vessel||!def.fuel)continue
       const m=s.members.find(o=>o.id===def.id)
@@ -49,11 +49,11 @@ function neighbours(v,all){
 
 // The flare burns while its mast stands and gas reaches it. Steam and smoke come
 // out of whatever a builder has marked with `vent:{y,r,white}`.
-export function fittings(list){
+export function fittings(list,area='refinery'){
   const vents=[]
   let flare={tip:vec(),burning:false}
   for(const s of list){
-    if(s.area!=='refinery')continue
+    if(s.area!==area)continue
     const q=rot(0,s.def.yaw??0),place=(x,y,z)=>vec(x,y,z).applyQuaternion(q).add(vec(s.def.x,0,s.def.z))
     for(const def of s.def.members){
       const m=s.members.find(o=>o.id===def.id)

@@ -153,9 +153,10 @@ export function drawJet(fx,{nozzle,jet}){
   for(let i=1;i<=count;i++){
     const t=i/count
     next.lerpVectors(nozzle,jet.end,t).y+=jet.rise*t*(1-t)
-    const width=.062+t*.093
-    fx.beam(fx.alpha,temp,next,width,0xb6d8e5,.88-.29*t,32)
-    if(fx.quality&&t>.25)fx.beam(fx.alpha,temp,next,width*(1.4+t),0xe6f4f7,.25,32)
+    // The cannon of an airport tender throws a thicker, white one that opens up.
+    const width=jet.foam?.13+t*.8:.062+t*.093
+    fx.beam(fx.alpha,temp,next,width,jet.foam?0xf2f6f4:0xb6d8e5,.88-.29*t,32)
+    if(fx.quality&&t>.25)fx.beam(fx.alpha,temp,next,width*(1.4+t),jet.foam?0xffffff:0xe6f4f7,.25,32)
     temp.copy(next)
   }
 }

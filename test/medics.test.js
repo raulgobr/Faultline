@@ -7,6 +7,7 @@ import {inView} from '../src/game/spawn-sight.js'
 import {FallPose} from '../src/game/crowd-pose.js'
 import {RAISED} from '../src/game/medic-gear.js'
 import {rescueScene} from './helpers/rescue-scene.js'
+import {blame} from '../src/game/score.js'
 
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // Somebody is hurt, and an ambulance stands there with both medics outside.
@@ -151,6 +152,19 @@ test('MEDICS-11 whoever dies in a wrecked ambulance was not rescued',()=>{
   s.response.damage(crew.u,crew.u.p.clone(),500)
   s.run(.1)
   assert.ok(s.score.rescued===0&&s.score.fatalities.civilian===1)
+})
+
+test('MEDICS-47 whoever dies in an ambulance that a disaster has wrecked raises no star',()=>{
+  for(const unpaid of [true,false]){
+    const s=rescueScene(),crew=onScene(s,s.walker(8,66))
+    assert.ok(s.run(100,()=>s.score.rescued)<Infinity)
+    s.response.points=0
+    blame(s.arena,unpaid,()=>s.response.damage(crew.u,crew.u.p.clone(),500))
+    s.response.points=0
+    s.run(.1)
+    assert.equal(s.score.fatalities.civilian,1)
+    assert.equal(s.response.points>0,!unpaid)
+  }
 })
 
 test('MEDICS-12 three ambulances and six paramedics are the limit',()=>{

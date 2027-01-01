@@ -47,9 +47,7 @@ vec3 litBy(Pixel p,Lobe l,vec3 L,vec3 power){
 float beamFree(vec3 p,vec3 lamp){
   for(int i=0;i<10;i++){
     vec3 q=mix(p,lamp,(float(i)+.35)*.1);
-    ivec2 c=ivec2(floor(q.xz-CITY_ORIGIN));
-    if(any(lessThan(c,ivec2(0)))||any(greaterThanEqual(c,ivec2(CITY_SPAN_XZ))))continue;
-    if(texelFetch(cityHeight,c,0).r>q.y+1.6)return 0.;
+    if(cityRoof(q.xz,-99.)>q.y+1.6)return 0.;
   }
   return 1.;
 }
@@ -99,7 +97,10 @@ void main(){
     vec3 far=skyRadiance(d)+sunDisc(d,sun,sunColor);
     if(hour.x>0.)far+=nightSky(d);
     if(boltPlace.w>0.)far+=flashSky(d,far);
-    color=vec4(throughAir(far,eye,eye+d*2200.)+cityGlow(eye,eye+d*2200.),1.);
+    // Towards the horizon the air never ends, and below it lies more of the sea
+    // than is drawn: both melt into the same haze.
+    float air=mix(4e4,2200.,smoothstep(-.002,.05,d.y));
+    color=vec4(throughAir(far,eye,eye+d*air)+cityGlow(eye,eye+d*2200.),1.);
     if(quality<.5&&lightCount.w>0)color.rgb+=beamAir(eye,d,1200.,.5);
     return;
   }

@@ -1,6 +1,7 @@
 import {vec,quat,rot,ID,TAU,MAT as M} from './common.js'
 import {BLADES,CELL,FAR_IRON,FAR_PLANT,LAYOUT,PLANT,PLANT_REACH,turned} from './greens.js'
 import {closeUps} from './close-ups.js'
+import {FIELD_GROUND,openGrass} from './areas/airfield-ground.js'
 
 // Blades of grass on every lawn near the eye. The lawns are flat parts of the
 // city, `city.fixed`. Around the eye they are cut into cells of four metres,
@@ -38,6 +39,8 @@ function outlines({p,s,q}){
 const upright=q=>q.x*q.x+q.z*q.z<1e-4
 const square=q=>Math.min(Math.abs(q.y),Math.abs(q.w),Math.abs(Math.abs(q.y)-Math.SQRT1_2))<.01
 const isLawn=a=>a.mat===M.GRASS&&!a.param&&a.shape==='box'&&a.s.y<.4&&a.s.x>.8&&a.s.z>.8&&upright(a.q)&&square(a.q)
+// The ground of the airport is lawn between its paving, see airfield-ground.js.
+const isField=a=>a.param===FIELD_GROUND&&a.mat===M.ROAD
 
 // What is left of the rectangles without the part under c.
 export function without(rects,c){
@@ -89,10 +92,10 @@ export class Meadow{
     this.eye=null
     this.stamp=0
     const flat=city.fixed.filter(a=>a.sector===undefined)
-    for(const a of flat)if(isLawn(a))this.enter(outlines(a)[0],'lawns',true)
+    for(const a of flat)if(isLawn(a)||isField(a))this.enter({...outlines(a)[0],field:isField(a)},'lawns',true)
     for(const a of flat){
       const top=a.p.y+a.s.y/2
-      if(top<.2||a.p.y-a.s.y/2>.6||isLawn(a))continue
+      if(top<.2||a.p.y-a.s.y/2>.6||isLawn(a)||isField(a))continue
       for(const o of outlines(a))this.enter(o,'covers',false)
     }
     this.grow(flat,city.props??[])
@@ -142,6 +145,7 @@ export class Meadow{
     for(const lawn of block?.lawns??[]){
       let open=[{x0:Math.max(lawn.x0,area.x0),x1:Math.min(lawn.x1,area.x1),z0:Math.max(lawn.z0,area.z0),z1:Math.min(lawn.z1,area.z1),y:lawn.y1}]
       if(open[0].x1<=open[0].x0||open[0].z1<=open[0].z0)continue
+      if(lawn.field)open=openGrass(open[0])
       for(const c of block.covers)if(c.y1>lawn.y1-.004&&c.y0<lawn.y1+.25&&open.length)open=without(open,c)
       for(const c of block.lawns)if(c!==lawn&&c.y1>lawn.y1)open=without(open,c)
       rects.push(...open)

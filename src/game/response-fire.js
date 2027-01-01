@@ -40,7 +40,7 @@ export function launch(response,unit,p,dir,speed,spread,heavy=false,shooter=unit
 }
 
 export function rifle(response,unit,muzzle,dir,shooter=unit){
-  if(unit.hp>0&&response.canEngage(unit.kind,muzzle)){
+  if(unit.hp>0&&response.canEngage(unit.kind,muzzle,unit)){
     response.launch(unit,muzzle,dir,218,unit.kind==='patrol'?.057:.026,false,shooter)
   }
 }
@@ -77,7 +77,7 @@ export function aim(response,u,dt){
     u.settle=4*progress*(1-progress)
   }
   const muzzle=updateUnit(u,dt,time,local).applyQuaternion(u.q).add(u.p)
-  if(fireCrew||u.kind==='patrol'||u.kind==='truck'||u.cooldown>0||dist<4||!response.canEngage(u.kind,muzzle)){
+  if(fireCrew||u.kind==='patrol'||u.kind==='truck'||u.cooldown>0||dist<4||!response.canEngage(u.kind,muzzle,u)){
     if(u.settleAt){u.settleAt=0;u.cooldown=.28}
     return
   }

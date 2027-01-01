@@ -1,14 +1,21 @@
 import {limits} from './gl.js'
 import {Matrix4,OrthographicCamera} from 'three'
 import {vec} from '../game/common.js'
-import {closeSun,nearCasters,FlashViews,SHORE,shoreSun,shoreCasters} from '../game/shadow-projection.js'
+import {closeSun,nearCasters,FlashViews,LAND,landSun} from '../game/shadow-projection.js'
+import {LandCasters} from '../game/land-casters.js'
+import {casterOf,meetsView} from '../game/static-sectors.js'
+import {heightAt} from '../game/terrain.js'
 
 // Three sun views and the six views around the strongest flash.
 //   0 near   76 x 76 m around the camera, every small part
 //   1 city   522 x 446 m, everything that stands
-//   2 shore  the far waterfront, drawn once per look
+//   2 shore  the whole land as far as the opposite shores, drawn once per look and
+//            again some seconds after something large has come down
 const sizes=[{near:1024,city:2048,shore:1024,flash:96},{near:1536,city:3072,shore:2048,flash:144},{near:2048,city:4096,shore:2048,flash:224}]
+const TALL=1.25        // height of the third map as a share of its width
+const REST=3           // seconds between two looks at what has come down
 const NEAR_HALF=38,CITY=[522,446],DEPTH_RANGE=859
+const STEP=112         // two blocks: what the wide map moves at once
 
 export const shadowGLSL=`
 uniform sampler2DShadow nearShadow,cityShadow,shoreShadow,flashDepth;
@@ -51,11 +58,11 @@ float sunlight(vec3 p,vec3 n,float noise){
   if(max(c.x,c.y)+noise*.09<.985)return softShadow(nearShadow,nearBlock,sunVP[0],NEAR_SPAN,shadowTexel.x,.55,q,n,noise);
   q=p+n*(shadowTexel.y*.75+.03);
   c=abs((sunVP[1]*vec4(q,1.)).xyz);
-  if(max(c.x,c.y)<.985&&c.z<1.)return softShadow(cityShadow,cityBlock,sunVP[1],CITY_SPAN,shadowTexel.y,1.1,q,n,noise);
+  if(max(c.x,c.y)+noise*.05<.985&&c.z<1.)return softShadow(cityShadow,cityBlock,sunVP[1],CITY_SPAN,shadowTexel.y,1.1,q,n,noise);
   c=(sunVP[2]*vec4(p+n*1.35,1.)).xyz*.5+.5;
   if(any(greaterThan(abs(c-.5),vec3(.499))))return 1.;
   float lit=0.;
-  for(int i=0;i<5;i++)lit+=textureLod(shoreShadow,vec3(c.xy+spiral(i,5.,noise*6.28)*shadowTexel.z*vec2(1.2,${(1.2*SHORE.width/SHORE.height).toFixed(3)}),c.z-.00016),0.);
+  for(int i=0;i<5;i++)lit+=textureLod(shoreShadow,vec3(c.xy+spiral(i,5.,noise*6.28)*shadowTexel.z*vec2(1.2,${(1.2/TALL).toFixed(3)}),c.z-${(1/LAND.depth).toFixed(6)}),0.);
   return lit*.2;
 }
 // One filtered tap for fog, dust and particles.
@@ -111,11 +118,11 @@ export class Shadows{
     if(this.quality===quality)return
     this.quality=quality
     const s=sizes[quality],near=Math.min(s.near,this.limit),city=Math.min(s.city,this.limit)
-    const shore=Math.min(s.shore*SHORE.width/2048,this.limit)
+    const shore=Math.min(s.shore,this.limit)
     this.near.resize(near,near)
     this.city.resize(city,city)
     this.due=-1
-    if(this.shore.resize(shore,s.shore/2))this.shoreDue=true
+    if(this.shore.resize(shore,Math.min(shore*TALL,this.limit)))this.shoreDue=true
     if(this.flash.resize(s.flash*3,s.flash*2))this.flashViews.valid=false
     this.texels=[NEAR_HALF*2/near,CITY[0]/city,1/shore,1/s.flash]
   }
@@ -128,14 +135,17 @@ export class Shadows{
     l.lookAt(0,39,0)
     l.updateMatrixWorld()
     this.centred.multiplyMatrices(l.projectionMatrix,l.matrixWorldInverse)
-    this.shoreVP=shoreSun(sun)
+    this.shoreVP=null
     this.sx=undefined
     this.shoreDue=true
     this.due=-1
   }
-  reset(arena){
-    this.shoreBatch=shoreCasters(arena.city.fixed)
+  // `sectors` are the lists of static-sectors.js.
+  reset(arena,sectors){
+    this.land=new LandCasters(arena,sectors)
+    this.shoreVP=null
     this.shoreDue=true
+    this.nextLook=0
     this.flashViews.valid=false
     this.due=-1
   }
@@ -143,17 +153,20 @@ export class Shadows{
   invalidate(){this.due=-1}
   // Something in the city has changed: the near map now, the wide one next.
   hurry(){if(this.due>0)this.due=0}
-  release(){this.shoreBatch=null}
-  // Follow the player in block pairs, so small moves never shift a texel.
+  release(){this.land=null}
+  // Follow the player in block pairs, so small moves never shift a texel. On a
+  // mountain the map lies as high as the slope below him: with the sun in the
+  // south, ground that is 300 m up would be past the edge of a map at the street.
   follow(frame){
     const {x,z}=frame.eye
-    const sx=Math.abs(x)<140?0:Math.round(x/112)*112,sz=Math.abs(z)<140?0:Math.round(z/112)*112
+    const sx=Math.abs(x)<140?0:Math.round(x/STEP)*STEP,sz=Math.abs(z)<140?0:Math.round(z/STEP)*STEP
     if(sx!==this.sx||sz!==this.sz){
       this.sx=sx;this.sz=sz
-      frame.sunVP[1].multiplyMatrices(this.centred,this.offset.makeTranslation(-sx,0,-sz))
+      const sy=Math.round(Math.max(0,heightAt(sx,sz))/STEP*2)*STEP*.5
+      frame.sunVP[1].multiplyMatrices(this.centred,this.offset.makeTranslation(-sx,-sy,-sz))
       this.due=-1
     }
-    frame.sunVP[2].copy(this.shoreVP)
+    if(this.land)frame.sunVP[2].copy(this.shoreVP??=landSun(this.sun,this.land.points))
     if(frame.cut||this.lastEye.distanceToSquared(frame.eye)>64)this.due=-1
   }
   // Whether this picture needs fresh casters. The wide map uses those that were
@@ -165,13 +178,7 @@ export class Shadows{
   render(frame,scene,terrain,draw,people=null){
     const gl=this.ctx.gl
     gl.enable(gl.POLYGON_OFFSET_FILL)
-    if(this.shoreDue&&this.shoreBatch){
-      this.shoreDue=false
-      this.shore.bind()
-      gl.clear(gl.DEPTH_BUFFER_BIT)
-      gl.polygonOffset(1.33,2)
-      draw(this.shoreBatch,this.shoreVP)
-    }
+    if(this.land)this.castLand(frame,draw)
     // The two maps take turns, so that no picture has to bear both.
     if(this.isDue(frame.time)){
       const all=this.due<0
@@ -185,6 +192,19 @@ export class Shadows{
     }
     gl.disable(gl.POLYGON_OFFSET_FILL)
   }
+  castLand(frame,draw){
+    const gl=this.ctx.gl
+    if(this.land.busy||frame.time>=this.nextLook){
+      if(this.land.update())this.shoreDue=true
+      this.nextLook=frame.time+REST
+    }
+    if(!this.shoreDue)return
+    this.shoreDue=false
+    this.shore.bind()
+    gl.clear(gl.DEPTH_BUFFER_BIT)
+    gl.polygonOffset(1.33,2)
+    draw(this.land.batch,this.shoreVP)
+  }
   castWide(frame,scene,terrain,draw,people){
     const gl=this.ctx.gl,city=frame.sunVP[1]
     this.city.bind()
@@ -193,6 +213,7 @@ export class Shadows{
     draw(scene.shadowCity,city,true)
     if(terrain.active)draw(terrain.surface,city)
     draw(scene.shadowObjects,city,true)
+    this.castSectors(scene,city,draw)
     people?.(city,2)
   }
   castNear(frame,scene,terrain,draw,people){
@@ -207,7 +228,11 @@ export class Shadows{
     if(terrain.active)draw(terrain.surface,near)
     draw(scene.shadowObjects,near,true)
     draw(scene.mounted,near,true)
+    this.castSectors(scene,near,draw)
     people?.(near,1)
+  }
+  castSectors({sectors},matrix,draw){
+    for(const sector of sectors?.cast??[])if(meetsView(sector,matrix.elements))draw(casterOf(sector),matrix,true)
   }
   // Depth views around light 0. `flash` is [x,y,z,power].
   renderFlash(flash,arena,scene,draw){

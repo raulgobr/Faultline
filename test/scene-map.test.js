@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {MAT,ID,part,seeded,vec} from '../src/game/common.js'
 import {makeTower} from '../src/game/district.js'
-import {AREAS,LANDS,WORLD} from '../src/game/world.js'
+import {AREAS,BAY,CENTRAL,NORTH,WEST,EAST,SOUTH,HILLS} from '../src/game/world.js'
 import {BlockMap,HOME,MAP,SURFACE} from '../src/render/block-map.js'
 import {GRID,LightSchedule,SETTLED} from '../src/render/city-light-schedule.js'
 import {shadeOf} from '../src/render/city-light.js'
@@ -19,6 +19,8 @@ function shores(){
   }
   return {city:{towers,fixed,props:[],areas:[...AREAS]},bridges:[],revision:1}
 }
+// Those that lie in the window where it is at the start, by their number.
+const inside=({x,z})=>x>MAP.left+64&&x<MAP.left+MAP.width-64&&z>MAP.top+64&&z<MAP.top+MAP.depth-64
 const finish=(map,run)=>{
   const rects=[]
   let calls=0
@@ -26,10 +28,10 @@ const finish=(map,run)=>{
   return {rects,calls}
 }
 
-test('the map reaches past every shore, and the island keeps its place among the light blocks',()=>{
-  assert.ok(MAP.left<=WORLD.left-16&&MAP.top<=WORLD.top-16)
-  assert.ok(MAP.left+MAP.width>=WORLD.right+16&&MAP.top+MAP.depth>=WORLD.bottom+16)
-  for(const l of LANDS)assert.ok(l.left>=MAP.left&&l.bottom<=MAP.top+MAP.depth,l.id)
+test('the map reaches past every shore of the bay, and the island keeps its place among the light blocks',()=>{
+  assert.ok(MAP.left<=BAY.left-16&&MAP.top<=BAY.top-16)
+  assert.ok(MAP.left+MAP.width>=BAY.right+16&&MAP.top+MAP.depth>=BAY.bottom+16)
+  for(const l of [CENTRAL,NORTH,WEST,EAST,SOUTH,HILLS])assert.ok(l.left>=MAP.left&&l.bottom<=MAP.top+MAP.depth,l.id)
   // Cells and blocks of the light volume meet the same metres as before.
   const side=GRID.block*GRID.cell
   assert.ok(HOME.x0%side===0&&HOME.z0%side===0)
@@ -45,7 +47,7 @@ test('the first picture gets the island, the shores follow in slices',()=>{
   assert.ok(map.growing)
   const {rects}=finish(map,run)
   assert.ok(!map.growing&&rects.length>10)
-  for(const [i,b] of run.city.towers.entries()){
+  for(const [i,b] of run.city.towers.entries())if(inside(b)){
     assert.ok(kind(map,b.x-b.w*.4,b.z)>=SURFACE.TOWER,'tower '+i)
     assert.ok(Math.abs(height(map,b.x-b.w*.4,b.z)-b.top)<1.5,'height of tower '+i)
     if(i)assert.equal(kind(map,b.x+40,b.z),SURFACE.ROAD)
@@ -67,7 +69,7 @@ test('what rose in slices equals the pyramid made at once, and every change was 
     assert.ok(same,'level '+level)
   }
   const told=(x,z)=>rects.some(r=>x-MAP.left>=r.x0&&x-MAP.left<r.x1&&z-MAP.top>=r.z0&&z-MAP.top<r.z1)
-  for(const b of run.city.towers.slice(1))assert.ok(told(b.x,b.z))
+  for(const b of run.city.towers.slice(1))if(inside(b))assert.ok(told(b.x,b.z))
 })
 
 test('a tower on a far shore can fall while the other shores still rise',()=>{
@@ -85,7 +87,7 @@ test('a new city leaves nothing of the shores behind',()=>{
   const run=shores(),map=new BlockMap()
   map.update(run)
   finish(map,run)
-  const old=run.city.towers.slice(1)
+  const old=run.city.towers.slice(1).filter(inside)
   map.update({city:{towers:[],fixed:[],areas:[]},bridges:[],revision:1})
   assert.ok(!map.growing)
   for(const b of old)assert.ok(kind(map,b.x,b.z)===SURFACE.WATER&&height(map,b.x,b.z)<0)

@@ -1,6 +1,7 @@
 import {vec} from './common.js'
 import {clearView,forget,look,near,surroundings} from './soldier-boxes.js'
 import {findWay} from './soldier-way.js'
+import {groundAt} from './world.js'
 
 // Where a soldier can hide from a given point, and look past the edge of what
 // hides him.
@@ -94,7 +95,7 @@ function worth(a,post,threat,ideal,b){
   const run=Math.hypot(post.hide.x-a.p.x,post.hide.z-a.p.z)
   if(run>REACH)return Infinity
   const range=Math.hypot(post.hide.x-threat.x,post.hide.z-threat.z)
-  const drop=b.gap*Math.max(0,threat.y-post.top)/Math.max(4,range)
+  const drop=b.gap*Math.max(0,threat.y-groundAt(post.hide.x,post.hide.z)-post.top)/Math.max(4,range)
   const exposed=post.top-drop<LOW+.14?7:0
   return run*.62+Math.abs(range-ideal)*.7+exposed+b.penalty+(a.soldier.shunned===post.obj?30:0)
 }

@@ -40,7 +40,7 @@ export function ram(arena,a,b,hit){
   held.nextRam=arena.time+pause
   // Street furniture, cars and units give way. Everything else stands.
   const mass=other.active||other.vehicle||other.military?other.mass:
-    ['bin','lamp','tree','sculpture'].includes(other.kind)?massOf(other):Infinity
+    ['bin','lamp','tree','sculpture'].includes(other.kind)?massOf(other)+(other.rooted??0):Infinity
   const energy=.5*speed*speed/(1/held.mass+1/mass)
   const outward=normal.clone().negate()
   if(other.military){

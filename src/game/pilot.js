@@ -219,7 +219,8 @@ export function drive(arena,player,input,dt){
   const {craft}=player
   player.arrival=Math.max(0,player.arrival-dt)
   if(arena.trafficGrid)arena.trafficGrid.player=player
-  const {fire}=read(input??idle)
+  // After the shock wave of a reactor nothing answers for a moment.
+  const {fire}=read(craft.numb>arena.time?idle:input??idle)
   if(lost(craft))eject(arena,player)
   else{
     // Every other step will do, but not for a shot.

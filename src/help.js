@@ -1,4 +1,5 @@
 import {TOOLS,cssColor,RUN_TIME} from './game/common.js'
+import {COUNTDOWN,SAFE} from './game/reactor.js'
 
 // The page "Controls": every key, how to drive, and where the city keeps what
 // is worth trying. Facts of the city in here are checked by test/hud-page.test.js.
@@ -8,6 +9,17 @@ const table=(title,rows,kind='')=>`<section class="${kind}"><h3>${title}</h3><ul
 
 // What this version has brought comes first. Nobody looks for it among the rest.
 const fresh=[
+  ['Cable car to the summit','Walk in, Highmoor'],
+  ['Hang glider','Run off the ramp, summit'],
+  ['Glass lift','Walk in, The Needle'],
+  ['Airliners','Breakwater International'],
+  ['Haul truck, bulldozer','Greyrock Quarry'],
+  ['Tractor, harvester','Goldfield'],
+  ['Nuclear reactor','Dynamo Flats'],
+  ['Lake behind a dam','Above Goldfield'],
+  ['Forests that burn','North of Northbank']
+]
+const extras=[
   ['Missions',keys('O')],
   ['Upgrades',keys('I')],
   ['Sandbox and disasters',keys('U')],
@@ -83,10 +95,18 @@ export const districts=[
   ['Army base','Fort Calder','northwest'],
   ['Container port','Ironside Docks','west'],
   ['Refinery','Cinder Point','southwest'],
-  ['Power station','Dynamo Flats','northeast'],
+  ['Nuclear power station','Dynamo Flats','northeast'],
   ['Old town','Lantern Quarter','east'],
   ['Fairground','Brightwater Pier','southeast'],
-  ['Houses and gardens','Fernhill','north']
+  ['Houses and gardens','Fernhill','north'],
+  ['Main terminal','Breakwater International','southeast'],
+  ['Freight and hangars','Cargo City','southwest'],
+  ['Runways','The Runways','south'],
+  ['New town','Meridian','east'],
+  ['Mountain village','Highmoor','north'],
+  ['Timber town','Pinewood','northwest'],
+  ['Farms','Goldfield','northeast'],
+  ['Quarry','Greyrock Quarry','northeast']
 ]
 const places=touch=>[
   ['Tanks','Fort Calder parade ground'],
@@ -98,9 +118,9 @@ const places=touch=>[
   ['Petrol stations','Two quays, Northbank'],
   ['Way in','Doors, broken windows'],
   ['Way to the roof','Up the stairs'],
-  ['Vehicles and petrol','On the map'+(touch?'':' '+keys('M'))],
-  ...districts.map(([what,name,side])=>[what,name+', '+side])
+  ['Vehicles and petrol','On the map'+(touch?'':' '+keys('M'))]
 ]
+const quarters=districts.map(([what,name,side])=>[what,name+', '+side])
 const tip=(title,text)=>`<p class="tip">${title?`<b>${title}</b> • `:''}${text}</p>`
 
 // `icon` draws a picture of ui.js by its name, `buttons` are the touch controls.
@@ -109,10 +129,10 @@ export function controlsPage(touch,icon,buttons){
     touch?'':keys((i+1)%10)+' '}${tool.name}${tool.reach?` <small>${tool.reach} m</small>`:''}</b>${tool.detail}</span></li>`
   return `
     <div class="guide">
-      ${table('New',fresh,'keys')}${table('Movement',movement,'keys')}
-      ${table('Actions',actions,'keys')}${table('Gamepad',gamepad,'keys')}
+      ${table('New',fresh)}${table('Movement',movement,'keys')}
+      ${table('Actions',actions,'keys')}${table('Missions and more',extras,'keys')}${table('Gamepad',gamepad,'keys')}
       ${table('In a vehicle',driving,'keys')}${table('Helicopter',helicopter,'keys')}${table('Jet (F-16)',jet,'keys')}
-      ${table('Where to find it',places(touch))}</div>
+      ${table('Where to find it',places(touch))}${table('Districts',quarters)}</div>
     ${touch?tip('','Drag on the left side to move and on the right to aim. Tap a slot to equip it. Use the large button to fire or strike.')+
       `<ul class="touch-guide">${buttons.map(([,image,label])=>`<li>${icon(image)}${label}</li>`).join('')}</ul>`:''}
     <h3>Weapons and powers</h3>
@@ -123,12 +143,17 @@ export function controlsPage(touch,icon,buttons){
       ['Charges',`Take ${touch?'the last tool, tap':'tool 0, click'} a column and do the same on more columns.${touch?'':' Step back and press Y. They go off one after the other. Hold Y for all at once.'}`],
       ['Sandbox',`${touch?'Sandbox in the pause menu':'Press U. The page'} sets stars, traffic and gravity, and starts an earthquake, a tornado or a flood wave.`],
       ['Fort Calder',`${touch?'Open the map':'Press M'} and pick a tank, helicopter, fighter jet or cutter under Vehicles to drive. Choose Street, then Reappear. ${touch?'Tap the wheel button':'Press Z'} to board.`],
-      ['Aircraft',`${touch?'Accelerate straight ahead to take off in a jet':'For a jet, hold W and Shift, then press Space at 225 km/h'}. Keep an enemy in the crosshair until it is locked, then fire. To land, ${touch?'slow down':'hold S'} and come in low over the runway at Breakwater Field. You can also get out in the air.`],
+      ['Aircraft',`${touch?'Accelerate straight ahead to take off in a jet':'For a jet, hold W and Shift, then press Space at 225 km/h'}. Keep an enemy in the crosshair until it is locked, then fire. To land, ${touch?'slow down':'hold S'} and come in low over one of the two runways south of the airport. You can also get out in the air.`],
+      ['Mountains',`Walk into a cable car in Highmoor. Its doors close and it takes you to the summit. ${touch?'':'Space gets you out on the way. '}Run over the end of the glider ramp up there to fly down.${touch?'':' W is faster, S slower, and Space lets go.'} Wind on a slope carries you.`],
+      ['Forest fires','Blasts, burning wrecks and lightning light grass and trees, and the wind carries the fire on to the villages. A large blast close to the flames blows them out.'],
+      ['Reactor',`Break the pumps or cooling towers of Dynamo Flats and a core overheats. Something heavy on a dome does it at once. Once it melts down you have ${COUNTDOWN} seconds to get ${SAFE} m away.`],
+      ['Dam','Keep hitting the wall of Stillwater Dam until it cracks, then leave the valley. The lake behind it comes down to the bay.'],
       ['Vehicles',`Stand beside one and ${touch?'tap the wheel button. The left side drives and steers':'press Z'}. Any car will do, whoever sits in it. Police cars and fire engines are free once their crew has left.`],
       // A touch screen has no button for the lock.
       ...touch?[]:[['Enemies','Each tap of X picks the most dangerous threat in sight. Incoming missiles come first. Hold X to stay on your target until it is gone, then track the next one.']],
       ['Stars','More severe damage brings reinforcements sooner. The timer under the stars shows when the next ones are due.'],
-      ['Hiding','Open the map to disappear and choose a new place. Your stars stay, and gunfire reveals you.'],
+      ['Supplies','Tanks, trucks and aircraft that you blow up at Fort Calder are missing in the waves for five minutes. Without the tanks of Cinder Point the army takes longer to arrive.'],
+      ['Hiding','Open the map to disappear and choose a new place. Your stars stay, and gunfire reveals you. In the dark, in smoke and under trees they see you from less far. Aircraft come later and see less without the radar dome of Fort Calder and the control tower of the airport.'],
       ['Mask',`${touch?'Tap the mask button':'Press N'} to see through dust and smoke.`],
       ['Weapons','Hold the cutter on a broken opening to reach the next support. A wide machine gun sight means the barrel needs to cool. With a melee weapon, the brackets close when your target is in reach.'],
       ['Chain collapses','From the starting view, aim about one floor lower and fire two Impulse shots. Watch the tower on the left.'],

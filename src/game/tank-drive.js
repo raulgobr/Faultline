@@ -29,6 +29,7 @@ export const chassis={
 }
 // Shares of the full speed. Heaps slow a vehicle down, the open road does not.
 const ROUGH={ruin:.42,section:.4,rubble:.5,falling:.4,tower:.55}
+const WILD=.84            // the open country, off the road
 const GRIP=.92            // sideways and lengthwise friction of the tracks
 const MOST=4.6            // a spring takes this many times the load of a wheel at rest
 const RAMP=.9             // the raised front of a track turns every step into a slope like this
@@ -131,7 +132,7 @@ export function rollHull(arena,u,{side,forward,boost},dt,state){
     const rate=push.dot(up),squeezed=last[i]=Math.min(free-gap,last[i]+climb+Math.max(0,-rate)*dt)
     const force=clamp(stiff*squeezed-soft*rate,0,MOST*share)
     touching++
-    rough+=obj?.kind==='ground'?p.y-rise<-.4?.62:1:ROUGH[obj?.rubble?'rubble':obj?.kind]??1
+    rough+=obj?.kind==='ground'?obj.country?WILD:p.y-rise<-.4?.62:1:ROUGH[obj?.rubble?'rubble':obj?.kind]??1
     normal.add(hitNormal)
     if(obj&&obj.body&&!report.supports.includes(obj))report.supports.push(obj)
     if(!force)continue

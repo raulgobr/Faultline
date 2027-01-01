@@ -6,6 +6,7 @@ import {drown,hose,report,withdraw,windowOf} from './blaze-crews.js'
 import {blameless,blasted,firstBay,hear,nextBay} from './blaze-causes.js'
 import {tell} from './blaze-news.js'
 import {Soot} from './blaze-soot.js'
+import {above} from './terrain-contact.js'
 
 // Fire that climbs from floor to floor until the frame of the building gives
 // way. blaze-spread.js knows how it goes from bay to bay, blaze-steel.js what
@@ -176,7 +177,7 @@ export class Blaze{
   // Fire engines stay as long as there is something to put out near them.
   holds(p){
     for(const fire of this.fires)for(const f of fire.posts)
-      if(f.p.y<=28&&(f.p.x-p.x)**2+(f.p.z-p.z)**2<60*60)return true
+      if(above(f.p)<=28&&(f.p.x-p.x)**2+(f.p.z-p.z)**2<60*60)return true
     return false
   }
   // Whoever is close should run, and whoever is not should look there.

@@ -3,6 +3,9 @@
 //   node tools/e2e/rate.mjs old.html new.html --rounds=2
 // The builds take turns, so a machine that gets busier hurts both. The time on
 // the processor per frame hardly depends on other programs, trust it first.
+// For up to 80 seconds after the start of a browser the graphics driver goes on
+// compiling shaders on threads of its own. With --warm a first game passes that time,
+// and only the second one counts.
 import {accessSync,mkdirSync,readFileSync} from 'node:fs'
 import {availableParallelism,loadavg,tmpdir} from 'node:os'
 import {basename,dirname,join,resolve} from 'node:path'
@@ -15,16 +18,18 @@ import {Stage} from './tour-stage.mjs'
 import {pause,within} from './wait.mjs'
 
 const here=dirname(fileURLToPath(import.meta.url)),openers={firefox:openFirefox,chrome:openChrome}
-const usage=`Usage: node tools/e2e/rate.mjs <old.html> [new.html] [--browser=firefox] [--rounds=1] [--w=1879] [--h=922]`
+const usage=`Usage: node tools/e2e/rate.mjs <old.html> [new.html] [--browser=firefox] [--rounds=1] [--w=1879] [--h=922] [--warm]`
 // Points inside the two towers, see session.mjs, and the pavement between them.
 const north=[25.5,37.5,31.4],south=[20,8,124.4],corner=[10.5,101.5]
 const phases={street:10,collapse:15,fight:20} // seconds
+const WARM=100                                // seconds of the first game with --warm
 
 function readOptions(argv){
-  const options={files:[],browser:'firefox',rounds:1,w:1879,h:922}
+  const options={files:[],browser:'firefox',rounds:1,w:1879,h:922,warm:false}
   for(const argument of argv){
     const [,name,value]=argument.match(/^--(\w+)=(.+)$/)??[]
     if(!argument.startsWith('--'))options.files.push(resolve(argument))
+    else if(argument==='--warm')options.warm=true
     else if(name==='browser'&&openers[value])options.browser=value
     else if(['rounds','w','h'].includes(name)&&Number(value)>0)options[name]=Number(value)
     else throw Error('Unknown option '+argument)
@@ -100,6 +105,22 @@ async function fight(stage,seconds){
   return most
 }
 
+// A whole game, from the menu to the fight. Returns the most enemies at once.
+async function game(file,stage,meter){
+  const {hands}=stage
+  await stage.fresh(pathToFileURL(file).href)
+  await hands.jumpTo(...corner)
+  await pause(1500)
+  await meter.measure('street',()=>street(hands,phases.street))
+  await hands.returnToPlaza()
+  await meter.measure('collapse',()=>fell(stage,north,phases.collapse/2))
+  await hands.jumpTo(...corner)
+  await meter.measure('collapse',()=>fell(stage,south,phases.collapse/2))
+  await stage.stars(5)
+  await pause(5000)
+  return meter.measure('fight',()=>fight(stage,phases.fight))
+}
+
 async function play(file,options){
   const scripts=['tour-probe.js','probe.js'].map(name=>readFileSync(join(here,name),'utf8'))
   const downloads=join(tmpdir(),'faultline-rate'),busy=[loadavg()[0]]
@@ -108,17 +129,12 @@ async function play(file,options){
     probe:['window.__quiet=true',...scripts].join(';\n')})
   try{
     const stage=new Stage(driver,{name:'rate',out:downloads}),{hands}=stage,meter=new Meter(driver,stage)
-    await stage.fresh(pathToFileURL(file).href)
-    await hands.jumpTo(...corner)
-    await pause(1500)
-    await meter.measure('street',()=>street(hands,phases.street))
-    await hands.returnToPlaza()
-    await meter.measure('collapse',()=>fell(stage,north,phases.collapse/2))
-    await hands.jumpTo(...corner)
-    await meter.measure('collapse',()=>fell(stage,south,phases.collapse/2))
-    await stage.stars(5)
-    await pause(5000)
-    const enemies=await meter.measure('fight',()=>fight(stage,phases.fight))
+    if(options.warm){
+      const end=Date.now()+WARM*1000
+      await game(file,stage,{measure:(_,action)=>action()})
+      await pause(Math.max(0,end-Date.now()))
+    }
+    const enemies=await game(file,stage,meter)
     const stats=await meter.stats(),{counts}=await stage.state(),{version}=await hands.hud()
     busy.push(loadavg()[0])
     return {file,name:version.match(/v[\d.]+/)?.[0]??basename(file),busy,stats,floors:counts.floors,enemies,
@@ -143,7 +159,7 @@ const runs=[]
 let failed=false
 for(let round=0;round<options.rounds;round++)for(const file of round%2?options.files.toReversed():options.files){
   try{
-    const run=await within(play(file,options),140000,'The scenario took too long')
+    const run=await within(play(file,options),options.warm?300000:140000,'The scenario took too long')
     runs.push(run)
     console.log(run.name+'  '+file+': '+run.floors+' floors down, up to '+run.enemies+' enemies'+
       (run.errors.length?', ERRORS: '+run.errors.slice(0,3).join('; ').slice(0,400):''))

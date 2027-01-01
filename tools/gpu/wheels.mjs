@@ -1,7 +1,7 @@
 // The player at the wheel: getting in, the chase view in a street, a curve, a
 // slide, a crash, and the bigger vehicles. The page drives through the real core
 // in pilot.js, so what is drawn is what the camera of the game would show.
-const setup=`Promise.all([import('/src/game/pilot.js'),import('/src/game/common.js')]).then(([pilot,{rot}])=>{
+export const setup=`Promise.all([import('/src/game/pilot.js'),import('/src/game/common.js')]).then(([pilot,{rot}])=>{
   const {arena,player,fx}=run,keys=new Set(),view={},input={held:k=>keys.has(k),consumeFire:()=>false,stickX:0,stickY:0}
   const a=v=>[v.x,v.y,v.z]
   run.go=(n,held='',each)=>{

@@ -99,7 +99,7 @@ export function welcome(kit){
 // ---- the fence between the city and the aircraft ----
 export function fences(kit){
   const z=570.2,panel=fence(LINK),open=[-129,160]
-  for(const [from,to] of [[-293,-41],[153,293]])for(let x=from+LINK/2;x+LINK/2<=to+.5;x+=LINK)
+  for(const [from,to] of [[-270,-41],[153,270]])for(let x=from+LINK/2;x+LINK/2<=to+.5;x+=LINK)
     if(!open.some(g=>Math.abs(g-x)<LINK/2+3))put(kit,{...panel,parts:panel.parts.slice(),detail:panel.detail?.slice()},x,z,Math.PI)
   for(const x of open){
     barrier(kit,x-4.4,z,0)

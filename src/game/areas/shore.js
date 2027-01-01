@@ -1,13 +1,20 @@
-import {MAT as M,PITCH,rot} from '../common.js'
+import {MAT as M,PITCH,TAU,rot,seeded} from '../common.js'
 import {DAMS,WATER} from '../world.js'
 import {harborSlips,slipParts} from '../slipway.js'
-import {netOf,linkRoom,ROAD} from './plots.js'
+import {netOf,linkRoom,ROAD,SEA,SEAM,COUNTRY} from './plots.js'
 import {kerb,TOP} from './ground.js'
+import {leftToField} from './airfield-ground.js'
+import {layWay,wayBuilders} from './ways.js'
+import {cableDrum,crates,pipeStack} from './power-props.js'
 
 // Around the lots: the quays towards the water, the green verge along the
 // outer wall, and the dams. A quay is `work` (concrete, bollards, open edge),
-// `walk` (paving and a railing) or `green` (a lawn with a path at the water).
-const quays={fort:'work',docks:'work',refinery:'work',power:'work',oldtown:'walk',pier:'walk',airport:'green',hills:'green'}
+// `walk` (paving and a railing), `green` (a lawn with a path at the water) or
+// `bank` (grass down to a slope of boulders). Where the land goes on there is no
+// quay: on a seam the paving meets that of the neighbour, and in the open
+// country a shoulder of grass or gravel runs out into the meadow.
+const quays={fort:'work',docks:'work',refinery:'work',power:'work',oldtown:'walk',pier:'walk',airport:'green',hills:'green',
+  cargo:'work',airfield:'bank',concourse:'green',meridian:'walk'}
 const STONE=0x999381,CAP=0xc0b29c,STEEL=0x303d42,WET=0x5f5b54,WOOD=0x4b3a2b,APRON=0x85827a,LAWN=0x6f8248
 const BEAM=0x7d776d,WALL=0x8b8579,PALE=0xb1aa9b,PAINT=0xc9a64a,ROCK=[0x6d6a64,0x7b776e,0x5f5d5a]
 const WALL_HEIGHT=3.1
@@ -69,6 +76,24 @@ function outerWall(kit,run){
   })
 }
 
+// Grass or gravel that falls from the verge into the open ground outside.
+const SHOULDER=11,FALL=.05
+function shoulder(kit,run,look){
+  const [color,mat]=look.yard??[LAWN,M.GRASS],deep=SHOULDER/Math.cos(FALL),out=outward(run.side)
+  const across=run.at+out*SHOULDER*.5,middle=(run.from+run.to)*.5,long=run.to-run.from,y=.22-SHOULDER*.5*Math.tan(FALL)-.2
+  if(horizontal(run.side))kit.solid(kit.box(middle,y,across,long,.4,deep,color,mat,rot(out*FALL)))
+  else kit.solid(kit.box(across,y,middle,deep,.4,long,color,mat,rot(0,0,-out*FALL)))
+}
+// The sea wall of the airfield: two rows of boulders below a low kerb.
+function boulders(kit,run){
+  beside(kit,run,.3,.2,.6,.3,STONE,M.CONCRETE)
+  beside(kit,run,-.3,-2.5,.7,4.6,WET,M.CONCRETE)
+  for(const [out,y,size] of [[1.1,-1.5,3.4],[3.4,-3.2,3.8]])along(run,4.6,t=>{
+    const [x,z]=at(run,-out-kit.rng()*.8,t+kit.rng()*1.5),s=size*(.8+.45*kit.rng())
+    kit.box(x,y+kit.rng()*.6,z,s,s*.8,s*.92,ROCK[Math.floor(kit.rng()*3)],M.WALL,rot(kit.rng()*3,kit.rng()*6,0),'rock')
+  })
+}
+
 // Kerbs where a strip borders on a street, from one end of the plan to the other.
 function innerKerb(kit,strip){
   const {left,right,top,bottom}=kit.area,flat=horizontal(strip.side)
@@ -78,13 +103,39 @@ function innerKerb(kit,strip){
   const line=(edge-out*ROAD)/PITCH
   if(Number.isInteger(line))kerb(kit,flat?1:0,line*PITCH,out,from,to)
 }
-function surface(kit,{side,outer,x0,x1,z0,z1},style){
+// A working quay too narrow for a yard. Beside the street runs a lane for lorries, at the
+// water are marked places where what came by ship waits until somebody fetches it.
+const NARROW=18,LANE=7.8,PLACE=9.6,RIM=2.9
+const loads=[pipeStack,cableDrum,crates]
+function berths(kit,run){
+  const rng=seeded(4711),turn=horizontal(run.side)?0:TAU/4
+  const stripe=(from,to,inland,deep,color)=>beside(kit,{...run,from,to},inland,TOP+.012,deep,.024,color,M.MARK)
+  along(run,7,t=>stripe(t-1.6,t+1.6,LANE+2.6,.14,PALE))
+  along(run,26,(t,n)=>{
+    for(const inland of [RIM,LANE])stripe(t-PLACE,t+PLACE,inland,.16,PAINT)
+    for(const end of [t-PLACE,t+PLACE])stripe(end-.08,end+.08,(RIM+LANE)*.5,LANE-RIM,PAINT)
+    for(let i=0;i<3;i++)if(rng()<.8){
+      const [x,z]=at(run,5.1+rng()*.5,t+(i-1)*6.2)
+      loads[(n+i*(n%2))%3](kit,x,z,turn+(rng()-.5)*.3)
+    }
+  })
+  // Their arms reach out over the quay.
+  along(run,42,t=>kit.lamp(...at(run,13.2,t),run.side))
+}
+function surface(kit,{side,outer,beyond,x0,x1,z0,z1},style,look){
   const x=(x0+x1)*.5,z=(z0+z1)*.5,w=x1-x0,d=z1-z0
+  if(beyond!==SEA||style==='bank'){
+    const [color,mat]=beyond===SEAM&&style==='work'?[APRON,M.CONCRETE]:beyond===SEAM&&style==='walk'?look.walk:look.yard??[LAWN,M.GRASS]
+    kit.solid(kit.box(x,.095,z,w,.25,d,color,mat))
+    return
+  }
   const work=style==='work'&&!outer
   kit.solid(kit.box(x,.095,z,w,.25,d,work?APRON:0xb7b0a6,work?M.CONCRETE:M.PAVING))
+  const deep=horizontal(side)?d:w
+  if(work&&deep<NARROW)berths(kit,horizontal(side)?{side,at:outward(side)>0?z1:z0,from:x0,to:x1}:{side,at:outward(side)>0?x1:x0,from:z0,to:z1})
   if(work||style==='walk'&&!outer)return
   // Leave a path along the street, and one along the water.
-  const deep=horizontal(side)?d:w,path=Math.min(3.2,deep*.24),rim=outer?1.1:5.4,wide=deep-path-rim
+  const path=Math.min(3.2,deep*.24),rim=outer?1.1:5.4,wide=deep-path-rim
   if(wide<2)return
   const inner=(outward(side)>0?1:-1)*(path-rim)*.5
   if(horizontal(side))kit.box(x,.237,z+inner,w,.04,wide,LAWN,M.GRASS)
@@ -133,11 +184,13 @@ const builders={northDam:'hills',westDam:'airport',eastDam:'airport'}
 export function shoreOf(kit,look){
   const {area}=kit,style=look.quay??quays[area.id]??'walk'
   for(const strip of kit.strips){
-    surface(kit,strip,style)
+    if(!leftToField(area,strip))surface(kit,strip,style,look)
     innerKerb(kit,strip)
   }
   for(const run of kit.edges){
     if(run.outer)outerWall(kit,run)
+    else if(run.beyond===COUNTRY)shoulder(kit,run,look)
+    else if(style==='bank')boulders(kit,run)
     else{
       seaWall(kit,run)
       coping(kit,run,style)
@@ -149,5 +202,8 @@ export function shoreOf(kit,look){
     for(const s of [-1,1])kit.box((low+high)*.5,.19,l.line*PITCH+s*(l.wide*.5+.18),high-low,.139,.36,0xbeb9b1,M.CONCRETE)
   }
   for(const slip of harborSlips)if(slip.area===area.id)kit.fixed(...slipParts(slip))
-  for(const d of DAMS)if(builders[d.id]===area.id)dam(kit,d)
+  for(const d of DAMS){
+    if(builders[d.id]===area.id)dam(kit,d)
+    else if(wayBuilders[d.id]===area.id)layWay(kit,d)
+  }
 }

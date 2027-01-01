@@ -1,6 +1,7 @@
 import {Batch} from './geometry.js'
 import {SurfaceHistory} from './history-map.js'
-import {onLand} from './world.js'
+import {groundAt,onLand} from './world.js'
+import {above,earthAt,groundUnder,inCountry} from './terrain-contact.js'
 import {lighting} from './looks.js'
 import {vec,rand,clamp,pick,seeded,UP,FORWARD,CYAN} from './common.js'
 import {SMOKE,GLOW,CORE,WAVE,ASH,signed} from './effects-kinds.js'
@@ -17,7 +18,7 @@ import {followJets,drawJets,launched} from './effects-jets.js'
 import {petrolBurn,petrolBlast,burnTorches,lightTorches} from './effects-petrol.js'
 import {muzzleBlast,openBreech,buckshot} from './effects-shotgun.js'
 import {bloodSpray} from './effects-blood.js'
-import {moreCues,stepMore,drawMore} from './effects-more.js'
+import {moreCues,stepMore,drawMore,drawBehind} from './effects-more.js'
 
 const temp=vec(),flow=vec(),still=vec()
 const camera={forward:vec(),right:vec(),up:vec(),sun:vec(),tanX:1,tanY:1}
@@ -38,6 +39,7 @@ export class Effects{
     this.shards=new Shards()
     this.spalls=[]
     this.fires=[]
+    this.unpaid=false            // whether nobody is to blame for what emit() is told of
     this.torches=[]
     this.sooty=-1                // until then an explosion burns petrol
     this.kindled=new WeakSet()
@@ -91,7 +93,8 @@ export class Effects{
   moveChip(...args){moveChip(this,...args)}
   chipWall(...args){chipWall(this,...args)}
   drawSpalls(eye){drawSpalls(this,eye,camera.forward)}
-  street(p){return this.craters?.heightAt(p.x,p.z)??0}
+  // Height of the ground: the street with its craters, or a hillside.
+  street(p){return groundUnder(this,p.x,p.z)}
   flash(p,power,life){
     this.bursts.push({p:p.clone(),power,age:0,life,seed:rand(0,9)})
     if(this.bursts.length>32)this.bursts.shift()
@@ -110,10 +113,11 @@ export class Effects{
   }
   emit(kind,p,r=1,eye=this.eye,dir=null,obj=null){
     if(!p)return
-    if((kind==='blast'||kind==='impact')&&r>2.7&&p.y<r*.92&&onLand(p.x,p.z)){
-      this.history.scorch(p,r*.85-p.y*.42,kind==='blast'?1:.45,this.time)
+    if((kind==='blast'||kind==='impact')&&r>2.7){
+      const high=p.y-groundAt(p.x,p.z)
+      if(high<r*.92&&onLand(p.x,p.z))this.history.scorch(p,r*.85-high*.42,kind==='blast'?1:.45,this.time)
     }
-    if((kind==='dust'||kind==='slabLand')&&r>2&&p.y<9&&onLand(p.x,p.z))this.history.fall(p,r)
+    if((kind==='dust'||kind==='slabLand')&&r>2&&above(p)<9&&onLand(p.x,p.z))this.history.fall(p,r)
     this.eye.copy(eye)
     ;(cues[kind]??moreCues[kind])?.(this,p,r,dir,obj)
     this.trim()
@@ -150,7 +154,7 @@ export class Effects{
       shadeClouds(this,this.sun)
       this.shading=.06
     }
-    this.history.update(this.time,this.sprites,arena,this.quality)
+    this.history.update(this.time,this.sprites,arena,this.quality,this.eye)
     moveChips(this,dt,arena)
     this.trim()
     this.spawned=0
@@ -171,10 +175,12 @@ export class Effects{
     this.eye.copy(view.eye)
     this.opaque.reset();this.alpha.reset();this.glow.reset()
     this.lit.begin(view.eye,look.night)
+    drawBehind(this,arena,view,camera)
     drawClouds(this,view,camera)
     drawSpalls(this,view.eye,camera.forward)
     drawChips(this,view,camera)
     for(const person of arena.crowd?.jets||[])drawJet(this,person)
+    for(const truck of arena.ramp?.brigade.jets||[])drawJet(this,truck)
     drawWeapons(this,arena,view,player,camera)
     if(this.torches.length)lightTorches(this)
     drawJets(this,arena,view)
@@ -309,7 +315,7 @@ const cues={
   collapse:(fx,p,r,dir,obj)=>crash(fx,p,r,dir,obj,15),
   // Arena also sends a dust cue at the same seam or contact point.
   dust(fx,p,r,dir){if(fx.time!==fx.breakTime||fx.breakPoint.distanceToSquared(p)>.01)dust(fx,p,r,dir)},
-  fire:(fx,p,r,dir,obj)=>ignite(fx,p,r,obj,!obj&&p.y>4.5),
+  fire:(fx,p,r,dir,obj)=>ignite(fx,p,r,obj,!obj&&p.y-groundAt(p.x,p.z)>4.5),
   cannon:(fx,p,r,dir)=>gunshot(fx,p,dir,true),
   tankShot(fx,p,r,dir){
     gunshot(fx,p,dir,true)
@@ -318,7 +324,8 @@ const cues={
   // Low, grey-brown and soon gone, so that it never hides the street behind.
   trackDust(fx,p,r,v){
     flow.set(v.x*.22+signed()*.5,.5+r*.35,v.z*.22+signed()*.5)
-    fx.puff(p,flow,(1.1+r*.5)*rand(.8,1.2),rand(.8,1.3)+r*.2,r>1.5?0xa89a86:0x9a948a,SMOKE,.2+r*.12)
+    fx.puff(p,flow,(1.1+r*.5)*rand(.8,1.2),rand(.8,1.3)+r*.2,
+      inCountry(p.x,p.z)?earthAt(p.x,p.z):r>1.5?0xa89a86:0x9a948a,SMOKE,.2+r*.12)
   },
   enemyShot:(fx,p,r,dir)=>gunshot(fx,p,dir,false),
   rifle:(fx,p,r,dir)=>gunshot(fx,p,dir,false),

@@ -28,7 +28,8 @@ float hazeDepth(vec3 from,vec3 to){
   float len=distance(from,to),a=max(from.y,0.),b=max(to.y,0.),rise=b-a;
   vec2 height=h.yw,near=exp(-a/height),far=exp(-b/height);
   vec2 mean=abs(rise)<1.?.5*(near+far):height*(near-far)/rise;
-  return len*dot(h.xz,mean);
+  // Beyond the land the open sea fades out before it ends.
+  return len*dot(h.xz,mean)+sq(max(0.,len-2500.)*.00018);
 }
 float forwardPeak(float c,float g){float k=1.+g*g-2.*g*c;return (1.-g*g)/(k*sqrt(k))*.25;}
 // Light the haze sends towards the eye: the sky around it, and the sun.

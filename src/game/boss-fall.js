@@ -1,6 +1,7 @@
 import R from '@dimforge/rapier3d-simd-compat'
 import {vec,quat,clamp,MAT,H,UP} from './common.js'
-import {onLand,WATER} from './world.js'
+import {groundAt,onLand,WATER} from './world.js'
+import {above} from './terrain-contact.js'
 import {gravity} from './gravity.js'
 import {fracture} from './structure.js'
 import {survey} from './boss-crush.js'
@@ -225,7 +226,7 @@ function burst(boss){
     at.set(boss.random()*9-4.5,.5,boss.random()*13-6.5).applyQuaternion(hull.q).add(p)
     arena.emit('fire',at.clone().setY(Math.max(at.y,arena.streetHeight(at)+.6)),4.4,null,hull)
   }
-  const bowl=p.y<9&&arena.craters?.hit(at.copy(p).setY(0),8.4,false)
+  const bowl=above(p)<9&&arena.craters?.hit(at.copy(p).setY(groundAt(p.x,p.z)),8.4,false)
   if(bowl)arena.excavate(bowl,at)
 }
 function throwOut(boss,o,from,share,carried){
@@ -272,8 +273,9 @@ function touchDown(boss,hull,t){
     return
   }
   arena.crowd?.impact?.(p,9,10,p)
-  arena.shock(p.clone().setY(1),15,.8,hull)
-  const bowl=p.y<8&&arena.craters?.hit(p.clone().setY(0),6.4,false)
+  const level=groundAt(p.x,p.z)
+  arena.shock(p.clone().setY(level+1),15,.8,hull)
+  const bowl=p.y<level+8&&arena.craters?.hit(p.clone().setY(level),6.4,false)
   if(bowl)arena.excavate(bowl,p)
 }
 function cool(boss,t){

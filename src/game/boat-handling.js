@@ -1,5 +1,5 @@
 import {clamp} from './common.js'
-import {HARBOR} from './world.js'
+import {sidesAt} from './pilot-air-tools.js'
 import {labour} from './fleet-motion.js'
 import {touch} from './boat-contact.js'
 
@@ -85,15 +85,16 @@ function carriage(boat,h,make,dt){
   boat.pitch+=(make.squat*(hump*Math.sign(h.run||1)*.6+.35*h.power)+fast*.22*Math.sin(h.chop)-boat.pitch)*mix*1.6
   boat.lift+=(make.plane*speed*speed+fast*.42*Math.sin(h.chop+.9)-boat.lift)*mix*1.6
 }
-// The harbour ends softly: the last metres slow the boat down and bring its bow
+// The sea ends softly: the last metres slow the boat down and bring its bow
 // round, back to where it came from.
 function fence(boat,h,make,dt){
   const {p,s}=boat,cos=Math.cos(boat.yaw),sin=Math.sin(boat.yaw)
   const wide=(Math.abs(cos)*s.x+Math.abs(sin)*s.z)*.5,deep=(Math.abs(sin)*s.x+Math.abs(cos)*s.z)*.5
-  edge(boat,h,make,dt,'x',1,HARBOR.right-p.x-wide,cos,sin)
-  edge(boat,h,make,dt,'x',-1,p.x-wide-HARBOR.left,cos,sin)
-  edge(boat,h,make,dt,'z',1,HARBOR.bottom-p.z-deep,-sin,cos)
-  edge(boat,h,make,dt,'z',-1,p.z-deep-HARBOR.top,-sin,cos)
+  const {left,right,top,bottom}=sidesAt(p)
+  edge(boat,h,make,dt,'x',1,right-p.x-wide,cos,sin)
+  edge(boat,h,make,dt,'x',-1,p.x-wide-left,cos,sin)
+  edge(boat,h,make,dt,'z',1,bottom-p.z-deep,-sin,cos)
+  edge(boat,h,make,dt,'z',-1,p.z-deep-top,-sin,cos)
 }
 // One of its four sides, `room` metres away in the direction `out` of an axis.
 // `keel` and `beam` are the parts of the bow's and starboard's direction in it.
@@ -105,7 +106,9 @@ function edge(boat,h,make,dt,axis,out,room,keel,beam){
   if(keel*out*ahead<=-.15)return
   // Which way round is shorter? Straight at the edge the rudder decides.
   const way=Math.abs(cross)<.12?-(Math.sign(h.rudder)||1):Math.sign(cross)
-  h.turn+=way*ahead*Math.max(1,Math.abs(h.run))/(make.radius+6)*(1-Math.max(0,room)/TURNBACK)*dt*1.6
+  // With hardly any way on a small boat still comes round, or it would push against
+  // the edge for as long as its engine runs.
+  h.turn+=way*ahead*Math.max(1,make.bite*.6,Math.abs(h.run))/(make.radius+6)*(1-Math.max(0,room)/TURNBACK)*dt*1.6
 }
 
 // The wake stays where it was made, so it lies on the way that the boat has gone

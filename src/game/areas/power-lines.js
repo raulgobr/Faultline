@@ -2,6 +2,7 @@ import {vec,rot,part,MAT as M} from '../common.js'
 import {tube} from '../bake.js'
 import {bake,stationShapes,model} from './power-shapes.js'
 import {hooks} from './power-yard.js'
+import {buildReactorShapes} from './reactor-shapes.js'
 
 // The overhead line of Dynamo Flats: from the switchyard to the quay, along the
 // water, and across it to the end of the sea cable off the island. The plan
@@ -72,6 +73,7 @@ function build(){
 // All meshes of the station, for geometry.js.
 export function powerShapes(){
   build()
+  buildReactorShapes()
   return stationShapes()
 }
 export function wireParts(s){

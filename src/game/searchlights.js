@@ -57,6 +57,15 @@ export function stepSearchlight(u,r,arena,dt){
   }
   return l
 }
+// Whether the spot of this helicopter lies on a place.
+export function shinesOn(u,p){
+  const l=lamps.get(u)
+  if(!l||!carries(u))return false
+  nose.copy(NOSE).applyQuaternion(u.q).add(u.p)
+  way.subVectors(l.at,nose)
+  eye.subVectors(p,nose)
+  return way.dot(eye)>COSINE*way.length()*eye.length()
+}
 // Metres to whatever stops the middle of the beam.
 function measure(u,at,arena){
   nose.copy(NOSE).applyQuaternion(u.q).add(u.p)

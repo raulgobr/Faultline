@@ -133,6 +133,7 @@ export class IndoorLight{
     this.entries=new Map() // storey to its place in the table
     this.free=Array.from({length:STOREYS},(_,i)=>STOREYS-1-i)
     this.open=new Float32Array(STOREYS*4).fill(-9) // for the panes, see facade-open.js
+    this.used=0
     this.time=0
     const gl=ctx.gl
     this.texture=gl.createTexture()
@@ -181,7 +182,14 @@ export class IndoorLight{
       this.open.set([s.b.index,s.f,e.clear,0],n++*4)
     }
     this.open.fill(-9,n*4)
+    this.used=n
     if(changed)this.head()
+  }
+  // Open storeys without a plan of rooms, {lot,level,clear}: only their panes clear.
+  also(list){
+    let n=this.used
+    for(const s of list??[])if(n<STOREYS)this.open.set([s.lot,s.level,s.clear,0],n++*4)
+    this.open.fill(-9,n*4)
   }
   // Where each storey stands, how many rooms it has and what its lamps do.
   head(){

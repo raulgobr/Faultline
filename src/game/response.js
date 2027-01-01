@@ -2,6 +2,7 @@ import {Euler} from 'three'
 import {vec,quat,rot,seeded,PITCH,clamp,damp,FORWARD,ARMOR_DELAY} from './common.js'
 import {buildUnit,updateUnit} from './fleet.js'
 import {arrive,headstart,homeward,givenUp,driveUnit,streetAccess,streetTarget} from './dispatch.js'
+import {openStations} from './stations.js'
 import {flightEnvelope,adjustOrbit,separationFloor} from './flight.js'
 import {fireReachable} from './fire-access.js'
 import {pedestrianHead} from './crowd-model.js'
@@ -15,6 +16,10 @@ import {escorted,heldOut,nextOfConvoy,roomForSquad} from './army-arrival.js'
 import {Medics} from './medics.js'
 import {FIRES_FROM} from './threat.js'
 import {difficultyOf} from './difficulty.js'
+import {giveAway,lightUp,lostWords,sightRange} from './visibility.js'
+import {Command} from './command.js'
+import {FortStrength} from './fort-strength.js'
+import {Fuel} from './fuel.js'
 import {RESCUE,launch,rifle,aim,hurt,advanceShots} from './response-fire.js'
 import {period,loseControl,descend,surrender,damage} from './response-losses.js'
 import {depart,flyHome,driveHome,idlest,standDown,reviewParked} from './response-withdraw.js'
@@ -23,7 +28,7 @@ import {depart,flyHome,driveHome,idlest,standDown,reviewParked} from './response
 // same tower add only newly lost floors. An arcade combo never changes this.
 const severity={
   tower:125,floors:3,bridge:160,traffic:14,tanker:42,patrol:38,apc:65,engine:35,tank:93,helicopter:80,fighter:120,boat:55,
-  truck:70,ambulance:35,landing:90,petrol:90,structure:75,crane:90,tankfarm:90,train:45,aircraft:95,
+  truck:70,ambulance:35,landing:90,petrol:90,structure:75,crane:90,tankfarm:90,train:45,aircraft:95,reactor:2600,
   civilian:9,officer:17,trooper:17,firefighter:13,medic:13
 }
 const ratings=[0,1,205,430,745,1130,1650,2600]
@@ -80,6 +85,7 @@ function coversFire(u,fire,t){
 }
 // Seconds between the last confirmed sighting and the first fading star.
 const SIGHT_COOLDOWN=9
+const SILENT=.35          // share of their sight that counts while the radio is dead
 
 // Each star adds active units. Heat tracks physical damage before the arcade
 // combo multiplier, so one long combo cannot skip every response tier.
@@ -117,9 +123,17 @@ export class Response {
     this.wasHidden=this.searching=this.areaReported=false
     this.observe=this.reactAt=this.warning=0
     this.hadObservers=false
+    // Somebody would see the player by day, and what the radio says about it.
+    this.veiled=false
+    this.lostIn=''
     this.since=this.minorDamage=0
     arena.score.onIncident=(kind,n)=>this.report((severity[kind]||0)*n)
     this.medics=new Medics(this)
+    // A fire that every engine goes to first, {life,p,until}.
+    this.urgent=null
+    this.command=new Command(arena)
+    this.fort=new FortStrength(arena)
+    this.fuel=new Fuel(arena)
   }
 
   get hidden(){return this.player.vanished}
@@ -145,7 +159,7 @@ export class Response {
     if(this.arena.time-this.disabled<2.8)return 'Armor restored'
     if(!this.level)return this.points>0?'Report pending':''
     if(this.incoming<Infinity)return 'Missile incoming'
-    if(this.searching)return this.areaReported?'Search expanding':'Searching'
+    if(this.searching)return this.areaReported?'Search expanding':this.lostIn||'Searching'
     // With fixed stars the seventh stays while the machine lies in the street.
     return labels[this.level===7&&!this.arena.boss?.alive?6:this.level]
   }
@@ -156,6 +170,7 @@ export class Response {
     for(const kind of Object.keys(health))this.spare[kind]=buildUnit(kind)
     wreckShapes()
     if(!this.arena.objects?.length)return
+    openStations(this.arena)
     for(let i=0;i<3;i++)arrive(this.arena,buildUnit('engine'),vec(28-i*56,0,28),i)
   }
   event(kind,p,size){
@@ -166,6 +181,7 @@ export class Response {
     }
     this.medics.event(kind,p,size)
     if(kind==='blast'&&this.missiles.length)upset(this,p,size)
+    if(kind==='blast'&&p)lightUp(this.arena,p,this.player.eye)
     if(kind==='blast'||kind==='fire'||kind==='collapse'){
       if(kind!=='blast'||size>=5){
         this.fireSite=p.clone()
@@ -175,6 +191,7 @@ export class Response {
     }
     if(this.hidden || t-this.disabled<3)return
     if(weapons.has(kind)){
+      giveAway(this.arena)
       if(this.searching)this.acquire()
       else this.remember()
       // Firing reveals your location and warrants a patrol. Shooting
@@ -240,6 +257,7 @@ export class Response {
     this.areaReported=false
     this.warning=0
     this.lostAt=undefined
+    this.lostIn=''
     this.reveal=t
     this.observe=t+2.6
     // An arrival can be reported to the nearest block. Capture that one
@@ -270,13 +288,27 @@ export class Response {
     this.arena.emit('reacquire',this.player.eye.clone(),this.level)
   }
 
+  // Metres from which one of them makes out the player where he is now.
+  rangeOf(kind,unit=null){
+    // Without their radio nobody passes on what he sees from far away, and aircraft that
+    // search need the radar as well. Only the worse of the two counts: with both of them
+    // a helicopter would find nobody from where it circles, not even in its own light.
+    const heard=this.arena.meridian?.silent>0?SILENT:1,led=this.searching&&AIR[kind]?this.command.keen:1
+    return Math.min(heard,led)*sightRange(this.arena,this.player.eye,vision[kind],unit)
+  }
   sighted(){
     const {arena,player}=this
-    const visible=(p,height,range,unit)=>{
+    this.veiled=false
+    const visible=(p,height,kind,unit)=>{
       observer.copy(p)
       observer.y+=height
       const d=sight.subVectors(player.eye,observer).length()
-      return d<=range&&(d<.1||!cover(arena,observer,sight.multiplyScalar(1/d),d-.06,unit))
+      // Firefighters and medics have no range at all.
+      if(!(d<=this.rangeOf(kind,unit))){
+        if(d<=vision[kind])this.veiled=true
+        return false
+      }
+      return d<.1||!cover(arena,observer,sight.multiplyScalar(1/d),d-.06,unit)
     }
     if(arena.boss?.alive){
       this.hadObservers=true
@@ -290,7 +322,7 @@ export class Response {
       // and neither does anybody who is still on the way into the city.
       if((u.kind==='fighter'||coming(u))&&u.p.distanceTo(player.eye)>vision[u.kind])continue
       this.hadObservers=true
-      if(visible(u.p,u.kind==='helicopter'?-.65:(u.s?.y??2)*.5+.32,vision[u.kind],u))return true
+      if(visible(u.p,u.kind==='helicopter'?-.65:(u.s?.y??2)*.5+.32,u.kind,u))return true
     }
     // A dismounted officer can see around a corner while the car cannot.
     for(const a of arena.crowd?.armed||[]){
@@ -298,6 +330,8 @@ export class Response {
         // Soldiers look round all the time, see soldiers.js. Ask them.
         this.hadObservers=true
         if(a.soldier.sees&&!a.dead)return true
+        const d=a.p.distanceTo(player.eye)
+        if(d<vision.truck&&d>this.rangeOf('truck'))this.veiled=true
         continue
       }
       if(a.dead||!(a.unit?.hp>0)||!this.units.includes(a.unit))continue
@@ -305,8 +339,8 @@ export class Response {
       // Follow the same kneel and recovery as the model. A conscious
       // officer may still report a sighting, but cannot see over cover.
       if(a.injury&&a.face&&a.style?.size&&Number.isFinite(a.speed)&&Number.isFinite(a.phase)){
-        if(visible(pedestrianHead(a,spare),0,vision[a.role],null))return true
-      }else if(visible(a.p,1.56*(a.style?.size||1),vision[a.role],null))return true
+        if(visible(pedestrianHead(a,spare),0,a.role,null))return true
+      }else if(visible(a.p,1.56*(a.style?.size||1),a.role,null))return true
     }
     return false
   }
@@ -329,7 +363,10 @@ export class Response {
         if(t-this.since<EXPECTED&&this.units.some(coming))this.coolAt=Math.max(this.coolAt||0,t+WELCOME)
         return
       }
-      this.lostAt??=t
+      if(this.lostAt===undefined){
+        this.lostAt=t
+        this.lostIn=this.veiled?lostWords(this.arena,this.player.eye):''
+      }
       if(t-this.lostAt<2.4)return
       this.searching=true
       this.areaReported=false
@@ -338,7 +375,9 @@ export class Response {
       this.reveal=t
       this.coolAt=Math.max(this.coolAt||0,t+17)
     }
-    if(!this.areaReported&&t-this.reveal>=6){
+    // Only reports about somebody who got away can wait for the television mast, never
+    // those about somebody who reappears.
+    if(!this.areaReported&&t-this.reveal>=6&&!(this.lostAt!==undefined&&this.command.silent)){
       this.areaReported=true
       if(this.areaHint)this.lastKnown.copy(this.areaHint)
     }
@@ -402,12 +441,14 @@ export class Response {
     }
   }
 
-  canEngage(kind,origin){
+  canEngage(kind,origin,unit=null){
     if(this.hidden||this.searching||this.lostAt!==undefined||this.arena.time<this.reactAt||
       this.player.arrival>0||!this.level)return false
     const eye=this.player.eye
     if(kind==='patrol'&&eye.y-origin.y>=12)return false
-    return this.level>=(ENLISTED[kind]??1) && eye.distanceTo(origin)<(FIRES_FROM[kind]??0)
+    // Nobody fires at what he cannot make out himself, whatever the radio says.
+    const d=eye.distanceTo(origin),reach=FIRES_FROM[kind]??0
+    return this.level>=(ENLISTED[kind]??1)&&d<reach&&d<sightRange(this.arena,eye,Math.max(reach,vision[kind]??0),unit)
   }
 
 
@@ -436,6 +477,8 @@ export class Response {
     return profile
   }
   deploy(kind,target,fire=null){
+    // Nobody drives to where a reactor is about to go up, or has done so.
+    if(!AIR[kind]&&this.arena.reactor?.closed(target))return null
     // Cover direct calls as well as dispatch, before reserving a road or deck.
     const limit=this.updateDifficulty()[kind]
     if(limit){
@@ -488,7 +531,11 @@ export class Response {
     // Never use a rejected high roof as the fallback call.
     const report={life:1,p:this.fireSite}
     if(!fires.length&&(this.fireReport||!this.arena.fx?.fires)&&fireReachable(report))fires.push(report)
-    const fire=crews.length<2&&fires.find(f=>!tried.has(f.p)&&!crews.some(u=>coversFire(u,f,t)))
+    // There are two engines for all of Breakwater. While both are at the reactor or in
+    // the woods, a house in the city burns on.
+    const first=this.urgent?.until>t?this.urgent:null
+    if(first)fires.unshift(first)
+    const fire=crews.length<2&&fires.find(f=>!tried.has(f.p)&&(f===first||!crews.some(u=>coversFire(u,f,t))))
     if(!fire){
       tried.clear()
       this.nextFire=this.round+1.25
@@ -526,7 +573,7 @@ export class Response {
       if(early&&AIR[kind]||kind==='truck'&&!roomForSquad(this.arena.crowd))continue
       if(flooded&&!AIR[kind])continue
       const lead=this.arena.bridges?.length&&!AIR[kind]?headstart(this.arena):0
-      if(active[kind]<count&&!(t<this.reserve[kind]-lead))eligible.push(kind)
+      if(active[kind]<count-this.fort.short(kind)&&!(t<this.reserve[kind]-lead)&&!(AIR[kind]&&this.command.late(kind,t)))eligible.push(kind)
     }
     if(!eligible.length)return
     if(eligible.length>1){
@@ -613,6 +660,9 @@ export class Response {
     const t=this.arena.time,profile=this.updateDifficulty()
     this.hit=Math.max(0,this.hit-dt)
     if(t-this.lastHurt>ARMOR_DELAY)this.hp=Math.min(100,this.hp+(this.hidden?24:12)*(this.arena.perks?.repair??1)*dt)
+    this.command.step()
+    this.fort.step()
+    this.fuel.step()
     this.updateLevel()
     this.recycle(t,dt)
     this.reviewParked(t)

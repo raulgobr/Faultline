@@ -7,6 +7,8 @@ import {ride} from './medic-rider.js'
 import {HALF,BEHIND,WIDE,near,sq,lag} from './medic-steps.js'
 import {goOut,goOn,exits} from './medic-way.js'
 import {rescue} from './wounded.js'
+import {above} from './terrain-contact.js'
+import {blame} from './score.js'
 
 // One ambulance and its two paramedics, from the first patient to the drive
 // home. `phase` and `job` are methods: what the vehicle is about, and what the
@@ -42,7 +44,7 @@ const spot=vec(),aside=vec(),inverse=quat()
 // firefighters are bandaged between two tasks, and go on with their duty.
 const ON_DUTY={patrol:true,engine:true}
 export const isGrave=b=>b.injury?.severity>=3
-export const needsHelp=b=>(b.role==='civilian'||ON_DUTY[b.role]&&!b.aiming&&!b.jet)&&!b.indoor&&!b.airborne&&!b.carried&&b.p.y<3&&
+export const needsHelp=b=>(b.role==='civilian'||ON_DUTY[b.role]&&!b.aiming&&!b.jet)&&!b.indoor&&!b.airborne&&!b.carried&&above(b.p)<3&&
   (isGrave(b)||(b.injury&&!b.injury.treated?b.injury.severity>1||b.injury.bleeding>.1:b.limp>.4))
 
 export class Care extends StretcherTeam{
@@ -215,16 +217,18 @@ export class Care extends StretcherTeam{
     if(u.speed>.3)this.began=t
     this.over=t>this.began+STUCK||u.stopped&&!goOn(this.arena,u)
   }
-  // Shot to pieces, or left behind.
+  // Shot to pieces, or left behind. Whoever has wrecked it answers for those inside.
   lost(){
     const {u,arena,crowd}=this
-    if(!(u.hp>0))for(const b of this.aboard)if(!b.dead){
-      if(b.cells.length)crowd.kill(b,null,2)
-      else{
-        b.dead=true
-        arena.score?.casualty?.(b)
+    if(!(u.hp>0))blame(arena,u.unpaid??arena.disasters?.upsets,()=>{
+      for(const b of this.aboard)if(!b.dead){
+        if(b.cells.length)crowd.kill(b,null,2)
+        else{
+          b.dead=true
+          arena.score?.casualty?.(b)
+        }
       }
-    }
+    })
     this.lostRider()
     this.leaveAlone()
     this.sendAway()

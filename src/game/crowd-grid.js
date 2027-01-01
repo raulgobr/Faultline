@@ -12,7 +12,10 @@ const ROWS=WEST+room(reachOf('right',1)),COLUMNS=NORTH+room(reachOf('bottom',1))
 // tiles uses this one, also for the blocks of the road view.
 export const tileKey=(i,j)=>i*COLUMNS+j
 export const tile=(x,z)=>tileKey(Math.floor(x/TILE),Math.floor(z/TILE))
-export const cell=(x,z)=>Math.floor(x/PITCH)*64+Math.floor(z/PITCH)
+// The same for the squares of the lattice between the streets. The world is more
+// than 64 of them long.
+export const cellKey=(i,j)=>i*256+j
+export const cell=(x,z)=>cellKey(Math.floor(x/PITCH),Math.floor(z/PITCH))
 
 // A flat table over all the land answers the thousands of lookups per tick
 // without hashing. A stray body far out over the bay falls back to a map, under

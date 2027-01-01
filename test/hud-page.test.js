@@ -224,10 +224,10 @@ test('every tool has its slot, and the page tells the new keys and its version',
     /Tanks\s*Fort Calder/,/Helicopters\s*Fort Calder/,/Jets\s*Fort Calder/,/Freighter and motorboat\s*South quay/,/Armed cutter\s*Fort Calder/,
     /Cars\s*Any street/,/Way in\s*Doors, broken windows/,/Way to the roof\s*Up the stairs/])assert.match(help,text)
   const news=page.querySelector('.fresh').textContent.replace(/\s+/g,' ')
-  for(const text of ['O Missions','I Upgrades','U Disasters','0 Demolition charges','Z Fly'])assert.ok(news.includes(text),text)
+  for(const text of ['M International airport','Meridian','Mountains','Forest fires','Animals','Reactor'])assert.ok(news.includes(text),text)
   const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)))
   const lock=JSON.parse(readFileSync(new URL('../package-lock.json',import.meta.url)))
-  assert.equal(version,'0.13.0')
+  assert.equal(version,'0.14.0')
   assert.ok(lock.version===version&&lock.packages[''].version===version)
   assert.ok(page.querySelector('.version').textContent.includes('v'+version))
 })

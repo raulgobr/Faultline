@@ -121,7 +121,8 @@ export function crushCar(arena,car){
 const lane={depth:0,length:0,across:0,ahead:false}
 function inLane(o,u,reach,half){
   const dx=o.p.x-u.p.x,dz=o.p.z-u.p.z
-  if(Math.abs(dx)>14||Math.abs(dz)>14||Math.abs(o.p.y-u.p.y)>2.4)return false
+  // The middle of a haul truck is higher above a flat car than that of a tank.
+  if(Math.abs(dx)>14||Math.abs(dz)>14||Math.abs(o.p.y-u.p.y)>Math.max(2.4,u.s.y*.6))return false
   const {q,s}=o
   let hz=0,hx=0
   for(const k of AXES){
@@ -217,7 +218,10 @@ function clearStreet(arena,u,reach,half,step,stuck){
   owners=targets
   box.halfExtents.x=half+.1
   box.halfExtents.z=reach+.1+step*.6
-  middle.copy(u.p).addScaledVector(dir,step*.6).y-=.1
+  // Lower under a haul truck, whose middle is above everything that stands in a street.
+  const low=Math.max(0,u.s.y*.5-1.5)
+  box.halfExtents.y=.62+low*.4
+  middle.copy(u.p).addScaledVector(dir,step*.6).y-=.1+low*.9
   scene.intersectionsWithShape(middle,u.q,box,collect,undefined,stuck?NEAR_HEAVY:NEAR,undefined,u.body)
   owners=null
   if(found.length){
@@ -252,7 +256,8 @@ function topple(arena,u,o){
   if(!o.body)return
   o.toppled=true
   const light=o.mass<SCRAP,tall=o.s.y>2.4
-  if(o.mass<LITTER)letUnder(o)
+  // An old spruce weighs three tonnes, and a tank still rolls over its trunk.
+  if(o.mass<LITTER||o.wild)letUnder(o)
   // It leaves with the speed of the part of the hull that it meets.
   at.subVectors(o.p,u.p).setY(0)
   const lateral=Math.sign(at.dot(side))||1

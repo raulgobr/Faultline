@@ -187,7 +187,7 @@ export function timber(fine){
 }
 // A strap pulled tight over a load touches it where a rubber band would: on
 // the convex outline of all the points, from the left hook to the right one.
-function strap(points,z,wide=.05){
+export function strap(points,z,wide=.05){
   const list=points.slice().sort((p,q)=>p[0]-q[0]||p[1]-q[1]),top=[]
   for(const p of list){
     while(top.length>1){

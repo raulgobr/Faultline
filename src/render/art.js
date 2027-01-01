@@ -16,7 +16,8 @@ export const peopleFiles={json:'people.json',data:'people.bin'}
 // A set without a file is not there yet, and its things keep their plain shapes.
 export const modelSets=['airport','ambulance','apc','boats','boss','cabin','cars','curtain','docks','east','escapes','face','ferry','furniture','green',
   'heli','hills','hospital','industry','jet','landing','lobby','masonry','petrol','pier','power','rail','rescue','roofs','rooms',
-  'ships','shops','stations','tank','tanker','terminal','trucks','weapons','west','wheels']
+  'ships','shops','stations','tank','tanker','terminal','trucks','weapons','west','wheels',
+  'airliners','airfield','animals','birds','cableway','cargo','concourse','conifers','goldfield','highmoor','livestock','meridian','meridian-halls','pinewood','quarry','ramp','reactor','reservoir','sealife','undergrowth','wildfire']
 export const modelFile=set=>'models/'+set+'.bin'
 export const pictureCount=Object.keys(artFiles).length+pbrFiles.length+2
 

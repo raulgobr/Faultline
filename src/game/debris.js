@@ -1,5 +1,5 @@
 import {H,vec,ID,UP,MAT,clamp,toVec} from './common.js'
-import {onLand,WATER} from './world.js'
+import {groundAt,onLand,WATER} from './world.js'
 import {gravity,halfExtent} from './physics.js'
 import {fracture,pointVelocity,fragments} from './structure.js'
 import {debrisParts,wreckage} from './wreckage.js'
@@ -77,7 +77,7 @@ export function crash(arena,s,p,neighbor,normal=null,closing=null,carrier=0,shar
   // Material crushed immediately at ground contact is no longer airborne.
   const pressed=Math.min(s.materialVolume*.24,s.s.x*s.s.z*.14)
   const pile=neighbor?.kind==='ruin'?neighbor:null
-  const airborne=normal&&(p.y<.62||pile)&&pressed>=1&&deposit(arena,p,pressed,s.tower,pile,s.chain)
+  const airborne=normal&&(p.y<groundAt(p.x,p.z)+.62||pile)&&pressed>=1&&deposit(arena,p,pressed,s.tower,pile,s.chain)
     ?1-pressed/s.materialVolume:1
   if(pile)neighbor=pile.elevated?pile.support.building:null
   const reach = clamp(6+speed*.7+Math.sqrt(s.layers.length)*1.6,10,27)
@@ -159,7 +159,7 @@ export function split(arena,obj,point=null,normal=UP){
     // its load on to the physical wreckage until that reaches the street.
     const bottom=p.clone()
     bottom.y-=halfExtent(obj.s,obj.q,UP)
-    const land=point && point.y<.62 ? point : bottom
+    const land=point && point.y<groundAt(point.x,point.z)+.62 ? point : bottom
     const {volume,tower}=obj.masonry
     if(!deposit(arena,land,volume,tower,null,obj.chain))debris.masonry=obj.masonry
   }

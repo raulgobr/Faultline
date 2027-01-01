@@ -2,14 +2,11 @@ import {vec,part,placed,link,rot,ID,TAU,MAT as M} from '../common.js'
 import {BLADE,model} from './power-shapes.js'
 import {piece} from './power-models.js'
 import {hull,galvanised} from './power-yard.js'
-import {SHEET,cladding,pale} from './power-coal.js'
 
 // Everything around the power block that is neither a building nor high
-// voltage: wind and sun on the north shore, gas turbines, tanks, silos, filters.
-const white=0xd8dbd8,steel=0x4e595e,dark=0x32393d,concrete=0xa9a498,red=0xa8392c
+// voltage: wind and sun on the north shore, tanks and pipes.
+const white=0xd8dbd8,steel=0x4e595e,dark=0x32393d,concrete=0xa9a498
 export const CELLS=120          // solar cells, see render/materials/plant.js
-const Z90=rot(0,0,TAU/4)
-const sheet=(x,y,z,w,h,d,color,q=ID)=>part(x,y,z,w,h,d,color,M.LOUVER,q,'box',SHEET)
 
 // --- wind --------------------------------------------------------------------
 
@@ -53,18 +50,8 @@ export function solarTable(){
   return parts
 }
 
-// --- gas turbines, tanks, silos ----------------------------------------------
+// --- tanks and pipes ---------------------------------------------------------
 
-export function gasTurbine(name,x,z,yaw){
-  const body=[part(0,.35,0,16.5,.7,5.6,concrete,M.CONCRETE),piece('pwGas',0x8b999c),part(1.2,5.3,0,3,.7,1.4,0x9aa3a4,M.METAL,ID,'trim'),part(7.9,1.6,1.6,1,1.9,1,0xc9b04a,M.METAL)]
-  const intake=[piece('pwIntake',pale)]
-  const stack=[piece('pwStack',0xa9b0ae),piece('pwCage',steel,{at:vec(11.31,.9),q:rot(0,TAU/4),k:[1,1.3,1]})]
-  return {name,category:'machine',role:'gas',x,z,yaw,members:[
-    {id:'turbine',parts:body,hulls:[hull(.6,2.6,0,13,4.6,4.3)],mass:86,hp:56,brittle:true,on:[],fuel:11,burst:'gas'},
-    {id:'intake',parts:intake,hulls:[hull(-6.4,8.2,0,5,6,6.4),...[-1,1].flatMap(s=>[-1,1].map(t=>hull(-6.4+s*2.1,2.6,t*2.8,.5,5.2,.5)))],mass:16,hp:24,on:[]},
-    {id:'stack',parts:stack,hulls:[hull(9.4,7.2,0,2.8,14.4,2.8)],mass:17,hp:32,on:[]}
-  ]}
-}
 export function oilTank(name,x,z,r,high,color,words=null){
   const parts=[part(0,high/2+.3,0,2*r,high,2*r,color,M.METAL,ID,'barrel'),part(0,high+.42,0,2*r+.3,.3,2*r+.3,steel,M.METAL,ID,'barrel'),
     part(0,high+.75,0,r*1.2,.5,r*1.2,color,M.METAL,ID,'barrel'),part(0,.2,0,2*r+1.2,.5,2*r+1.2,concrete,M.CONCRETE,ID,'barrel')]
@@ -75,51 +62,11 @@ export function oilTank(name,x,z,r,high,color,words=null){
   const hulls=[0,1,2].map(i=>hull(0,high/2+.3,0,2*r*.97,high,r*1.06,rot(0,i*TAU/6)))
   return {name,category:'tank',role:'tank',x,z,yaw:0,members:[{id:'tank',parts,hulls,mass:Math.round(r*r*high*.8),hp:44,on:[],fuel:15,burst:'gas'}]}
 }
-// Fly ash waits in tall silos on legs. A lorry drives in below.
-export function ashSilos(x,z,n){
-  const members=[]
-  for(let i=0;i<n;i++){
-    const cx=(i-(n-1)/2)*8.4,legs=[part(cx,6.1,0,7.2,.7,7.2,steel,M.METAL)]
-    for(const s of [-1,1])for(const t of [-1,1]){
-      legs.push(part(cx+s*3,2.9,t*3,.55,5.8,.55,steel,M.METAL),part(cx+s*3,.2,t*3,1.3,.6,1.3,concrete,M.CONCRETE))
-    }
-    for(const t of [-1,1])legs.push(link(vec(cx-3,.5,t*3),vec(cx+3,5.7,t*3),.2,steel,M.METAL,'box'))
-    members.push({id:'legs'+i,parts:legs,hulls:[-1,1].flatMap(s=>[-1,1].map(t=>hull(cx+s*3,2.9,t*3,.6,5.8,.6))),mass:12,hp:30,on:[]})
-    const silo=[part(cx,13.6,0,6.6,14.4,6.6,i%2?0xb8bcb5:0xc4c2b6,M.CONCRETE,ID,'barrel',290),part(cx,21,0,6.9,.4,6.9,steel,M.METAL,ID,'barrel'),
-      part(cx,4.9,0,3.4,2.4,3.4,dark,M.METAL,ID,'drum'),part(cx,22.1,0,2,1.8,1.6,pale,M.LOUVER),part(cx,17.9,0,6.78,.9,6.78,red,M.PLAIN,ID,'barrel')]
-    members.push({id:'silo'+i,parts:silo,hulls:[hull(cx,13.6,0,5.9,14.4,5.9)],mass:210,hp:62,on:['legs'+i],burst:'dust'})
-  }
-  members.push({id:'walk',parts:[part(0,21.6,0,n*8.4-2,.2,1.2,steel,M.METAL),part(0,22.5,.6,n*8.4-2,.06,.06,0xc9b04a,M.METAL),part(0,22.5,-.6,n*8.4-2,.06,.06,0xc9b04a,M.METAL)],
-    mass:2,hp:12,on:Array.from({length:n},(_,i)=>'silo'+i)})
-  return {name:'Ash silos',category:'tank',role:'silo',x,z,yaw:0,members}
-}
-// A dust filter between boiler and chimney: a big box on legs with hoppers
-// below, and the flue that runs on into the chimney at +x.
-export function dustFilter(name,x,z,reach){
-  const box=[sheet(0,13,0,16,11,17,cladding),sheet(0,18.7,0,16.6,.5,17.6,pale)],frame=[]
-  for(let i=-1;i<=1;i++){
-    box.push(part(i*5,19.9,0,2.6,1.9,14,0x8b999c,M.LOUVER))
-    for(const t of [-1,1])box.push(part(i*5,6.2,t*4.2,3.2,2.8,3.2,dark,M.METAL,rot(TAU/2),'cabin'))
-    for(const t of [-1,0,1])frame.push(part(i*7.4,3.7,t*7.8,.55,7.6,.55,steel,M.METAL),part(i*7.4,.2,t*7.8,1.3,.6,1.3,concrete,M.CONCRETE))
-  }
-  for(const t of [-1,1])for(const s of [-1,1])frame.push(link(vec(s*7.4,.5,t*7.8),vec(0,7.3,t*7.8),.3,steel,M.METAL,'box'))
-  const flue=[part((8+reach)/2,12.4,0,reach-8,4.4,4.8,0x6d7c82,M.LOUVER,ID,'box',SHEET)]
-  for(let i=0;i<3;i++)flue.push(part(8+(reach-8)*(i+.5)/3,12.4,0,.3,4.8,5.2,steel,M.METAL))
-  const inlet=[part(-10.6,13.4,0,5.4,5.2,6.4,0x6d7c82,M.LOUVER,ID,'box',SHEET),part(-10.6,13.4,0,.3,5.6,6.8,steel,M.METAL)]
-  return {name,category:'structure',role:'filter',x,z,yaw:0,members:[
-    {id:'frame',parts:frame,hulls:[-1,0,1].flatMap(i=>[-1,1].map(t=>hull(i*7.4,3.7,t*7.8,.6,7.4,.6))),mass:26,hp:44,on:[]},
-    {id:'box',parts:box,hulls:[hull(0,13,0,16,11,17),hull(0,6.2,0,13,2.6,12)],mass:140,hp:58,on:['frame'],burst:'dust'},
-    {id:'flue',parts:flue,hulls:[hull((8+reach)/2,12.4,0,reach-8,4.4,4.8)],mass:16,hp:24,on:['box'],burst:'dust'},
-    {id:'inlet',parts:inlet,hulls:[hull(-10.6,13.4,0,5.4,5.2,6.4)],mass:15,hp:24,on:['box'],burst:'dust'}
-  ]}
-}
-// Steam from the boilers to the turbines, on a rack over the service road.
+// Steam from the reactors to the turbines, on a rack over the service road.
 export function pipeBridge(name,x,z,wide,high){
-  const members=[],parts=[piece('pwSteam',steel,{k:[(wide+1.6)/13.2,1,1]})]
-  for(const s of [-1,1])members.push({id:s<0?'west':'east',parts:[piece('pwRack',steel,{at:vec(s*(wide/2-.6))})],
-    hulls:[-1,1].map(t=>hull(s*(wide/2-.6),high/2,t*2.2,.5,high,.5)),mass:4,hp:26,brittle:true,on:[]})
-  members.push({id:'pipes',parts,hulls:[hull(0,high+1,0,wide+1.4,1.5,4.6)],mass:9,hp:20,on:['west','east'],needs:2,burst:'steam'})
-  return {name,category:'structure',role:'pipes',x,z,yaw:0,members}
+  const feet=[-1,1].map(s=>s*(wide/2-.6)),parts=[piece('pwSteam',steel,{k:[(wide+1.6)/13.2,1,1]}),...feet.map(at=>piece('pwRack',steel,{at:vec(at)}))]
+  const hulls=feet.flatMap(at=>[-1,1].map(t=>hull(at,high/2,t*2.2,.5,high,.5))).concat(hull(0,high+1,0,wide+1.4,1.5,4.6))
+  return {name,category:'structure',role:'pipes',x,z,yaw:0,members:[{id:'pipes',parts,hulls,mass:17,hp:40,on:[],burst:'steam'}]}
 }
 // Cooling water comes out of the ground at the street and runs into the basin.
 export function waterMain(x,z){

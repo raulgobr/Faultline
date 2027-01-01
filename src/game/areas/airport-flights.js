@@ -4,12 +4,12 @@ import {FLOOR,hull} from './airport-parts.js'
 import {kiteParts} from './airport-planes.js'
 
 // Now and then a light aircraft comes in over the water, touches down, rolls
-// along the runway and climbs away at its other end. It keeps to its path until
+// along its strip, a piece of taxiway B, and climbs away at the other end. It keeps to its path until
 // something hits it. From then on it is loose like anything else in the city: it
 // burns, falls, and goes up where it comes down.
-const NEAR=560,ALARM=4                      // metres to the runway; from this alert on nobody flies
+const NEAR=800,ALARM=4                      // metres to the runway; from this alert on nobody flies
 const FIRST=8,PAUSE=35,LOOK=3,MOURNING=200  // seconds
-const START=-660,DECIDE=-340,TOUCH=-175,LEAVE=55,END=660    // metres along the flight
+const START=-1300,DECIDE=-340,TOUCH=-175,LEAVE=55,END=1300    // metres along the flight
 const SLOPE=.115,ROUND=90,OVER=24
 const CENTRE=1.4,FALL=14                    // its middle above the wheels, seconds until it is given up
 const PAINTS=[[0xf2efe6,0xc0392b],[0xe8c33a,0x26343c],[0xf2efe6,0x1f5d8c],[0xf2efe6,0x2f7a4b]]

@@ -93,7 +93,7 @@ test('near things use close-ups, all others keep their shapes',()=>{
 })
 // A baked shape takes the place of the plain one of the same name everywhere in
 // the city, so doing that needs a name on this list.
-const REPLACED=new Set(['linerCockpit','linerPanes','linerPanesMid','linerPanesRear','linerRoot','linerTip','linerFin',
+const REPLACED=new Set(['linerFin',
   'jetSeat','jetPilot','jetLegNose','jetLegMain','jetLegMainL','jetRocket','jetBomb',
   'vessel','tankerKit','tankerSides','taxiMarks','taxiLamp','taxiBase','worksetTwin','worksetLight'])
 test('no two models share a name',()=>{
@@ -101,7 +101,8 @@ test('no two models share a name',()=>{
   for(const set of bakedSets())for(const {name} of modelList(bakedFile(set)).list.shapes){
     assert.ok(!owner.has(name),name+' is in '+owner.get(name)+' and in '+set)
     owner.set(name,set)
-    if(plain[name])assert.ok(REPLACED.has(name),name+' of '+set+' would replace a plain shape')
+    // All airliners have a plain twin for the canvas, see airliner-mesh.js.
+    if(plain[name])assert.ok(REPLACED.has(name)||set==='airliners',name+' of '+set+' would replace a plain shape')
   }
 })
 // These are drawn right before the eye only and by their own name.

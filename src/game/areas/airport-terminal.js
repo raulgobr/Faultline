@@ -131,7 +131,7 @@ export function wings(kit){
 // `from` is the round house at the wall, `to` the place of the cab, both in
 // world coordinates. The cab turns towards +X, where the hull is.
 export function jetBridge(kit,n,from,to){
-  const dx=to.x-from.x,dz=to.z-from.z,long=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz),high=3.95,low=2.92
+  const dx=to.x-from.x,dz=to.z-from.z,long=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz),high=3.95,low=3.34
   const floor=t=>high+(low-high)*t/long,pitch=Math.atan2(high-low,long),q=rot(pitch)
   // Everything lies along +Z of its own frame: metres from the round house.
   const tunnel=(id,a,b,w,h,on,color)=>{

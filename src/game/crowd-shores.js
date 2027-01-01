@@ -1,9 +1,10 @@
 import {PITCH,vec} from './common.js'
-import {AREAS,WORLD,onLand} from './world.js'
-import {areaOf,roadAt} from './street-net.js'
+import {AREAS,WORLD,flatAt,onLand} from './world.js'
+import {DAM,areaOf,roadAt,stretches} from './street-net.js'
 import {cell} from './crowd-grid.js'
 import {WALK,keepAshore,pavementBeyond,shoreCurb} from './crowd-streets.js'
 import {Obstacles} from './crowd-solids.js'
+import {Halls} from './crowd-halls.js'
 import {register} from './crowd-folk.js'
 
 // Where people walk in the districts on the shores. Every lattice point with a
@@ -18,11 +19,19 @@ const SQUARE=[7,11,4.5],LANE=[8,5,3],NEARBY=90
 const ACROSS=[[-1,0],[1,0]],ALONG=[[0,-1],[0,1]],SHAPES=[QUARTERS,ACROSS,ALONG]
 // Fewer corners than this do not make a place to walk about.
 const LEAST=8
-const at=(axis,line,n)=>axis?n*64+line:line*64+n
+const at=(axis,line,n)=>axis?n*256+line:line*256+n
+// Streets that go on where two flat pieces of land touch. All the others between
+// the districts lead over water or through open country, on a bank without a pavement.
+const beside=({axis,line,low,high},side)=>{
+  const along=(low+high)*.5,across=line*PITCH+side*WALK
+  return axis?flatAt(along,across):flatAt(across,along)
+}
+const SEAMS=stretches.filter(s=>s.kind===DAM&&beside(s,-1)&&beside(s,1))
 
 // `over` holds the corners on the far side of a street. The corners of the
 // island know them by their blocks instead.
-const makeNode=({block},x,z,sx,sz)=>({p:vec(x,.22,z),sx,sz,block,links:[],over:[],rest:null})
+// `deck` is the floor of a hall that a corner lies on, see crowd-halls.js.
+const makeNode=({block},x,z,sx,sz)=>({p:vec(x,.22,z),sx,sz,block,links:[],over:[],rest:null,deck:null})
 // Where people stop: how many of those who come by, a rectangle to stand in, and
 // the way they look. Without one they look at its middle.
 const restAt=(share,x,z,rx,rz,dx=0,dz=0)=>({share,x,z,rx,rz,dx,dz})
@@ -43,12 +52,19 @@ class Walks{
     this.districts=city.areas.map(area=>({area,nodes:[],block:{shore:true,north:false,area:area.id}}))
     for(const d of this.districts)this.corners(d)
     for(const d of this.districts){
-      this.pavements(d)
+      this.pavements(d.area.streets)
       this.waterside(d)
     }
+    this.pavements(SEAMS.map(({axis,line,from,to})=>[axis,line,from,to]))
     for(const place of city.places||[])if(place.kind==='crowd')this.square(place)
+    for(const d of this.districts)d.solids=this.solids
+    for(const d of this.districts)if(city.structures?.length){
+      d.halls=new Halls(this,d,city)
+      d.decks=d.halls.floors
+    }
     this.reached=this.mainland()
     for(const d of this.districts)this.finish(d)
+    for(const d of this.districts)for(const n of d.nodes)if(n.rest&&!n.deck)n.rest.solids=this.solids
     for(const d of this.districts)this.cells(d,city.towers)
   }
   // Is there a street, in a district that was built or on the way to one?
@@ -58,10 +74,12 @@ class Walks{
   }
   // Streets that leave a lattice point to the west, south, east and north.
   arms(i,j){return [this.street(1,j,i-1),this.street(0,i,j),this.street(1,j,i),this.street(0,i,j-1)]}
+  make(d,x,z,sx,sz){return makeNode(d,x,z,sx,sz)}
+  join(a,b){join(a,b)}
   free(x,z){return onLand(x,z,1.5)&&!this.solids.blocked(x,z,x,z,.55)}
   add(d,x,z,sx,sz){
     if(!this.free(x,z))return null
-    const n=makeNode(d,x,z,sx,sz)
+    const n=this.make(d,x,z,sx,sz)
     d.nodes.push(n)
     return n
   }
@@ -87,8 +105,8 @@ class Walks{
     }
   }
   // Both sides of every stretch between two lattice points.
-  pavements({area}){
-    for(const [axis,line,from,to] of area.streets)for(let n=from;n<to;n++){
+  pavements(streets){
+    for(const [axis,line,from,to] of streets)for(let n=from;n<to;n++){
       const a=this.points.get(at(axis,line,n)),b=this.points.get(at(axis,line,n+1))
       if(!a||!b)continue
       const sides=axis?[[1,0],[2,3]]:[[3,0],[2,1]]
@@ -96,16 +114,23 @@ class Walks{
     }
   }
   // A path along the edge of a deep quay. It meets the street at every lattice
-  // point and stops at both sides of a road to a bridge.
+  // point and stops at both sides of a road to a bridge, and where the land goes on
+  // behind the edge.
   waterside(d){
     const {area}=d,{land}=area,ends=[]
     for(const [axis,side,edge,line] of [[0,1,land.right,area.right],[0,-1,land.left,area.left],[1,1,land.bottom,area.bottom],[1,-1,land.top,area.top]]){
       const outer=edge===(axis?side>0?WORLD.bottom:WORLD.top:side>0?WORLD.right:WORLD.left),deep=Math.abs(edge-line*PITCH)
       if(outer||deep<DEEP||deep>PITCH)continue
       const across=edge-side*WATERSIDE,[from,to]=axis?[area.left,area.right]:[area.top,area.bottom]
-      let last=null
+      let last=null,wet=false
       for(let n=from;n<=to;n++){
-        const four=this.points.get(at(axis,line,n)),pair=[-1,1].map(s=>this.shoreNode(d,axis,side,across,n*PITCH+s*WALK))
+        const four=this.points.get(at(axis,line,n)),beyond=edge+side*WATERSIDE
+        if(axis?onLand(n*PITCH,beyond):onLand(beyond,n*PITCH)){
+          last=null
+          continue
+        }
+        wet=true
+        const pair=[-1,1].map(s=>this.shoreNode(d,axis,side,across,n*PITCH+s*WALK))
         if(!four)continue
         if(!this.street(1-axis,n,side>0?line:line-1))this.link(...pair)
         for(const [k,s] of [[0,-1],[1,1]]){
@@ -115,7 +140,7 @@ class Walks{
         this.link(last,pair[0])
         last=pair[1]
       }
-      ends.push([axis,side,across])
+      if(wet)ends.push([axis,side,across])
     }
     this.turns(d,ends)
   }

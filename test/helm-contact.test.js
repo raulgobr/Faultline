@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vec} from '../src/game/common.js'
 import {stepSize as dt} from '../src/game/physics.js'
-import {HARBOR,onLand} from '../src/game/world.js'
+import {onLand} from '../src/game/world.js'
+import {sidesAt} from '../src/game/pilot-air-tools.js'
 import {boatsAt} from '../src/game/boats.js'
 import {strikeBoat} from '../src/game/boat-damage.js'
 import {CUTTER,FERRY,FREIGHTER,LAUNCH,MOTORBOAT,harbour,moveTo,outline,speedOf} from './helpers/harbour.js'
@@ -19,11 +20,12 @@ test('the quay stops a boat, and it pays for the blow',t=>{
 })
 
 test('the harbour ends softly and turns a boat back',t=>{
-  const {run,board}=harbour(t),boat=board(MOTORBOAT)
-  moveTo(boat,-440,180,Math.PI)
+  // The sea goes on beside the airport. The old place has a shore now.
+  const {run,board}=harbour(t),boat=board(MOTORBOAT),{left}=sidesAt(vec(-1100,0,700))
+  moveTo(boat,left+22,700,Math.PI)
   let least=0
   run(14,'W ShiftLeft',()=>{least=Math.min(least,boat.p.x)})
-  assert.ok(least>HARBOR.left-1,'got to '+least)
+  assert.ok(least>left-1,'got to '+least)
   assert.ok(Math.cos(boat.yaw)>-.3,'still heading out')
 })
 

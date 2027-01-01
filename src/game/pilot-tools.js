@@ -2,6 +2,7 @@ import R from '@dimforge/rapier3d-simd-compat'
 import {vec,clamp,damp,ID} from './common.js'
 import {canStand,clearAerial} from './navigation.js'
 import {WATER,onLand} from './world.js'
+import {groundUnder,inCountry} from './terrain-contact.js'
 import {displayed} from './motion.js'
 import {LensRoom,glide,isWall,offHull} from './lens-room.js'
 
@@ -94,6 +95,8 @@ export function chase(arena,craft,view,{height,back,lift=1,reach=back*.5}){
   goal.copy(pivot).addScaledVector(flat,-behind)
   goal.y+=up
   if(!onLand(goal.x,goal.z))goal.y=Math.max(goal.y,WATER+1.2)
+  // Downhill the slope behind the vehicle is higher than its roof.
+  else if(inCountry(goal.x,goal.z))goal.y=Math.max(goal.y,groundUnder(arena,goal.x,goal.z)+1.5)
   const above=pivot.y-p.y
   cam.room.settle(arena,craft,pivot,goal,above,reach,dt)
   cam.far=clearHull(arena,cam,craft.obj,above,dt)

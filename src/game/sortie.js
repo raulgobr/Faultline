@@ -1,6 +1,8 @@
 import {Matrix4} from 'three'
 import {vec,clamp,damp,UP,FORWARD} from './common.js'
-import {WATER,onLand,waterPoint} from './world.js'
+import {NATURE,WATER,onLand,waterPoint} from './world.js'
+import {heightAt} from './terrain.js'
+import {inCountry} from './terrain-contact.js'
 import {updateUnit} from './fleet.js'
 import {cover,inView} from './spawn-sight.js'
 import {approach,launchMissile} from './missiles.js'
@@ -22,6 +24,7 @@ const OVER=26,SPAN=15        // clearance above and beside the roofs
 const REACH=700,CLOSE=250    // launch distances
 const LOOK=.12               // seconds between two looks at the roofs ahead
 const AHEAD=12,STRIDE=.33    // places looked at, and seconds between them
+const RANGE=1300,RIDGE=70    // metres that it looks ahead for mountains, and between two looks
 export const STORES=4
 const course=vec(),f=vec(),want=vec(),axis=vec(),right=vec(),nose=vec(),top=vec(),basis=new Matrix4()
 const heading=(x,z)=>Math.atan2(-x,-z)
@@ -66,7 +69,18 @@ function roofAt(arena,x,z){
     height=Math.max(height,b.top)
     for(const {p,s,cosmetic} of b.crown||[])if(!cosmetic)height=Math.max(height,p.y+s.y*.5)
   }
-  return height
+  return z<NATURE.bottom&&inCountry(x,z)?Math.max(height,heightAt(x,z)+RIDGE*.4):height
+}
+// A mountain is higher than any tower and takes longer to climb.
+function ridgeNeeded(u,angle,V){
+  const dx=-Math.sin(angle),dz=-Math.cos(angle)
+  if(u.p.z+dz*RANGE>=NATURE.bottom&&u.p.z>=NATURE.bottom)return -Infinity
+  let need=-Infinity
+  for(let d=RIDGE;d<=RANGE;d+=RIDGE){
+    const x=u.p.x+dx*d,z=u.p.z+dz*d
+    if(inCountry(x,z))need=Math.max(need,(heightAt(x,z)+RIDGE*.6+u.band*.5-u.p.y)*V/d)
+  }
+  return need
 }
 // How fast it has to climb to clear every roof along the turn that it is in.
 function climbNeeded(arena,u,to,rate){
@@ -81,7 +95,7 @@ function climbNeeded(arena,u,to,rate){
     const roof=roofAt(arena,x,z)
     if(roof)need=Math.max(need,(roof+OVER+u.band*.5-u.p.y)/(i*STRIDE))
   }
-  return need
+  return Math.max(need,ridgeNeeded(u,angle,V))
 }
 
 // Turns the path toward the course and height within the limits of roll rate

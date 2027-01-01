@@ -78,7 +78,7 @@ function openTank(arena,structures,v){
 }
 // What is left of a tank stands there once its own blast is over.
 export function leaveRuin(arena,v){
-  if(v.kind==='oil'&&v.r>5)arena.structures?.add({name:'Burnt tank',category:'structure',area:'refinery',x:v.p.x,y:0,z:v.p.z,yaw:0,members:burntTank(v.r*2,v.top,v.gaps)})
+  if(v.kind==='oil'&&v.r>5)arena.structures?.add({name:'Burnt tank',category:'structure',area:v.s.area,x:v.p.x,y:0,z:v.p.z,yaw:0,members:burntTank(v.r*2,v.top,v.gaps)})
 }
 
 // The ball bursts in petals. Two pairs of legs go with it, the others stay.

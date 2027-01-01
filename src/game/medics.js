@@ -1,5 +1,6 @@
 import {vec,UP,clamp} from './common.js'
 import {onLand} from './world.js'
+import {above} from './terrain-contact.js'
 import {MOOD,begin} from './crowd-mood.js'
 import {Care,needsHelp,isGrave,REACH} from './medic-duty.js'
 import {newShroud} from './medic-gear.js'
@@ -20,6 +21,8 @@ const RING=2.5,GAP=3.5,RETRY=1.2,TRIES=8,PAUSE=9
 const KEEP=90,SHUNNED=45,LATER=22
 // The dead lie where they are for as long as help is on its way.
 const BODIES=14,AGE=8
+// Ambulances that a plane crash takes at once, whoever else is waiting for one.
+const CRASH=2
 // Seconds for which the badly hurt hold on once a crew is on the spot, and
 // for which whoever is bandaged already waits while one is on its way.
 const HOPE=15
@@ -50,6 +53,11 @@ export class Medics{
   }
   event(kind,p,size=1){
     if(kind==='casualty'||kind==='groan'){this.report(p);return}
+    if(kind==='planeCrash'){
+      this.report(p)
+      const site=this.siteOf(p)
+      if(site)site.crash=true
+    }
     let reach=this.crews.length?SCARE[kind]:0
     // Cars that bump into each other are no reason to run.
     if(kind==='impact')reach*=clamp(size/5,.1,1)
@@ -176,8 +184,9 @@ export class Medics{
   }
   // Ambulances for this incident. Those under a sheet can wait for the last.
   wanted(s){
-    if(s.hurt+s.dead)return clamp(Math.ceil(s.hurt/3+s.dead/6),1,FLEET)
-    return s.sheets||!s.served?1:0
+    const least=s.crash&&!s.served?CRASH:1
+    if(s.hurt+s.dead)return clamp(Math.ceil(s.hurt/3+s.dead/6),least,FLEET)
+    return s.sheets||!s.served?least:0
   }
   // Out of sight things are cleared away once nobody is coming for them.
   tidy(){
@@ -201,13 +210,13 @@ export class Medics{
   call(t){
     if(!this.sites.length||t<this.nextCall||this.onTheRoad()>=FLEET)return false
     let site=null
-    for(const s of this.sites)if(s.due<=t&&s.crews<this.wanted(s)&&(!site||s.crews<site.crews))site=s
+    for(const s of this.sites)if(s.due<=t&&s.crews<this.wanted(s)&&(!site||s.crews<site.crews||s.crash&&!site.crash))site=s
     if(!site)return false
     this.nextCall=t+RETRY
     // To somebody whom nobody there can reach. If no road leads to them, then
     // to the middle of it all.
     const p=site.next&&site.tries%2===0?site.next.p:site.p
-    if(!berth(this.arena,site,p,target)){
+    if(this.arena.reactor?.closed(p)||!berth(this.arena,site,p,target)){
       site.due=t+RETRY
       return false
     }
@@ -277,4 +286,4 @@ export class Medics{
   }
 }
 // On the ground in the open, and through with the fall.
-const atRest=a=>a.settled&&!a.airborne&&!a.indoor&&a.p.y<3&&a.deathAge<11
+const atRest=a=>a.settled&&!a.airborne&&!a.indoor&&above(a.p)<3&&a.deathAge<11

@@ -1,14 +1,18 @@
 import {clamp} from './common.js'
-import {LANDS} from './world.js'
+import {LANDS,NATURE,WATER,flatAt} from './world.js'
+import {heightAt} from './terrain.js'
 import {NEAR,PAST,SPEED,FAST,arrivalAlong,smooth} from './flood-wave.js'
 
 // When the front gets to every place in the world and how much of it arrives
 // there. The course of a wave between buildings is the shortest way in time, so
 // arrival times follow from one sum over a grid (fast sweeping), once per flood.
 // Cells of 7 m fit the lattice of the streets: 4 cells of street, 4 of block.
+// Flat land all of it, from the quarry in the north to the sea behind the runways.
 export const CELL=7
-export const FIELD={left:-868,top:-1204,nx:248,nz:296}
-const {left,top,nx,nz}=FIELD,COUNT=nx*nz
+export const FIELD={left:-1092,top:-1652,nx:364,nz:454}
+// Rows that are summed up per step: ready before the wave shows.
+export const ROWS=40
+const {left,top,nx,nz}=FIELD,COUNT=nx*nz,RIGHT=left+nx*CELL,BOTTOM=top+nz*CELL
 // Between buildings it is slower than over open ground, and it only seeps
 // through a building.
 const NARROW=.8,SEEP=2.4
@@ -16,16 +20,23 @@ const NEVER=1e6
 // Where the wave comes from, and the way it runs.
 export const COURSES={south:[0,-1],east:[-1,0],west:[1,0]}
 
-// 1 on land, 0 at sea, and what lies between within 45 m of a quay.
-const NEAR_LAND=45
+// 1 on land, 0 at sea, and what lies between within 45 m of a quay. The beaches of
+// the open country fall off by themselves: there the depth of the bed decides.
+const NEAR_LAND=45,BED=3
+const sides=LANDS.map(a=>[a.left,a.right,a.top,a.bottom])
 function shoreward(x,z){
   let least=NEAR_LAND
-  for(const a of LANDS){
-    const d=Math.hypot(Math.max(a.left-x,0,x-a.right),Math.max(a.top-z,0,z-a.bottom))
-    if(d<least)least=d
+  for(let i=0;i<sides.length;i++){
+    const a=sides[i],dz=Math.max(a[2]-z,0,z-a[3]),dx=Math.max(a[0]-x,0,x-a[1])
+    if(dz<least&&dx<least)least=Math.min(least,dx&&dz?Math.hypot(dx,dz):dx+dz)
   }
-  return 1-least/NEAR_LAND
+  const built=1-least/NEAR_LAND
+  if(built===1||z>=NATURE.bottom)return built
+  return Math.max(built,clamp(1-(WATER-heightAt(x,z))/BED,0,1))
 }
+// Ground that no wave climbs: it runs round it, up the valleys.
+const HIGH=6
+const isHill=(x,z)=>z<NATURE.bottom&&!flatAt(x,z)&&heightAt(x,z)>HIGH
 const column=x=>clamp((x-left)/CELL-.5,0,nx-1.001)
 const line=z=>clamp((z-top)/CELL-.5,0,nz-1.001)
 function sample(grid,x,z){
@@ -54,7 +65,13 @@ export class FloodField{
   }
   // Metres along the course.
   along(x,z){return x*this.dx+z*this.dz-this.start}
-  arrival(x,z){return this.ready?sample(this.time,x,z):arrivalAlong(this.along(x,z))}
+  arrival(x,z){
+    if(!this.ready)return arrivalAlong(this.along(x,z))
+    const t=sample(this.time,x,z)
+    if(x>=left&&z>=top&&x<=RIGHT&&z<=BOTTOM)return t
+    // Outside it goes on at its usual pace from the nearest edge, as the picture has it.
+    return t+arrivalAlong(this.along(x,z))-arrivalAlong(this.along(clamp(x,left,RIGHT),clamp(z,top,BOTTOM)))
+  }
   strength(x,z){return this.ready?sample(this.gain,x,z):1}
   ashore(x,z){return this.ready?sample(this.land,x,z):shoreward(x,z)}
   inside(x,z){return this.solid[(line(z)+.5|0)*nx+(column(x)+.5|0)]===1}
@@ -88,7 +105,12 @@ export class FloodField{
     return false
   }
   *solve(){
-    for(let j=0;j<nz;j++){this.prepare(j);yield}
+    for(let j=0;j<nz;j++){
+      this.prepare(j)
+      yield
+      // The heights of the open country take longer to read.
+      if(top+j*CELL<NATURE.bottom)yield
+    }
     // With the wave first: that is nearly the whole answer. The sweeps against
     // it fill what lies behind corners.
     const {dx,dz}=this,runs=dz?[[1,dz],[-1,dz],[1,-dz],[-1,-dz]]:[[dx,1],[dx,-1],[-dx,1],[-dx,-1]]
@@ -107,7 +129,7 @@ export class FloodField{
       const pace=s<-NEAR||s>PAST?FAST:SPEED
       time[n]=edge?arrivalAlong(s):NEVER
       land[n]=shoreward(left+(i+.5)*CELL,z)
-      cost[n]=CELL/(solid[n]?SEEP:edge||!near[n]?pace:pace*NARROW)
+      cost[n]=CELL/(solid[n]||isHill(left+(i+.5)*CELL,z)?SEEP:edge||!near[n]?pace:pace*NARROW)
     }
   }
   sweep(j,di){

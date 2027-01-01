@@ -1,12 +1,17 @@
-// Dug-up ground and lawns. A crater cuts through asphalt, its concrete base,
-// gravel, brown fill and grey clay; pipes and broken slabs stick out.
-const crater=`
+import {dugHillGLSL} from './dug-hill.js'
+
+// A photograph as it is, without a disguise for its repeats.
+export const still=`
 Grain still(int layer,vec2 p,float metres,vec4 d){
   vec3 at=vec3(p/metres,float(layer));
   d/=metres;
   vec4 t=textureGrad(pbrDetail,at,d.xy,d.zw);
   return Grain(textureGrad(pbrColor,at,d.xy,d.zw).rgb/max(pbrMean[layer].rgb,vec3(.01)),(t.rg*2.-1.)*vec2(1.,-1.),t.b);
 }
+`
+// Dug-up ground and lawns. A crater cuts through asphalt, its concrete base,
+// gravel, brown fill and grey clay; pipes and broken slabs stick out.
+const crater=`
 // The face of the slab that is still standing beside the hole. Layers get
 // their thickness from the view, so the edge is solid from every side.
 bool brokenFace(inout Surface s,vec2 p,float px){
@@ -66,7 +71,9 @@ void mains(inout Surface s,vec2 p){
     s.ao=.8;
   }
 }
+${dugHillGLSL}
 void craterSurface(inout Surface s){
+  if(uv.y>1.){dugHill(s);return;}
   vec2 p=w.xz;
   // Thrown-up soil thins out over the street in a ragged fringe.
   if(w.y>-.004&&uv.x<.012+.07*texture(turbulence,p*.31).a)discard;
@@ -162,6 +169,15 @@ void turfSurface(inout Surface s){
   vec4 broad=texture(turbulence,BROAD*p),mid=texture(turbulence,MID*p),fine=texture(turbulence,p*1.1);
   Grain g=grain(GRASS,p,1.4,1.7,d);
   vec3 tone=turfTone(p,broad,mid).rgb;
+  // Nobody mows a slope: there it has the colours of the country, see meadow().
+  float wild=smoothstep(.002,.02,1.-N.y);
+  if(wild>0.){
+    vec4 wide=texture(turbulence,p*.0023),near=texture(turbulence,mat2(.0173,.0094,-.0094,.0173)*p);
+    float dry=smoothstep(.36,.66,wide.r*.44+near.g*.32+fine.r*.12+w.y*.0011),heath=smoothstep(.50,.60,wide.a*.62+near.r*.28+fine.g*.10);
+    vec3 sown=mix(vec3(.050,.082,.019),vec3(.140,.128,.047),dry);
+    sown=mix(sown,mix(vec3(.066,.045,.034),vec3(.098,.050,.052),smoothstep(.4,.6,near.b)),heath*.82);
+    tone=mix(tone,sown*(.74+.52*fine.g)*(.80+.40*near.a),wild);
+  }
   s.albedo=tone*mix(vec3(1.),g.tone,.9);
   s.rough=.86;
   s.ao=clamp(.45+.6*luma(g.tone),.4,1.);
@@ -186,4 +202,4 @@ void turfSurface(inout Surface s){
   }
 }
 `
-export const terrainGLSL=crater+lawn
+export const terrainGLSL=still+crater+lawn

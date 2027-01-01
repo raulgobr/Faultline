@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {PITCH,rot,vec} from '../src/game/common.js'
 import {Towing} from '../src/game/flood-tow.js'
 import {laneCentre} from '../src/game/road-course.js'
-import {streetAt} from '../src/game/street-net.js'
+import {streetUnder} from '../src/game/street-net.js'
 import {carOf} from '../src/game/traffic.js'
 import {line as lineAt,street} from './helpers/one-street.js'
 
@@ -97,7 +97,7 @@ test('a refinery tanker returns to its off-road bay only while the ground is int
   eye.set(-708,2,200)
   arena.trafficGrid.around=around
   const tanker=carOf(lineAt(287.7,1,{x:-708,y:1.835,q:rot(0,Math.PI/2),kind:'tanker',
-    axis:1,street:streetAt(1,5),speed:0,listed:false}),arena.trafficGrid)
+    axis:1,street:streetUnder(1,-708,287.7),speed:0,listed:false}),arena.trafficGrid)
   assert.equal(tanker.street,-1)
   const tow=new Towing(arena)
   tow.keep(tanker)

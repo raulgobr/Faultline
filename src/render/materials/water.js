@@ -1,5 +1,6 @@
 import {KIND} from '../glsl.js'
 import {wakesGLSL} from './wakes.js'
+import {smallWakesGLSL} from './sealife.js'
 
 // Harbour water, material 4. The surface is one flat box: everything here is
 // the slope of a wave field that never repeats.
@@ -16,7 +17,7 @@ const LONGEST=15.2
 const RIPPLES=13
 const RIPPLE_STEP=1.24
 
-const seaGLSL=wakesGLSL+`
+const seaGLSL=wakesGLSL+smallWakesGLSL+`
 struct Sea{vec2 slope;float height,lost;};
 
 float seaNoise(vec2 p){return noise2(p)*.62+noise2(mat2(1.63,1.21,-1.21,1.63)*p+17.3)*.38;}
@@ -124,6 +125,7 @@ void waterBody(inout Surface s,float wall,vec2 tilt,float mud,float churn,vec2 d
   float froth=splashes(p,sea.slope,air,scum);
   froth=max(froth,wakes(p,wide,sea.slope,air,scum));
   froth=max(froth,boiling(p,sea.slope,air,scum));
+  froth=max(froth,paddling(p,wide,sea.slope,air,scum));
 
   // Foam gathers along walls and piers: a thin line that breathes with the
   // waves, and loose strands a little further out.
@@ -157,6 +159,7 @@ void waterBody(inout Surface s,float wall,vec2 tilt,float mud,float churn,vec2 d
   float passed=1.-pow(1.-clamp(dot(s.normal,V),0.,1.),5.);
   body*=passed*passed;
   s.albedo=mix(body,mix(vec3(.50,.53,.52),vec3(.47,.43,.36),mud),foam*.92);
+  fishBelow(s,p,foam);
   // The geometry pass widens highlights by the curvature between pixels.
   // This field already accounts for it: take the same amount off first.
   vec3 bx=dFdx(s.normal),by=dFdy(s.normal);

@@ -29,13 +29,14 @@ test('every street of the world hangs together, and every district can be reache
   }
 })
 
-test('without its bridges the island is cut off, and the shores still reach each other over the dams',()=>{
-  drive(gates[0],{bridges:whole().map(b=>({...b,roadOpen:false}))})
-  assert.ok(!reaches(mainGrid))
-  for(const id of ['fort','refinery','airport','oldtown','power'])assert.ok(reaches(area(id)),id)
-  assert.ok(!reaches(northGrid)&&!reaches(area('hills')))
-  drive(gates[2],{bridges:whole().map(b=>({...b,roadOpen:false}))})
-  assert.ok(reaches(northGrid)&&reaches(area('hills'))&&!reaches(mainGrid))
+test('without its bridges the island is cut off, and everybody else still reaches each other around the bay',()=>{
+  // Since 0.14 roads through the open country join the shores with Fernhill and
+  // Northbank as well. Only the island has nothing but its bridges.
+  for(const gate of gates){
+    drive(gate,{bridges:whole().map(b=>({...b,roadOpen:false}))})
+    assert.ok(!reaches(mainGrid),`gate ${gate.k}`)
+    assert.ok(reaches(northGrid)&&AREAS.every(reaches),`gate ${gate.k}`)
+  }
 })
 
 test('a city without districts keeps only the roads from the tunnels to its bridges',()=>{
@@ -59,7 +60,11 @@ test('roadAt knows exactly the runs of the districts, the bridges, the dams and 
   const runs=new Set(AREAS.flatMap(({streets})=>streets.flatMap(([axis,line,from,to])=>
     Array.from({length:to-from},(_,i)=>`${axis},${line},${from+i}`))))
   for(const {left,right,top,bottom} of AREAS)for(let axis=0;axis<2;axis++)for(let line=(axis?top:left);line<=(axis?bottom:right);line++)
-    for(let n=(axis?left:top);n<(axis?right:bottom);n++)assert.equal(roadAt(axis,line,n),runs.has(`${axis},${line},${n}`),`${axis},${line},${n}`)
+    for(let n=(axis?left:top);n<(axis?right:bottom);n++){
+      // Over a seam a street of the neighbour goes on, that is a dam in the net.
+      const street=roadAt(axis,line,n)&&kindAt(axis,line,n)!==DAM
+      assert.equal(street,runs.has(`${axis},${line},${n}`),`${axis},${line},${n}`)
+    }
   assert.deepEqual([kindAt(0,1,4),kindAt(0,1,-5),kindAt(1,1,-9),kindAt(1,-1,8)],[DECK,DECK,DECK,DECK])
   assert.deepEqual([kindAt(0,1,-14),kindAt(1,9,-6),kindAt(1,9,7),kindAt(1,1,-15),kindAt(1,-1,14),kindAt(0,1,-21)],[DAM,DAM,DAM,GATE,GATE,GATE])
   assert.ok(!roadAt(0,1,31)&&!roadAt(1,-32,-32)&&!roadAt(0,-33,0)&&!roadAt(0,0,32)&&!roadAt(1,40,-90))
@@ -118,7 +123,8 @@ test('drivers of the whole world never come to a dead end',()=>{
   }
   assert.ok(open.length>300&&[...ends.values()].every(n=>n>1))
   // The tunnels are for new cars only, all bridges and dams are for everybody.
-  assert.ok(open.every(s=>s.kind!==GATE)&&open.filter(s=>s.kind===DECK||s.kind===DAM).length===7)
+  assert.ok(open.every(s=>s.kind!==GATE)&&open.filter(s=>s.kind===DECK).length===4&&
+    open.filter(s=>s.kind===DAM).length===stretches.filter(s=>s.kind===DAM).length)
   // On the island of the old tests they know no other bridge than the northern one.
   const old=civilNet({expanded:true,bridges:whole()})
   assert.ok(isOpen(old,0,1,-6)&&!isOpen(old,1,1,-6)&&!isOpen(old,0,1,5)&&!isOpen(old,1,-1,10))

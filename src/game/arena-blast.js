@@ -10,6 +10,7 @@ import { boatShot,boatBlast } from './boat-damage.js'
 import { shaken } from './petrol.js'
 import { breaks } from './indoor-pieces.js'
 import { openStacks } from './areas/docks-stacks.js'
+import { adrift,graspUnits } from './well-units.js'
 
 // One car blowing up beside another lifts it no faster than this.
 const carLift=5.5
@@ -93,8 +94,9 @@ export function advanceWells(arena,dt){
       }
     }
     const tightening = clamp((well.life-well.age)*2.2,0,1)
+    graspUnits(arena,p,strong,dt)
     for (const a of arena.active) {
-      if (a.military || a===arena.held || a.p.distanceToSquared(p)>far) continue
+      if (a.military&&!adrift(arena,a) || a===arena.held || a.p.distanceToSquared(p)>far) continue
       const offset = p.clone().sub(a.p)
       const distance = offset.length()
       offset.normalize()

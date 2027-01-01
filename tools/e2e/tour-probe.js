@@ -36,6 +36,19 @@
     return null
   }
 
+  // Who was the first to call the police, for a chapter in which nobody should.
+  function overhear({response}){
+    tour.alarm=null
+    if(!response?.report)return
+    const {report}=response
+    response.report=function(amount){
+      const quiet=!this.points
+      report.call(this,amount)
+      if(!quiet||!this.points||tour.alarm)return
+      const calls=Error().stack.split('\n').map(l=>l.trim().replace(/^at /,'').split(/[@ (]/)[0]).filter(n=>n&&n!=='Error')
+      tour.alarm={t:this.arena.time,amount,from:calls.slice(1,10).join(' < ')}
+    }
+  }
   const heard=new WeakSet()
   let known=new WeakSet()
   function listen(run){
@@ -43,6 +56,7 @@
     heard.add(arena)
     tour.events=[];tour.counts={};tour.firsts=[]
     known=new WeakSet()
+    overhear(arena)
     arena.emit=(kind,p,size,dir,obj)=>{
       tour.counts[kind]=(tour.counts[kind]||0)+1
       if(tour.events.length>=remembered)tour.events.splice(0,remembered>>1)
@@ -93,7 +107,10 @@
   // The islands and dams of world.js, in the same numbers: left, right, top and
   // bottom. Bridges count as water.
   const lands=[[-236,236,-236,236],[-124,236,-740,-462],[-806,-462,-540,540],[462,806,-540,540],[-300,300,462,806],
-    [-300,412,-1140,-852],[45.5,66.5,-852,-740],[-462,-300,493.5,514.5],[300,462,493.5,514.5]]
+    [-300,412,-1140,-852],[-1022,-300,540,806],[300,1022,540,806],[-1022,1022,806,1490],[932,1420,-300,300],
+    [-1028,-708,-1196,-932],[-132,300,-1588,-1324],[596,972,-1196,-876],[708,1028,-1644,-1380],[45.5,66.5,-852,-740],
+    [-462,-300,493.5,514.5],[300,462,493.5,514.5],[157.5,178.5,-1324,-1140],[-708,-300,-1018.5,-997.5],[412,596,-1018.5,-997.5],
+    [-794.5,-773.5,-932,-540],[773.5,794.5,-876,-540],[829.5,850.5,-1380,-1196],[806,932,-178.5,-157.5],[806,932,157.5,178.5]]
   tour.overWater=(x,z)=>!lands.some(([a,b,c,d])=>x>=a&&x<=b&&z>=c&&z<=d)
   const at=p=>p?[p.x,p.y,p.z]:null
   // Where an object points on the map, as x and z. Vehicles drive towards their
@@ -120,7 +137,7 @@
       flying:player.flying,grounded:player.grounded,arrival:player.arrival,vanished:player.vanished,slow:player.slow,
       velocity:at(player.velocity),mask:player.mask??null,visor:player.visor??null,craft:craftOf(player.craft)??null,
       inside:inside?{floor:inside.floor,x:inside.tower?.x,z:inside.tower?.z}:null,
-      level:r.level,points:r.points,armor:r.hp,searching:r.searching,hidden:r.hidden,
+      level:r.level,points:r.points,alarm:tour.alarm,armor:r.hp,searching:r.searching,hidden:r.hidden,
       score:score.total,counts:{...score.counts},dead:{...score.fatalities},injured:score.injured,
       people:arena.crowd.people.length,units:r.units.length,load:arena.active.size}
   }

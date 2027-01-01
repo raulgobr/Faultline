@@ -1,14 +1,16 @@
 import {ID,MAT,vec} from '../game/common.js'
+import {heightAt} from '../game/terrain.js'
 
 // The street lamps of the whole city. Every point of the picture asks the cell
 // of 28 metres that it lies in for the lamps around it, so hundreds of lamps
 // cost the graphics card a dozen distances and the processor nothing at all.
 // The table is written once per city; afterwards only the rows in which a lamp
 // fell or a block lost its power.
-export const FIELD={cell:28,left:-840,top:-1176,width:60,depth:72,slots:12,reach:27}
+// It reaches from the timber town to the new town and from the summit to the
+// runways: everything that anybody has put a lamp on.
+export const FIELD={cell:28,left:-1064,top:-2016,width:92,depth:126,slots:12,reach:27}
 // Glows drawn at the lamp heads take their places from a second, plain list.
-// The whole city with its districts has about two thousand.
-export const LIST=4096,ROW=2048
+export const LIST=8192,ROW=2048
 // Radiance that a lamp gives a white surface one metre away. Straight below,
 // eight metres deep, that is .4: a pavement then looks like one in deep shade.
 const POWER=25
@@ -75,7 +77,7 @@ export class LampField{
     if(!part||this.lamps.length>=LIST)return
     head.copy(part.p).applyQuaternion(holder.q).add(holder.p)
     // Floods on high masts are stronger, or their light would not reach the ground.
-    const strength=Math.max(1,Math.min(6,(head.y/9)**2))
+    const strength=Math.max(1,Math.min(6,((head.y-Math.max(0,heightAt(head.x,head.z)))/9)**2))
     this.lamps.push({part,holder,member,power,strength,x:head.x,y:head.y,z:head.z,lit:0,slots:[]})
   }
   // Gives a lamp its place in the list and in every cell that it reaches. Only
@@ -168,9 +170,7 @@ float lampFree(vec3 p,vec3 lamp){
   float free=1.;
   for(int i=1;i<4;i++){
     vec3 q=mix(p,lamp,float(i)*.25);
-    ivec2 c=ivec2(floor(q.xz-CITY_ORIGIN));
-    if(any(lessThan(c,ivec2(0)))||any(greaterThanEqual(c,ivec2(CITY_SPAN_XZ))))continue;
-    free*=step(texelFetch(cityHeight,c,0).r,q.y+3.);
+    free*=step(cityRoof(q.xz,-99.),q.y+3.);
   }
   return free;
 }

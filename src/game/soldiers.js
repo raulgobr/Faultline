@@ -7,6 +7,7 @@ import {newWay} from './soldier-way.js'
 import {burnCanvas,standUp} from './army-truck.js'
 import {blame} from './score.js'
 import {DUTY} from './soldier-duty.js'
+import {sightRange} from './visibility.js'
 
 // The army of five stars. Every truck brings one squad: two teams of four, and
 // each team two pairs. One team fires while the other one moves. This module
@@ -147,14 +148,14 @@ export class Army{
   }
   // Everyone has his eyes open, a few per step in turn.
   look(response){
-    const {men,crowd}=this,{time}=crowd,{eye}=response.player,blind=!!response.hidden
+    const {men,crowd}=this,{time}=crowd,{eye}=response.player,blind=!!response.hidden,reach=sightRange(crowd.arena,eye,SIGHT)
     let left=LOOKS
     for(let k=men.length;k>0&&left>0;k--){
       const a=men[this.turn=(this.turn+1)%men.length],s=a.soldier
       if(!s||a.dead||time<s.lookAt)continue
       s.lookAt=time+GLANCE
       s.sees=false
-      if(blind||a.airborne||a.p.distanceToSquared(eye)>SIGHT*SIGHT)continue
+      if(blind||a.airborne||a.p.distanceToSquared(eye)>reach*reach)continue
       left--
       this.rays--
       s.sees=clearView(crowd,a.p.x,a.p.y+eyeLevel(a),a.p.z,eye)

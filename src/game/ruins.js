@@ -1,5 +1,6 @@
 import {H,ID,MAT,PITCH,clamp,part,rot,seeded,vec} from './common.js'
 import {landAt,onLand} from './world.js'
+import {inCountry} from './terrain-contact.js'
 import {groundLoad} from './rubble-impact.js'
 import {engulf,sinkWedged} from './burial.js'
 import {blame} from './score.js'
@@ -175,7 +176,7 @@ export function heap(arena,b,key,p,w,d,volume,chain){
     return taken
   }
   // A building makes only a few of these, so they need no reserve.
-  if(!onLand(p.x,p.z)||arena.ruins.length>=MAX_RUINS)return 0
+  if(!onLand(p.x,p.z)||inCountry(p.x,p.z)||arena.ruins.length>=MAX_RUINS)return 0
   const area=footprint(arena.city.towers,p,w,d)
   if(!area)return 0
   const seed=Math.imul(arena.ruins.length+1,489617)^Math.imul((b.index??0)+17,91831)
@@ -308,6 +309,8 @@ export function catchRoof(arena,b,p,reach,load){
 // terrace or the upper face of the struck building's surviving slab.
 export function deposit(arena,p,volume,tower,surface,chain){
   if(!Number.isFinite(p.x+p.y+p.z+volume)||!onLand(p.x,p.z)||volume<1||surface?.released)return
+  // A heap is a stack of level terraces. On a hillside the pieces stay loose.
+  if(inCountry(p.x,p.z))return
   const ground=arena.craters?.heightAt(p.x,p.z)??0
   if(p.y<ground-.7)return
   const seed=Math.imul(arena.ruins.length+1,489617)^Math.imul((tower?.index??0)+17,91831)

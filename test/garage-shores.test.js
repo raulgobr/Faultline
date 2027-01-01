@@ -37,10 +37,10 @@ function base(t,areas=['fort']){
 const upright=u=>vec(0,1,0).applyQuaternion(u.q).y>.995
 
 test('all military vehicles of the fort stand free where they were parked, and can be taken',t=>{
-  const run=base(t,true),{arena,player}=run,plan=arena.city.parked.filter(a=>a.kind!=='patrol')
+  const run=base(t,true),{arena,player}=run,plan=arena.city.parked.filter(a=>a.area==='fort'&&a.kind!=='patrol')
   assert.equal(plan.length,26)
-  assert.ok(plan.every(a=>a.area==='fort'))
-  assert.equal(arena.garage.filter(a=>a.kind==='patrol').length,5,'civil police cars are still posted')
+  const posted=list=>list.filter(a=>a.kind==='patrol').length
+  assert.ok(posted(arena.garage)>=5&&posted(arena.garage)===posted(arena.city.parked),'civil police cars are still posted')
   run.step(2)
   for(const stand of plan){
     const u=run.at(stand),name=`${stand.kind} at ${stand.x}, ${stand.z}`

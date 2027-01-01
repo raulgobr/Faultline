@@ -4,7 +4,7 @@ import {spawn} from './effects-sprites.js'
 import {spray} from './effects-chips.js'
 import {dust,shockRing} from './effects-dust.js'
 import {SHARD} from './effects-shards.js'
-import {onLand} from './world.js'
+import {groundAt,onLand} from './world.js'
 import {quench} from './weather-fire.js'
 
 const at=vec(),flow=vec(),temp=vec(),carried=vec(),still=vec(),lean=vec()
@@ -74,7 +74,7 @@ export function explosion(fx,p,r,dir){
   spray(fx,'slag',p,Math.min(9,r*.55),r*.3,34,outward)
   spray(fx,'spark',p,Math.min(64,r*4.4),r*.3,46,outward)
   spray(fx,'stone',p,Math.min(42,r*3.1),r*.5,27,outward)
-  if(p.y<r*.87&&onLand(p.x,p.z)){
+  if(p.y-groundAt(p.x,p.z)<r*.87&&onLand(p.x,p.z)){
     shockRing(fx,p,r)
     dust(fx,at.set(p.x,fx.street(p)+.44,p.z),r,null,.4)
   }
@@ -108,17 +108,19 @@ function trim(fx){
 }
 const between=(fx,a,b)=>a+(b-a)*fx.rng()
 // `life` is the strength of a fire and what hoses reduce. `fuel` is how
-// many seconds it can hold that strength before it starts to die down.
+// many seconds it can hold that strength before it starts to die down. `unpaid` as in
+// blame() of score.js: what it lights later is the doing of whoever lit this one.
 export function ignite(fx,p,r,obj=null,check=false,fuel=obj?between(fx,70,150):check?between(fx,16,42):0){
   if(fx.fires.some(f=>obj?f.obj===obj:!f.obj&&f.p.distanceToSquared(p)<r*r))return null
   const life=check?between(fx,4,8):between(fx,8,15)
   const fire={p:p.clone(),obj,attached:obj?.body??null,r,life,duration:life,fuel,next:0,smoke:0,steam:0,
-    seen:life,check,support:0,seed:Math.random()}
+    seen:life,check,support:0,seed:Math.random(),unpaid:!!fx.unpaid}
   fx.fires.push(fire)
   if(fx.fires.length>2*fireLimit[fx.quality])drop(fx)
   return fire
 }
-// Broken gas lines and wiring set some of the settled ruins alight.
+// Broken gas lines and wiring set some of the settled ruins alight. That is long after the
+// collapse, and on the account of whoever has caused it.
 export function kindleRuins(fx,arena){
   for(const ruin of arena.ruins||[]){
     if(fx.kindled.has(ruin)||arena.settling?.has(ruin)||!(ruin.volume>22))continue
@@ -127,7 +129,7 @@ export function kindleRuins(fx,arena){
     const {p,s}=ruin
     at.set(p.x+(fx.silt()-.5)*s.x*.5,p.y+s.y+.6,p.z+(fx.silt()-.5)*s.z*.5)
     const fire=ignite(fx,at,clamp(Math.cbrt(ruin.volume)*.36,1.2,3),null,true,60+80*fx.silt())
-    if(fire)fire.fed=true
+    if(fire)Object.assign(fire,{fed:true,unpaid:!!(ruin.latest?.chain?.unpaid??arena.disasters?.upsets)})
     return
   }
 }

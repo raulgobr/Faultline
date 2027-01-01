@@ -167,14 +167,4 @@ export function blastFence(kit,x,z,yaw,n=4){
     {hulls:[hull(u,2,-.7,wide-.1,4.1,.4,q)]})
   })})
 }
-// The last lights of the approach stand in the water on trestles.
-export function approachBar(kit,x,z,n=3){
-  const top=4.1
-  return kit.structure({name:'Approach lights',category:'structure',x,y:-3.7,z,yaw:0,members:[
-    member('piles',3,110,SIDES.flatMap(s=>[rod([-.7,-1.6,s*2.6],[-.1,top-.3,s*1.9],.34,0x4b3a2b,M.BARK),rod([.7,-1.6,s*2.6],[.1,top-.3,s*1.9],.34,0x4b3a2b,M.BARK),
-      rod([0,.9,-2.3],[0,2.9,2.1],.14,STEEL)]),[],{hulls:SIDES.map(s=>hull(0,1.2,s*2.2,.9,5.6,.7))}),
-    member('deck',1.6,80,[part(0,top,0,1.5,.22,n*4+.8,GALV,M.VENT),...Array.from({length:n*2+1},(_,i)=>[rod([0,top,(i-n)*1.9],[0,top+.9,(i-n)*1.9],.09,YELLOW),
-      lamp(0,top+1,(i-n)*1.9,.36,.16,.36,WHITE_LIGHT,'ball')]).flat()],['piles'],{hulls:[hull(0,top+.1,0,1.5,.4,n*4+.8)]})
-  ]})
-}
 

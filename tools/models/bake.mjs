@@ -17,7 +17,7 @@ if(!/^[a-z][a-z0-9-]*$/.test(set??'')){
 }
 const {default:models}=await import('./'+set+'.mjs'),done=[],start=performance.now()
 for await(const entry of models()){
-  const m=model(entry)
+  const m=entry.corners?entry:model(entry)      // some bring their corners ready made
   done.push(m)
   console.log(m.name.padEnd(26),String(m.index.length/3).padStart(7),'triangles',String(m.corners.length/16).padStart(7),'corners')
 }

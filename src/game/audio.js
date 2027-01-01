@@ -141,6 +141,7 @@ export class AudioFX {
     size=finite(size,1)
     if(!this.ctx&&['click','start'].includes(kind))this.unlock()
     if(!this.ready)return
+    if(kind==='birdsRise'&&!obj&&position)obj=this.world.animals.flockAt(position)
     this.music.hear(kind,position,size,obj,this)
     const recipe=recipes[kind]
     if(kind==='armor'||kind==='thrown')this.breath.startle(size,this.ctx.currentTime)
@@ -301,13 +302,13 @@ export class AudioFX {
       this.wreckage(arena,t)
       this.world.sky(this,this.loops,arena,player,t)
     }else{
-      soundscape(this,this.loops,this.scape,arena,fx,{t,drive:limit(speed/55,0,1),built:this.built,inside:this.room?.inside})
+      soundscape(this,this.loops,this.scape,arena,fx,{t,drive:limit(speed/55,0,1),built:this.built,inside:this.room?.inside,wild:this.world.country.wild})
       this.world.ground(this,this.loops,arena,player,t)
     }
     this.flight.step(this,this.loops,arena?.response,t,this.voices.rate)
     this.voices.floor=Math.max(this.falling,this.flight.loud)
     this.drive.step(this.loops,player,t)
-    this.world.hands(this,this.loops,player,t)
+    this.world.hands(this,this.loops,arena,player,t)
     this.steps.step(this,arena,player,t)
     this.mix.hood(this.breath.step(this,player,t),t)
     tools(this.loops,{t,beam,held,melee:arena?.melee})
@@ -355,5 +356,10 @@ export class AudioFX {
     this.pause()
     this.torches=new Torches()
     this.world=new World()
+    if(!this.mix||this.disabled)return
+    // A reactor that blew up leaves a silence, and nobody is there any more to end it.
+    const t=this.ctx.currentTime
+    this.mix.still(1,t,.05)
+    this.mix.settle(1,t,.05)
   }
 }

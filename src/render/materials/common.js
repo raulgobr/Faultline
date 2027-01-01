@@ -8,7 +8,9 @@ const layers={
   bark:['BARK',2.15],woodPlanks:['PLANKS',1],rust:['RUST',2.2],plasterInterior:['PLASTER',2],
   brickOld:['BRICK_OLD',2],stucco:['STUCCO',2],sandstone:['SANDSTONE',3],granite:['GRANITE',1],
   corrugated:['CORRUGATED',2.6],shingles:['SHINGLES',2],clayTiles:['CLAY_TILES',2.5],gravel:['GRAVEL',1],
-  fabric:['FABRIC',.27],leather:['LEATHER',.24],barkPlane:['BARK_PLANE',1.1],litter:['LITTER',1.26]
+  fabric:['FABRIC',.27],leather:['LEATHER',.24],barkPlane:['BARK_PLANE',1.1],litter:['LITTER',1.26],
+  // Twigs with their outline in the alpha, see forest.js. Not a surface that repeats.
+  needles:['TWIGS',1]
 }
 export const PBR_LAYERS=Object.keys(layers)
 export const TILE_METRES=Object.fromEntries(PBR_LAYERS.map(name=>[name,layers[name][1]]))

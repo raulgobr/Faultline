@@ -1,33 +1,55 @@
 import {Floors} from './floors.js'
 import {vec,clamp} from './common.js'
-import {LANDS,landAt} from './world.js'
+import {LANDS,NATURE,flatAt,groundAt,landAt} from './world.js'
+import {digHill} from './footing-craters.js'
 
-const span=16, stride=span+1, count=stride*stride
+export const span=16, stride=span+1
+const count=stride*stride
+const FADE=3.45            // metres from a shore at which a crater has its full depth
 const maxRadius=23, maxDepth=12, maxSites=2048, maxCells=65536
-const key=(x,z)=>Math.floor(x/span)*256+Math.floor(z/span)
+export const keyOf=(x,z)=>Math.floor(x/span)*256+Math.floor(z/span)
+const key=keyOf
 // Adjacent patches both contain their shared row of vertices, including
 // any paving whose outer edge lies exactly on that row.
 const intersects=(a,b)=>a.right>=b.left&&a.left<=b.right&&a.bottom>=b.top&&a.top<=b.bottom
 const inside=(a,x,z)=>x>=a.left&&x<=a.right&&z>=a.top&&z<=a.bottom
 const distance=(a,x,z)=>Math.max(a.left-x,x-a.right,a.top-z,z-a.bottom)
 const id=a=>[a.left,a.top,a.right,a.bottom].join(',')
-const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
-// A dam goes on where its shore ends. These are the lands that share an edge.
+export const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+// A dam goes on where its shore ends, and the airport where the field begins. These
+// are the lands that share an edge or a corner.
 const joined=new Map(LANDS.map(a=>[a,LANDS.filter(b=>a!==b&&intersects(a,b))]))
-// Metres from a point of a land to the water. An edge with more land behind it
-// is no shore, except at the ends of the seam.
-function coast(land,x,z){
-  let [w,e,n,s]=[x-land.left,land.right-x,z-land.top,land.bottom-z]
-  if(Math.min(w,e,n,s)<0)return 0
-  for(const b of joined.get(land)){
-    const along=b.left===land.right||b.right===land.left?Math.min(z-b.top,b.bottom-z):Math.min(x-b.left,b.right-x)
-    if(along<0)continue
-    if(b.left===land.right)e=Math.hypot(e,along)
-    else if(b.right===land.left)w=Math.hypot(w,along)
-    else if(b.top===land.bottom)s=Math.hypot(s,along)
-    else n=Math.hypot(n,along)
+// What is left of the edges of such a group once every stretch with land behind it
+// is gone: the true coast, as straight lines {x0,z0,x1,z1}. Worked out once a land.
+const coasts=new Map()
+function coastOf(land){
+  let lines=coasts.get(land)
+  if(lines)return lines
+  coasts.set(land,lines=[])
+  const group=[land,...joined.get(land)]
+  for(const a of group)for(const [line,low,high,behind] of [
+    [a.left,'top','bottom',b=>b.left<a.left&&b.right>=a.left],[a.right,'top','bottom',b=>b.right>a.right&&b.left<=a.right],
+    [a.top,'left','right',b=>b.top<a.top&&b.bottom>=a.top],[a.bottom,'left','right',b=>b.bottom>a.bottom&&b.top<=a.bottom]]){
+    let from=a[low]
+    const upright=low==='top',add=(u,v)=>v>u&&lines.push(upright?{x0:line,x1:line,z0:u,z1:v}:{x0:u,x1:v,z0:line,z1:line})
+    for(const b of group.filter(b=>b!==a&&behind(b)).sort((p,q)=>p[low]-q[low])){
+      if(b[high]<=from)continue
+      add(from,Math.min(b[low],a[high]))
+      from=Math.max(from,b[high])
+    }
+    add(from,a[high])
   }
-  return Math.min(w,e,n,s)
+  return lines
+}
+// Metres from a point of a land to the water, or to the open country. An edge with
+// more land behind it is no shore, except at the ends of the seam.
+function coast(land,x,z){
+  let least=Math.min(x-land.left,land.right-x,z-land.top,land.bottom-z)
+  if(least<0)return 0
+  if(least>=FADE)return least
+  least=Infinity
+  for(const {x0,x1,z0,z1} of coastOf(land))least=Math.min(least,Math.hypot(Math.max(x0-x,0,x-x1),Math.max(z0-z,0,z-z1)))
+  return least
 }
 const noise=(x,z)=>{
   let n=Math.imul(x,91648253)^Math.imul(z,59368961)
@@ -161,12 +183,12 @@ function makePatch(x,z,land,layers,foundations){
     // extends underneath a supported wall or breaks into the channel.
     let edge=coast(land,u,v)
     for(const b of walls)edge=Math.min(edge,distance(b,u,v))
-    p.strength[k]=smooth((edge-1)/2.45)
+    p.strength[k]=smooth((edge-1)/(FADE-1))
   }
   return p
 }
 
-function carve(p,bowl){
+export function carve(p,bowl){
   const {x,z,radius,depth}=bowl,phase=(x*.091+z*.13)%6.28
   let changed=false
   for(let k=0;k<count;k++){
@@ -249,6 +271,8 @@ export class Craters{
   mount(a,owner,laid=false){
     const ph=this.physics
     if(!laid)this.lay(a)
+    // The shoulder of a road leans. It lies outside of the flat land and stays whole.
+    if(Math.abs(a.q.x)+Math.abs(a.q.z)>.01)return ph.solid(a.p,a.s,owner,a.q)
     if(a.shape!=='drum')return this.register(a,ph.solid(a.p,a.s,owner,a.q))
     const outline=drumOutline(a)
     const c=plinth(ph,{outline,y:a.p.y,h:a.s.y,owner})
@@ -262,9 +286,9 @@ export class Craters{
   }
   hit(p,radius,first=true){
     if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z)||!Number.isFinite(radius)||radius<=0)return null
-    const land=landAt(p.x,p.z,1.25)
-    if(!land||!this.groundOf(land))return null
-    if(p.y>3||p.y< -maxDepth-.1||this.foundations.some(b=>inside(b,p.x,p.z)))return null
+    const land=landAt(p.x,p.z,1.25),hill=land===NATURE,level=hill?groundAt(p.x,p.z):0
+    if(!land||!hill&&!this.groundOf(land))return null
+    if(p.y>level+3||p.y<level-maxDepth-.1||this.foundations.some(b=>inside(b,p.x,p.z)))return null
     // Every square that the bowl may cut needs its paving.
     this.physics.mounting?.reach(p,(maxRadius+span)*1.5)
     let target=-1,nearest=Infinity
@@ -293,7 +317,7 @@ export class Craters{
         // A capped basin can still have a shallow wall. Let the actual
         // contact cut a new pocket there, just like a strike outside the
         // merge radius. Keep impacts on the exhausted bottom allocation-free.
-        const floor=this.heightAt(p.x,p.z)??0
+        const floor=(this.heightAt(p.x,p.z)??level)-level
         if(nearest<1||floor<=-Math.min(depth,reach*.5,room*.5))return null
         old=null
       }
@@ -305,19 +329,21 @@ export class Craters{
     }
     const changed=[]
     let edited=this.dig(land,bowl,changed)
-    for(const other of joined.get(land))edited=this.dig(other,bowl,changed)||edited
+    if(!hill)for(const other of joined.get(land))edited=this.dig(other,bowl,changed)||edited
     if(!edited)return null
-    if(changed.length){
-      const cut=(i,j)=>{
-        for(let p=this.patches.get(key(i,j));p;p=p.twin)if(p.cells[(j-p.z)*span+(i-p.x)])return 1
-        return 0
-      }
-      for(const surface of this.layers)if(changed.some(a=>intersects(a,surface)))rebuildFlat(this.physics,surface,1,cut)
-    }
+    for(const surface of this.paving(changed))this.repave(surface)
     if(old)this.list[target]=bowl
     else this.list.push(bowl)
     this.revision++
     return bowl
+  }
+  // The slabs over squares that have just been cut, and their new edge.
+  paving(changed){return changed.length?this.layers.filter(surface=>changed.some(a=>intersects(a,surface))):[]}
+  repave(surface){
+    rebuildFlat(this.physics,surface,1,(i,j)=>{
+      for(let p=this.patches.get(key(i,j));p;p=p.twin)if(p.cells[(j-p.z)*span+(i-p.x)])return 1
+      return 0
+    })
   }
   // The slab of a land, from its first crater on.
   groundOf(land){
@@ -330,20 +356,27 @@ export class Craters{
     return ground
   }
   // The part of a square of the lattice that belongs to one land. Where a dam
-  // meets its shore a square has two of them, and the second hangs on the first.
+  // meets its shore a square has two of them, at a corner of the airport three. The
+  // second hangs on the first, and the third on the second.
   patchOf(k,land){
     let p=this.patches.get(k)
     while(p&&p.land!==land)p=p.twin
     return p
   }
   addPatch(k,patch){
-    const first=this.patches.get(k)
-    if(first)first.twin=patch
-    this.patches.set(first?k+.5:k,patch)
+    let last=this.patches.get(k)
+    while(last?.twin){
+      last=last.twin
+      k+=.25
+    }
+    if(last)last.twin=patch
+    this.patches.set(last?k+.25:k,patch)
   }
   // Takes the bowl out of the ground of one land. The outlines of what has
-  // been cut for the first time go into `changed`.
-  dig(land,bowl,changed){
+  // been cut for the first time go into `changed`. A very large bowl is cut one
+  // square after the other, `only` {x,z}, see reactor-bowl.js.
+  dig(land,bowl,changed,only=null){
+    if(land===NATURE)return digHill(this,bowl)
     const ph=this.physics,edge=bowl.radius+1
     if(bowl.x+edge<=land.left||bowl.x-edge>=land.right||bowl.z+edge<=land.top||bowl.z-edge>=land.bottom)return false
     const ground=this.groundOf(land)
@@ -351,7 +384,7 @@ export class Craters{
     let opened=false,edited=false
     for(let x=Math.floor((bowl.x-edge)/span)*span;x<=bowl.x+edge;x+=span){
       for(let z=Math.floor((bowl.z-edge)/span)*span;z<=bowl.z+edge;z+=span){
-        if(x>=land.right||z>=land.bottom||x+span<=land.left||z+span<=land.top)continue
+        if(x>=land.right||z>=land.bottom||x+span<=land.left||z+span<=land.top||only&&(x!==only.x||z!==only.z))continue
         const k=key(x,z),existing=this.patchOf(k,land)
         const patch=existing||makePatch(x,z,land,this.layers,this.foundations)
         if(!carve(patch,bowl))continue
@@ -376,7 +409,7 @@ export class Craters{
   }
   sample(x,z,height){
     let p=this.patches.get(key(x,z))
-    while(p&&!inside(p.area,x,z))p=p.twin
+    while(p&&(!inside(p.area,x,z)||p.hill&&p.twin&&flatAt(x,z)))p=p.twin
     if(!p)return height?null:0
     const i=Math.floor(x),j=Math.floor(z),k=(j-p.z)*stride+(i-p.x)
     const mask=interpolate(p.mask,k,1,x-i,z-j)

@@ -7,7 +7,9 @@ import {TINT} from './hud-marks.js'
 export const color={player:'#65ecff',target:'#ffaf32',fire:'#ff872c',enemy:'#ff515c',rescue:'#64e8b3',
   park:'#8ae2a6',hospital:'#ff9c99',housing:'#afc8ff',market:'#ffd283',civic:'#c6abff',petrol:'#e6f04f',ride:'#65ecff',
   stop:'#ffe27a',train:'#ffd23b',anchor:'#8fcdf0',crane:'#ffbe7a',box:'#ffbe7a',drop:'#ffbe7a',works:'#ffbe7a',bolt:'#ffe66b',plane:'#b5d8ff',
-  pad:'#b5d8ff',star:'#c4d08c',mast:'#c4d08c',gate:'#f0a98a',wheel:'#ffa3d7',spire:'#dfe6ea',flag:'#dfe6ea'}
+  pad:'#b5d8ff',star:'#c4d08c',mast:'#c4d08c',gate:'#f0a98a',wheel:'#ffa3d7',spire:'#dfe6ea',flag:'#dfe6ea',
+  strip:'#b5d8ff',boarding:'#b5d8ff',summit:'#f1f6f9',cableway:'#ffb7a1',lake:'#86cdf3',dam:'#a9c6d8',sawmill:'#e0ae70',farm:'#ecc862',tent:'#8ae2a6',
+  quarry:'#d6cdbb',opera:'#dcaeff',museum:'#c6abff',arena:'#ffbd9c',reactor:'#f7e352',lookout:'#c4d08c'}
 export const stateColor={Open:'#67dbc6',Damaged:'#f5ad55',Closed:'#ff695e'}
 export const lost='#aab0b1'
 const ink='#071928'
@@ -103,7 +105,32 @@ const glyphs={
     road(c,0,-.8,-2.8,6.2,1.2,ink);road(c,0,-.8,2.8,6.2,1.2,ink)
   },
   spire(c){shape(c,[[0,-6],[2.4,-1.8],[-2.4,-1.8]],ink);rect(c,0,1.4,3.6,6.8,ink);rect(c,0,4.6,6.4,1.4,ink)},
-  flag(c){rect(c,-2.8,.4,1.5,10,ink);shape(c,[[-2.4,-4.6],[4.6,-2.4],[-2.4,.2]],ink)}
+  flag(c){rect(c,-2.8,.4,1.5,10,ink);shape(c,[[-2.4,-4.6],[4.6,-2.4],[-2.4,.2]],ink)},
+  // The larger world: the airport, the country and the new town.
+  strip(c,tint){shape(c,[[-2,-5.8],[2,-5.8],[4.8,5.6],[-4.8,5.6]],ink);for(const [y,h] of [[-3.6,2],[-.2,2.4],[3.5,2.8]])rect(c,0,y,1.1,h,tint)},
+  boarding(c){c.save();c.translate(-1.2,0);c.rotate(Math.PI/2);c.scale(.8,.8);glyphs.plane(c);c.restore();rect(c,5.2,0,1.5,10,ink)},
+  summit(c,tint){shape(c,[[-1,-5.6],[1.6,-1.6],[2.9,-3],[6.2,4.6],[-6.2,4.6]],ink);shape(c,[[-1,-3.9],[.5,-1.5],[-.6,-.7],[-1.5,-1.6],[-2.4,-1]],tint)},
+  cableway(c,tint){road(c,-6,-3.3,12,-2,1.3,ink);road(c,0,-4.3,0,3.6,1.3,ink);rect(c,0,2.1,8,5.8,ink);for(const x of [-2,2])rect(c,x,1.3,2.6,2.2,tint)},
+  lake(c){for(const y of [-3.4,.2,3.8])for(let i=0;i<4;i++)road(c,-6+i*3,y+(i%2?-.9:.9),3,i%2?1.8:-1.8,1.6,ink)},
+  dam(c,tint){shape(c,[[-6,-3.4],[6,-3.4],[4,4.8],[-4,4.8]],ink);for(const x of [-2.2,0,2.2])rect(c,x,1.4,.9,4.4,tint);rect(c,0,-5.1,11,1.2,ink)},
+  sawmill(c,tint){
+    shape(c,Array.from({length:20},(_,i)=>{const a=i*Math.PI/10,r=i%2?4.3:6;return [Math.cos(a+(i%2?.2:0))*r,Math.sin(a+(i%2?.2:0))*r]}),ink)
+    circle(c,0,0,1.5,tint)
+  },
+  farm(c,tint){shape(c,[[-5.2,4.8],[-5.2,-1.2],[-3,-4.4],[0,-5.8],[3,-4.4],[5.2,-1.2],[5.2,4.8]],ink);rect(c,0,2,4.4,5.2,tint);for(const s of [-1,1])road(c,-2.2,2+s*2.6,4.4,-s*5.2,1,ink)},
+  tent(c,tint){shape(c,[[0,-5.4],[6,4.6],[-6,4.6]],ink);shape(c,[[0,-1],[2,4.6],[-2,4.6]],tint)},
+  quarry(c){
+    road(c,-4.2,5,7.6,-8.4,1.7,ink)
+    c.beginPath();c.arc(-1.6,2.4,7.6,-1.6,-.05);c.lineWidth=2;c.strokeStyle=ink;c.stroke()
+  },
+  opera(c){rect(c,0,-4.8,11.4,1.8,ink);for(const s of [-1,1])shape(c,[[s*5.6,-4],[s*.5,-4],[s*2.6,-.4],[s*3.8,4.9],[s*5.6,4.9]],ink)},
+  museum(c){shape(c,[[0,-6.2],[6,-2.7],[-6,-2.7]],ink);for(const x of [-3.9,-1.3,1.3,3.9])rect(c,x,.6,1.4,4.8,ink);rect(c,0,4.2,11.4,1.6,ink)},
+  arena(c){c.save();c.scale(1,.66);circle(c,0,0,5.7,null,ink,2.2);c.restore();rect(c,0,0,4.4,2.2,ink)},
+  reactor(c,tint){
+    for(let i=0;i<3;i++){const a=-Math.PI/2+i*Math.PI*2/3+Math.PI/3;c.beginPath();c.moveTo(0,0);c.arc(0,0,6.2,a-.53,a+.53);c.closePath();c.fillStyle=ink;c.fill()}
+    circle(c,0,0,1.7,ink,tint,1.3)
+  },
+  lookout(c,tint){for(const s of [-1,1])road(c,s*1.6,-.6,s*2,5.8,1.2,ink);road(c,-2.8,3.2,5.6,0,1,ink);rect(c,0,-1.8,6.4,3.6,ink);rect(c,0,-1.8,4,1.4,tint);shape(c,[[0,-6.4],[4.4,-3.4],[-4.4,-3.4]],ink)}
 }
 const rides={tank:'tank',apc:'tank',boat:'boat',helicopter:'helicopter',jet:'jet',fighter:'jet'}
 // The words that the builders of the districts use for their places, by the
@@ -112,15 +139,19 @@ const pictures=new Map(Object.entries({
   anchor:'jetty pier dock quay harbor harbour ferry berth marina slip slipway boat port ship wharf waterfront boardwalk',crane:'crane gantry',
   box:'container warehouse depot store cargo freight stack',drop:'fuel tank oil gas refuel',
   works:'works refinery factory plant industry kiln mill column flare chimney scrap brewery',
-  bolt:'power substation turbine transformer dynamo electric switchyard reactor cooling',
-  plane:'runway airstrip airport hangar apron terminal plane jet arrivals',pad:'helipad heliport',
-  star:'headquarters barracks fort bunker battery armory army guard base military magazine range police parade obstacle motor',
+  bolt:'power substation turbine transformer dynamo electric switchyard cooling',
+  plane:'runway airstrip airport hangar apron terminal plane aircraft flying jet arrivals international',pad:'helipad heliport',
+  star:'headquarters barracks fort bunker battery armory army guard base military magazine range police parade obstacle motor post barrier',
   mast:'mast radar antenna radio beacon signal',gate:'gate arch temple shrine pagoda',
-  wheel:'wheel ferris ride fair carousel coaster amusement arcade attraction heron plummet',flag:'bowl stadium',
+  wheel:'wheel ferris ride fair carousel coaster amusement arcade attraction heron plummet',flag:'bowl stadium jump rink',
   spire:'tower lighthouse light clock watertower church chapel monument steeple statue',
-  market:'market shop stall food restaurant mall cafe bakery diner supermarket lane',housing:'housing house home villa hotel suburb homes farm',
-  civic:'civic school library hall museum theatre theater bank cinema courthouse court customs',hospital:'hospital clinic rescue',
-  park:'park garden lake beach playground pitch golf square plaza pond wood orchard',stop:'stop train tram'
+  market:'market shop stall food restaurant mall cafe canteen bakery diner supermarket general lane galleria',housing:'housing house home villa hotel suburb homes chalet lodge cabin',
+  civic:'civic school library hall theatre theater bank cinema courthouse court customs exchange',hospital:'hospital clinic rescue',
+  park:'park garden beach playground pitch golf square plaza wood forest',stop:'stop train tram bus seat',car:'lorry truck parking carpark',
+  strip:'taxiway',summit:'summit peak observatory',cableway:'cableway gondola lift',lake:'lake reservoir pond waterfall brook',dam:'dam weir',
+  sawmill:'sawmill timber lumber log',farm:'farm barn silo dairy greenhouse grain ranch paddock pasture henyard stable orchard',tent:'camp campsite tent',
+  quarry:'quarry crusher gravel cement blasting explosives',opera:'opera',museum:'museum gallery',arena:'arena velodrome',
+  reactor:'reactor nuclear dome',lookout:'lookout ranger watch'
 }).flatMap(([picture,list])=>list.split(' ').map(kind=>[kind,picture])))
 function lookUp(words){
   for(const word of words.toLowerCase().split(/[^a-z]+/)){
@@ -131,14 +162,24 @@ function lookUp(words){
 }
 // Kinds that say nothing about the look of a place. Its name says more.
 const VAGUE=new Set(['place','landmark','crowd','yard',''])
-export function pictureOf(kind='',name=''){
+// A gate of the airport is no gate of a temple.
+const airport=new Set(['airport','concourse'])
+export function pictureOf(kind='',name='',area=''){
+  if(kind==='gate'&&airport.has(area))return 'boarding'
   if(glyphs[kind]&&!rides[kind])return kind
   const own=VAGUE.has(kind)?null:lookUp(kind)
   return own??lookUp(name)??(kind==='landmark'?'spire':'flag')
 }
 
-export const gone=place=>place.tower?!place.tower.rows.length:place.station?.alive===false
-export const tintOf=place=>gone(place)?lost:color[place.kind]??color[pictureOf(place.kind,place.name)]??color.flag
+// What has become of a place, in one word. Nothing is wrong with it while that is empty.
+export const lossOf=({tower,blocked,station})=>tower?(tower.rows.length?'':'Lost'):blocked?.()?'Closed':
+  station?.alive===false?'Destroyed':station?.dry?'Dry':''
+export const gone=place=>!!lossOf(place)
+export function tintOf(place){
+  if(gone(place))return lost
+  const picture=place.kind==='gate'?null:color[place.kind]
+  return picture??color[pictureOf(place.kind,place.name,place.area)]??color.flag
+}
 // All labels use CSS pixels. Their hit areas use the same positions, even
 // on a high-DPI phone or when the player opens a tighter view of a bridge.
 export function symbol(c,place,x,y,r){
@@ -151,7 +192,7 @@ export function symbol(c,place,x,y,r){
   if(r<4.2)return
   c.save();c.translate(x,y);c.scale(r/8,r/8)
   if(out)cross(c,3,2,ink)
-  else glyphs[place.kind==='ride'?rides[place.ride?.kind]??'car':pictureOf(place.kind,place.name)](c,tint)
+  else glyphs[place.kind==='ride'?rides[place.ride?.kind]??'car':pictureOf(place.kind,place.name,place.area)](c,tint)
   c.restore()
 }
 // A goal of a mission or whatever else a system points at. `r` is its size.
@@ -254,6 +295,28 @@ export function arrow(c,k){
   c.beginPath();c.moveTo(0,-7*k);c.lineTo(5*k,5*k);c.lineTo(0,3*k);c.lineTo(-5*k,5*k);c.closePath()
   c.fillStyle=color.player;c.strokeStyle='#03171f';c.lineWidth=1.42*k;c.stroke();c.fill()
 }
+// Half an airliner with its nose to the north, one unit long and wide.
+const HULL=[[0,-.5],[.036,-.44],[.044,-.15],[.5,.13],[.5,.2],[.044,.1],[.03,.37],[.17,.45],[.17,.5],[0,.46]]
+export function airliner(c,x,z,turn,long,span,fill,line,width){
+  c.save()
+  c.translate(x,z)
+  c.rotate(turn)
+  c.scale(span,long)
+  c.beginPath()
+  c.moveTo(...HULL[0])
+  for(let i=1;i<HULL.length;i++)c.lineTo(HULL[i][0],HULL[i][1])
+  for(let i=HULL.length-2;i>0;i--)c.lineTo(-HULL[i][0],HULL[i][1])
+  c.closePath()
+  c.fillStyle=fill
+  c.fill()
+  c.restore()
+  if(!line)return
+  c.strokeStyle=line
+  c.lineWidth=width
+  c.stroke()
+}
+// How far something is turned to the right from north, on the map.
+export const headingOf=({x,y,z,w})=>Math.atan2(-2*(x*z+w*y),1-2*(x*x+y*y))
 export function blaze(c,x,z,r){
   circle(c,x,z,r*2.8,'#ff630d3d')
   circle(c,x,z,r,color.fire)
@@ -275,7 +338,10 @@ const samples={
   walker:c=>walker(c,0,0,.76),
   tornado:c=>tornado(c,0,0,.62,.4),
   flood(c){rect(c,0,0,15,11,'#3d9fc4');for(const y of [-2,2])road(c,-5.5,y,11,0,1.5,'#c8ecf7')},
-  dark(c){rect(c,0,0,15,15,'#5d7584');rect(c,0,0,12.4,12.4,'#0a141d')}
+  dark(c){rect(c,0,0,15,15,'#5d7584');rect(c,0,0,12.4,12.4,'#0a141d')},
+  plane(c){airliner(c,0,0,.7,17,17,'#ffffff','#0b2233',.8)},
+  burnt(c){rect(c,0,0,15,11,'#1b1412');for(const x of [-5,0,5])rect(c,x,-3.6,4.4,3.4,'#ff8426')},
+  reactor(c){circle(c,0,0,7.6,'#ff3b2b44',color.enemy,1.5);symbol(c,{kind:'reactor'},0,0,4.6)}
 }
 // One entry of the legend, on a canvas of 20 by 20 units.
 export function legend(c,name){

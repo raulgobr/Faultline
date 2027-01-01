@@ -1,6 +1,9 @@
 import R from '@dimforge/rapier3d-simd-compat'
 import {clamp,quat,vec} from './common.js'
-import {LANDS,WATER} from './world.js'
+import {DAMS,LANDS,NATURE,WATER} from './world.js'
+import {heightAt} from './terrain.js'
+import {gradient,inCountry} from './terrain-contact.js'
+import {openings} from './areas/ways.js'
 import {bridgeImpact} from './bridge-damage.js'
 import {sideAt} from './hull-mesh.js'
 import {strikeBoat} from './boat-damage.js'
@@ -16,6 +19,11 @@ const GENTLE=1.3          // m/s up to which fenders take the blow
 const CRUSH=.36           // strength lost per root of a kilojoule, like boatImpact()
 const ABSORB=9000         // most energy that one blow takes out of a ship
 const PAUSE=.24           // seconds between two blows on the same thing
+// A hull no higher than this above the sea goes through under the arches of a road.
+const HEADROOM=2.9,PIER=2.5
+// Metres of a hull below the water, m/s that sand takes without harm, and what it
+// leaves of the speed in every step.
+const KEEL={motorboat:.45,launch:.9},DRAUGHT=1.5,SOFT=5,GRIP=.96
 const lands=LANDS
 const solidKinds={bridge:true,boat:true,structure:true}
 
@@ -25,13 +33,35 @@ const cube=new R.Cuboid(1,1,1)
 // --- the fixed shore ----------------------------------------------------------
 
 // Every wall, pile and pontoon that crosses the water line, as [x, z, half
-// length, half depth, cos, sin]. Made when the first boat leaves its course.
+// length, half depth, cos, sin, arched]. Made when the first boat leaves its course.
 const shores=new WeakMap()
+const wallOf=({left,right,top,bottom},arched=false)=>
+  [(left+right)*.5,(top+bottom)*.5,(right-left)*.5+SILL,(bottom-top)*.5+SILL,1,0,arched]
+// A road on arches: what stands on the bed, and the whole of it for hulls that are
+// too high to go through.
+function archedRoad(dam,runs){
+  const along=dam.right-dam.left>dam.bottom-dam.top,[low,high]=along?[dam.left,dam.right]:[dam.top,dam.bottom]
+  const cut=(a,b)=>along?{...dam,left:a,right:b}:{...dam,top:a,bottom:b}
+  const list=[wallOf(dam,true)]
+  let at=low
+  for(const [a,b,count] of runs){
+    if(a>at+.1)list.push(wallOf(cut(at,a)))
+    for(let i=1;i<count;i++){
+      const pier=a+(b-a)*i/count
+      list.push(wallOf(cut(pier-PIER+SILL,pier+PIER-SILL)))
+    }
+    at=b
+  }
+  if(high>at+.1)list.push(wallOf(cut(at,high)))
+  return list
+}
 function shoreOf(city){
   let list=shores.get(city)
   if(list)return list
-  list=lands.map(({left,right,top,bottom})=>
-    [(left+right)*.5,(top+bottom)*.5,(right-left)*.5+SILL,(bottom-top)*.5+SILL,1,0])
+  list=lands.flatMap(land=>{
+    const runs=DAMS.includes(land)?openings(land):[]
+    return runs.length?archedRoad(land,runs):[wallOf(land)]
+  })
   for(const a of city.fixed){
     if(a.shape==='rod'||a.p.y+a.s.y*.5<WATER+.2||a.p.y-a.s.y*.5>WATER+.6||a.s.x>3000)continue
     lever.set(1,0,0).applyQuaternion(a.q)
@@ -76,9 +106,11 @@ function intrusion(boat,[x,z,hx,hz,c,s]){
   return deepest
 }
 function againstShore(arena,boat){
-  const reach=boat.s.x*.5+1
+  const reach=boat.s.x*.5+1,streets=arena.flood?.banks?.(boat),low=boat.make.tall+(boat.raise||0)<HEADROOM
+  if(!streets)againstBed(arena,boat)
   // Over flooded streets only the houses are in the way.
-  for(const wall of arena.flood?.banks?.(boat)??shoreOf(arena.city)){
+  for(const wall of streets??shoreOf(arena.city)){
+    if(low&&wall[6])continue
     const dx=boat.p.x-wall[0],dz=boat.p.z-wall[1]
     if(Math.abs(dx*wall[4]-dz*wall[5])>wall[2]+reach||Math.abs(dx*wall[5]+dz*wall[4])>wall[3]+reach)continue
     const depth=intrusion(boat,wall)
@@ -88,6 +120,36 @@ function againstShore(arena,boat){
     if(speed>GENTLE&&ready(arena,boat,wall))crash(arena,boat,energy,1)
     else if(speed>.25)rub(arena,boat,speed)
   }
+}
+
+// In the open country no wall ends the water: the bed rises until the keel sits on it.
+// The hull slides back down the slope, and only speed does it any harm.
+const slope={x:0,z:0}
+function againstBed(arena,boat){
+  const {p,yaw,s:size,oval}=boat,cos=Math.cos(yaw),sin=Math.sin(yaw)
+  if(p.z-size.x*.5>=NATURE.bottom)return
+  const keel=WATER+(boat.raise||0)-(KEEL[boat.craft]??DRAUGHT)
+  let deepest=0
+  for(const u of stations){
+    const along=u*size.x,wide=sideAt(along*.998,size.x,size.z,oval)
+    for(let i=-1;i<2;i+=2){
+      const x=p.x+cos*along+sin*wide*i,z=p.z-sin*along+cos*wide*i,depth=inCountry(x,z)?heightAt(x,z)-keel:0
+      if(depth<=deepest)continue
+      deepest=depth
+      at.set(x,WATER+1,z)
+    }
+  }
+  if(!deepest)return
+  gradient(at.x,at.z,slope,4)
+  const steep=Math.hypot(slope.x,slope.z)
+  if(steep>.01)n.set(-slope.x/steep,0,-slope.z/steep)
+  else n.set(p.x-at.x,0,p.z-at.z).normalize()
+  p.addScaledVector(n,Math.min(1.5,deepest/Math.max(steep,.2)))
+  const {speed,energy}=meet(boat,1)
+  if(speed>SOFT&&ready(arena,boat,NATURE))crash(arena,boat,energy,.35)
+  else if(speed>.25)rub(arena,boat,speed)
+  // Sand holds the keel, whichever way the boat slides.
+  boat.v.multiplyScalar(GRIP)
 }
 
 // --- one blow -----------------------------------------------------------------
@@ -190,8 +252,11 @@ function candidates(arena,boat){
     if(owner&&owner!==boat&&(solidKinds[owner.kind]&&!owner.rubble||owner.military&&owner.body)&&!owner.under)found.push(c)
     return true
   })
-  return found
+  // The solver finds them in an order that depends on everything else in the world. How
+  // much way a ship loses in a bridge must not: first come those that were built first.
+  return found.length>1?found.sort(byAge):found
 }
+const byAge=(a,b)=>a.handle-b.handle
 function againstThings(arena,boat){
   const {physics}=arena
   physics.sync()

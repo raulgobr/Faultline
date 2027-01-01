@@ -8,6 +8,8 @@ const KNEE=.62,OVERDRIVE=2.4
 const OPEN=20000,SLOWED=1700
 // What the rubber of a mask lets through to the ears.
 const HOODED=4300
+// The same after a bang that was too much for them.
+const DEAF=900
 // How fast the world comes back after a near shot, in seconds.
 const RETURN=.13
 // Slow motion halves every pitch. What drops below hearing would only push
@@ -64,16 +66,21 @@ export class Mix{
     this.ui.connect(ceiling)
     // All that has a place out there. It steps back for the weapon in hand.
     this.world=gain(1)
-    this.world.connect(this.dry)
+    // What the great blast leaves of it: nothing between its flash and its shock.
+    this.calm=gain(1)
+    chain(this.world,this.calm,this.dry)
     this.behind={until:-1,depth:1}
-    // Continuous city sounds give way for a moment after a loud event.
+    // Continuous city sounds give way for a moment after a loud event, and
+    // ash that falls for minutes swallows them.
     this.bed=gain(1)
-    this.bed.connect(this.world)
+    this.ash=gain(1)
+    chain(this.bed,this.ash,this.world)
     this.ducked={at:-1,until:-1,depth:1}
     this.street()
     // What the world, but not the player, sends to the streets.
     this.echo=gain(1)
-    this.echo.connect(this.wet)
+    this.hollow=gain(1)
+    chain(this.echo,this.hollow,this.wet)
   }
   // Two early returns, one from each side, and a send to the diffuse tail.
   street(){
@@ -142,10 +149,33 @@ export class Mix{
     this.shade(t,.09)
   }
   // Slow motion and a mask both take the top off the world.
+  get clear(){return this.slowed?SLOWED:this.hooded?HOODED:OPEN}
   shade(t,smooth){
     const {frequency}=this.tone
     frequency.cancelScheduledValues(t)
-    frequency.setTargetAtTime(this.slowed?SLOWED:this.hooded?HOODED:OPEN,t,smooth)
+    frequency.setTargetAtTime(this.clear,t,smooth)
+  }
+  // Ears that have had too much hear the world through wool. `seconds` until
+  // most of it is back.
+  stun(t,seconds){
+    if(!(seconds>.2))return
+    const {frequency}=this.tone
+    frequency.cancelScheduledValues(t)
+    frequency.setTargetAtTime(DEAF,t,.25)
+    frequency.setTargetAtTime(this.clear,t+seconds*.45,seconds*.3)
+  }
+  // All that sounds out there, down to `level`. The player's own things go on.
+  still(level,t,smooth){
+    for(const {gain} of [this.calm,this.hollow]){
+      gain.cancelScheduledValues(t)
+      gain.setTargetAtTime(level,t,smooth)
+    }
+  }
+  // The same for what goes on all the time: streets, wind, machines, animals.
+  settle(level,t,smooth){
+    const {gain}=this.ash
+    gain.cancelScheduledValues(t)
+    gain.setTargetAtTime(level,t,smooth)
   }
   // Everything in the world becomes quieter by `depth` for `hold` seconds, so
   // that one near sound stands out in a battle. A louder one would not: the

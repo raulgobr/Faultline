@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vec} from '../src/game/common.js'
 import {Flood,createFlood} from '../src/game/flood.js'
-import {FloodField} from '../src/game/flood-field.js'
+import {FloodField,ROWS} from '../src/game/flood-field.js'
 import {CREST,DRAIN,EBB,STAND,arrivalAlong,surfaceAt} from '../src/game/flood-wave.js'
 import {WATER} from '../src/game/world.js'
 
@@ -173,7 +173,7 @@ test('the map of arrival times is ready before the wave is, in small helpings',(
   let steps=0,worst=0
   while(!field.ready){
     const t=performance.now()
-    field.advance(24)
+    field.advance(ROWS)
     worst=Math.max(worst,performance.now()-t)
     steps++
   }

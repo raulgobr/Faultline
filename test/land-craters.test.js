@@ -4,7 +4,7 @@ import {vec} from '../src/game/common.js'
 import {Craters} from '../src/game/craters.js'
 import {CraterMesh} from '../src/game/crater-mesh.js'
 import {Physics} from '../src/game/physics.js'
-import {DAMS,EAST,HILLS,NORTH,NORTH_DAM,SOUTH,WEST,landAt} from '../src/game/world.js'
+import {CENTRAL,EAST,FIELD,FIELD_EAST,FIELD_WEST,HILLS,LANDS,MERIDIAN,NORTH,NORTH_CAUSEWAY,NORTH_DAM,PINEWOOD,SOUTH,WEST,WOOD_ROAD,flatAt,landAt} from '../src/game/world.js'
 
 await Physics.ready()
 const down=vec(0,-1,0)
@@ -14,12 +14,13 @@ function ground(t){
   ph.expandHarbor()
   return {ph,c}
 }
-// Looks straight down on a lattice around a place. `gaps` are points of the land
-// without any floor, `off` those where the floor is not where heightAt() says.
+// Looks straight down on a lattice around a place. `gaps` are points of the flat
+// land without any floor, `off` those where the floor is not where heightAt() says.
+// The open country beside it has heights and craters of its own.
 function survey({ph,c},x,z,r=20){
   const out={gaps:0,off:0,low:0,n:0},from=vec()
   for(let u=x-r+.013;u<=x+r;u+=.5)for(let v=z-r+.017;v<=z+r;v+=.5){
-    if(!landAt(u,v,.05))continue
+    if(!flatAt(u,v))continue
     out.n++
     const hit=ph.ray(from.set(u,6,v),down,30)
     if(!hit){out.gaps++;continue}
@@ -29,8 +30,8 @@ function survey({ph,c},x,z,r=20){
   return out
 }
 
-test('a meteor digs into every shore and every dam, and the floor is where the field says',t=>{
-  for(const land of [NORTH,WEST,EAST,SOUTH,HILLS,...DAMS]){
+test('a meteor digs into every flat piece and every road, and the floor is where the field says',t=>{
+  for(const land of LANDS)if(land!==CENTRAL){
     const s=ground(t),x=(land.left+land.right)*.5+3,z=(land.top+land.bottom)*.5
     assert.ok(s.c.hit(vec(x,0,z),17,true),land.id)
     const {gaps,off,low}=survey(s,x,z)
@@ -50,6 +51,20 @@ test('a crater where a dam meets its shore leaves no hole and goes on across the
   }
 })
 
+// The airport touches its old field, both shores and the runways, a road in the
+// country its village, a causeway the new town.
+test('where flat pieces touch, a crater goes through the seam, and no pillar is left at a corner',t=>{
+  for(const [x,z] of [[SOUTH.left,700],[SOUTH.right,640],[-640,WEST.bottom],[640,EAST.bottom],[-600,FIELD.top],[0,FIELD.top],
+    [SOUTH.left,FIELD.top],[SOUTH.right,FIELD.top],[WOOD_ROAD.left,-1008],[NORTH_CAUSEWAY.right,-168]]){
+    const s=ground(t)
+    assert.ok(s.c.hit(vec(x+2,0,z+1),17,true),`${x},${z}`)
+    const {gaps,off,low}=survey(s,x,z)
+    assert.ok(gaps===0&&off===0&&low< -2.5,`${x},${z}: ${gaps} gaps, ${off} off, ${low} deep`)
+    assert.ok(s.c.heightAt(x,z)< -1.5,`${x},${z}: ${s.c.heightAt(x,z)} where they meet`)
+  }
+  assert.ok([FIELD_WEST,FIELD_EAST,MERIDIAN,PINEWOOD].every(l=>LANDS.includes(l)))
+})
+
 test('two craters, one on each side of a seam, keep their own ground',t=>{
   const s=ground(t)
   assert.ok(s.c.hit(vec(56,0,-725),17,true)&&s.c.hit(vec(56,0,-757),17,true))
@@ -59,7 +74,7 @@ test('two craters, one on each side of a seam, keep their own ground',t=>{
 })
 
 test('the painted street opens above a crater on every land, and nowhere else',t=>{
-  const {c}=ground(t),mesh=new CraterMesh(),places=[[56,-504],[-600,300],[600,-520],[0,790],[-290,-1130],[400,-860],[56,-800],[-380,504],[0,0]]
+  const {c}=ground(t),mesh=new CraterMesh(),places=[[56,-504],[-600,300],[600,-520],[0,790],[-290,-1120],[400,-870],[56,-800],[-380,504],[0,0]]
   for(const [x,z] of places)assert.ok(c.hit(vec(x,0,z),17,true),`${x},${z}`)
   assert.ok(mesh.update(c))
   for(const [x,z] of places)assert.ok(mesh.covers(x+.3,z+.3),`${x},${z}`)

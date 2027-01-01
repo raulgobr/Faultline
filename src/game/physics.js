@@ -9,7 +9,10 @@ import { LOOSE } from './mounting.js'
 import { gatesOf, pierced, slabPieces } from './openings.js'
 import { emptyFrame } from './window-holes.js'
 import {gravity} from './gravity.js'
-import {HARBOR as BOUNDS,CENTRAL,LANDS,OUTER_ROADS,WATER,onLand,limitToLand} from './world.js'
+import {CENTRAL,LANDS,OUTER_ROADS,WATER,onLand,limitToLand,limitToWorld} from './world.js'
+import {inCountry,skyLift} from './terrain-contact.js'
+import {CountrySolid} from './footing-solid.js'
+import {settle} from './footing-walk.js'
 
 // Metres, seconds and metric tonnes. An impulse of 1 moves a 1 t body by
 // 1 m/s. A separate layer keeps tiny chips from locking up large piles.
@@ -186,7 +189,7 @@ export class Physics {
     this.probe=scene.createCollider(R.ColliderDesc.capsule(.54,.36).setCollisionGroups(groups(PLAYER,0)))
     const land=this.landColliders
     this.walker=new Walker(scene,groups(WORLD,WORLD|SOLID|RUBBLE|LIGHT|FALLING),this.probe,
-      c=>{for(const slab of land.values())if(slab===c)return true;return false})
+      c=>{for(const slab of land.values())if(slab===c)return true;return !!this.country?.has(c)})
   }
   expandHarbor(){
     if(this.harbor)return
@@ -197,6 +200,7 @@ export class Physics {
       const c=this.solid(vec((left+right)*.5,-2,(top+bottom)*.5),vec(right-left,4,bottom-top),{kind:'ground'})
       this.landColliders.set(coast,c)
     }
+    this.country=new CountrySolid(this,groups(WORLD))
     // A wreck on the way into the city needs a floor as well.
     for(const {left,right,top,bottom} of OUTER_ROADS)
       this.solid(vec((left+right)*.5,-2,(top+bottom)*.5),vec(right-left,4,bottom-top),{kind:'ground'})
@@ -420,7 +424,8 @@ export class Physics {
     const weights=hulls.map(a=>a.weight||a.s.x*a.s.y*a.s.z)
     const total=weights.reduce((a,b)=>a+b,0)
     obj.colliders=hulls.map((a,i)=>{
-      const c=this.scene.createCollider(box(a.s).setTranslation(a.p.x,a.p.y,a.p.z).setRotation(a.q)
+      // A trunk has to roll, which no box does. Its axis is y.
+      const c=this.scene.createCollider((a.barrel?R.ColliderDesc.cylinder(a.s.y*.5,a.s.x*.5):box(a.s)).setTranslation(a.p.x,a.p.y,a.p.z).setRotation(a.q)
         .setActiveCollisionTypes(types).setCollisionGroups(collisionGroups(obj)).setMass(obj.mass*weights[i]/total)
         .setRestitution(obj.vehicle?.09:obj.masonry?.025:.125).setFriction(obj.vehicle?.64:.81)
         .setActiveEvents(R.ActiveEvents.COLLISION_EVENTS),body)
@@ -546,7 +551,10 @@ export class Physics {
     this.events.drainCollisionEvents((a,b,started)=>this.opened.push([a,b,started]))
   }
   first(origin,dir,max,mask,skip,filter,rough=false){
-    if(!rough)this.mounting?.ray(origin,dir,max)
+    if(!rough){
+      this.mounting?.ray(origin,dir,max)
+      this.stones?.ray(origin,dir,max)   // boulders, see country-cover-solid.js
+    }
     if(!rough&&(this.dirty||this.late.crowded))this.sync()
     const ray=new R.Ray(origin,dir)
     const hit=this.scene.castRayAndGetNormal(ray,max,true,undefined,mask,skip?.collider,skip?.body,filter)
@@ -561,7 +569,8 @@ export class Physics {
     const hit=this.first(origin,dir,max,groups(WORLD,WORLD|SOLID|FALLING|(includeDebris?RUBBLE|LIGHT|CHIP:0)),skip,
       driven&&skip!==driven?this.others:undefined,rough)
     const car=this.guides?.cast(origin,dir,hit?.timeOfImpact??max,skip)
-    if(car)return car
+    const trunk=this.woods?.cast(origin,dir,car?.dist??hit?.timeOfImpact??max)
+    if(trunk||car)return trunk??car
     if(!hit)return null
     const p=origin.clone().addScaledVector(dir,hit.timeOfImpact)
     const handle=hit.collider.handle
@@ -578,7 +587,8 @@ export class Physics {
     }
     const hit=this.first(origin,dir,max,groups(WORLD,WORLD|SOLID|FALLING|RUBBLE|LIGHT|HELD),skip,this.coverFilter)
     const car=this.guides?.cast(origin,dir,hit?.timeOfImpact??max,skip)
-    if(car)return car
+    const trunk=this.woods?.cast(origin,dir,car?.dist??hit?.timeOfImpact??max)
+    if(trunk||car)return trunk??car
     if(!hit)return null
     return {p:origin.clone().addScaledVector(dir,hit.timeOfImpact),normal:toVec(hit.normal),
       dist:hit.timeOfImpact,obj:this.targets.get(hit.collider.handle)}
@@ -594,10 +604,13 @@ export class Physics {
     }
     return false
   }
-  move(eye,delta){
+  // `hug` keeps the feet of somebody who walks on a slope that falls away.
+  move(eye,delta,hug=false){
     // Whoever jumps out of an aircraft may be higher up than anybody can fly.
-    const reach=walkReach+delta.length(),highest=Math.max(232,eye.y)
+    const reach=walkReach+delta.length(),highest=Math.max(232+skyLift(eye.z),eye.y)
     this.guides?.near(eye,reach)
+    this.woods?.near(eye,reach)
+    this.stones?.near(eye,reach)
     // A new wall across the city is nothing to walk into.
     if(this.dirty||this.late.near(eye,reach))this.sync()
     // A terrace can form under a stationary player between movement ticks.
@@ -615,7 +628,12 @@ export class Physics {
     const standing=this.walker.move(at,delta,this.walking,this.indoors&&this.walking&&delta.y<=0)
     if(this.walker.touched.length)this.shoulder(at,delta)
     eye.set(at.x,at.y+.74,at.z)
-    limitToLand(eye,this.harbor?BOUNDS:CENTRAL,1)
+    if(this.harbor)limitToWorld(eye,1)
+    else limitToLand(eye,CENTRAL,1)
+    if(this.country&&inCountry(eye.x,eye.z)){
+      eye.y=Math.min(eye.y,highest)
+      return this.walking=settle(this,eye,delta,hug,standing)
+    }
     const solid=!this.harbor||onLand(eye.x,eye.z)
     const ground=solid?this.craters?.heightAt(eye.x,eye.z)??0:WATER
     eye.y=clamp(eye.y,ground+1.67,highest)
@@ -718,7 +736,7 @@ export class Physics {
     this.freshSteps.length=this.opened.length=0
     this.late.clear()
     this.landColliders.clear()
-    this.craters=this.guides=this.driven=this.mounting=null
+    this.craters=this.guides=this.woods=this.stones=this.driven=this.mounting=this.country=null
     this.scene=this.events=this.walker=this.probe=null
   }
 }

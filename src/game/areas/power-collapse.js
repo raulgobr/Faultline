@@ -14,11 +14,18 @@ import {legId,plateId,plateAngle} from './power-cooling.js'
 // behind each other. The lower ones are crushed to a heap that stays, some of
 // the crown lie on it in one piece.
 const {columns,rings}=SHELL,TIERS=rings.length-1
-const LEGS=5,IN_A_ROW=4,TORN=5      // missing legs, legs in a row, plates of one ring
+const every=(n,make)=>Array.from({length:n},(_,k)=>make(k))
+// What such a building is made of, from the ground up: `feet` are what fails first,
+// `tiers` the rings of plates above them, each a list of {id,angle}. `legs`, `row` and
+// `torn` are how many may go before all of it does: feet, feet in a row, plates of one
+// ring. `slab` is how much of a plate ends up in the heap, metres of its thickness.
+// The reactor buildings have a form of their own, see reactor-building.js.
+const TOWER={legs:5,row:4,torn:5,slab:.22,thin:.5,foot:shellRadius(rings[0]),eaves:rings[0]+3,look:{index:900,style:2,shade:0xaaa497,rubbleColor:0x9d978a,residential:false},
+  feet:every(columns,k=>({id:legId(k),angle:k/columns*TAU})),
+  tiers:every(TIERS,ring=>every(columns,k=>({id:plateId(ring,k),angle:plateAngle(ring,k)})))}
 const WARNING=.75,ROUND=1.45,LOOSE=.1   // seconds
 // Bending concrete and the air inside take a little of the speed.
 const DRAG=.84
-const SLAB=.22                      // metres of concrete in a plate
 const ALIVE=11                      // seconds until the last plate counts as landed
 const BEAT=.24                      // seconds between two clouds from the foot
 const CRUSHED=3                     // plates that may break in one step
@@ -27,7 +34,7 @@ const FREE={unpaid:true}            // whose heap it is after an earthquake, see
 const away=(a,b)=>Math.abs(((a-b)%TAU+TAU*1.5)%TAU-Math.PI)/Math.PI
 const speed=vec(),turn=vec(),inward=vec(),side=vec(),pose=quat()
 
-const missing=(s,id)=>Array.from({length:columns},(_,k)=>!s.ids.get(id(k))?.standing)
+const missing=(s,list)=>list.map(({id})=>!s.ids.get(id)?.standing)
 const lost=list=>list.reduce((n,gone)=>n+gone,0)
 function longestRun(gone){
   let best=0,run=0
@@ -38,25 +45,28 @@ function longestRun(gone){
   return Math.min(best,gone.length)
 }
 // The direction of the gap that brings the tower down, or null while it holds.
-export function breach(s){
-  let gone=missing(s,legId),odd=0
-  if(lost(gone)<LEGS&&longestRun(gone)<IN_A_ROW){
+export function breach(s,form=TOWER){
+  let list=form.feet,gone=missing(s,list)
+  if(lost(gone)<form.legs&&longestRun(gone)<form.row){
     gone=null
     // Without its crown the rest is low enough to stand.
-    for(let ring=0;ring<TIERS-1&&!gone;ring++){
-      const torn=missing(s,k=>plateId(ring,k))
-      if(lost(torn)>=TORN){gone=torn;odd=ring%2/2}
+    for(const tier of form.tiers.slice(0,-1)){
+      const torn=missing(s,tier)
+      if(lost(torn)<form.torn||gone)continue
+      gone=torn
+      list=tier
     }
     if(!gone)return null
   }
   const way=vec()
-  gone.forEach((g,k)=>{if(g)way.add(side.set(Math.sin((k+odd)/columns*TAU),0,Math.cos((k+odd)/columns*TAU)))})
+  gone.forEach((g,k)=>{if(g)way.add(side.set(Math.sin(list[k].angle),0,Math.cos(list[k].angle)))})
   return way.lengthSq()>.01?way.normalize():vec(1)
 }
 
 export class Shell{
-  constructor(structure,index=0){
+  constructor(structure,index=0,form=TOWER){
     this.s=structure
+    this.form=form
     this.revision=structure.revision
     this.standing=true
     this.busy=false
@@ -64,29 +74,29 @@ export class Shell{
     this.up=[]            // plates that have not come loose yet
     this.flying=[]
     // What a heap wants to know about the building it comes from, see ruins.js.
-    this.origin={index:900+index,style:2,shade:0xaaa497,rubbleColor:0x9d978a,residential:false}
+    this.origin={...form.look,index:form.look.index+index}
   }
   // Costs one comparison while nothing happens.
   step(plant){
     if(this.busy)return this.fall(plant.arena)
     if(!this.standing||this.s.revision===this.revision)return
     this.revision=this.s.revision
-    const way=breach(this.s)
+    const way=breach(this.s,this.form)
     if(way)this.begin(plant.arena,way)
   }
   begin(arena,way){
-    const {s}=this,from=Math.atan2(way.x,way.z),{time}=arena
+    const {s,form}=this,from=Math.atan2(way.x,way.z),{time}=arena
     Object.assign(this,{way,standing:false,busy:true,until:time+ALIVE,beat:time,volume:0,most:0,revision:-1})
-    for(let k=0;k<columns;k++)for(const [id,angle] of [[legId(k),k/columns*TAU],[plateId(0,k),plateAngle(0,k)]]){
+    for(const {id,angle} of new Set([...form.feet,...form.tiers[0]])){
       const m=s.ids.get(id)
       if(m.standing)this.feet.push({m,at:time+WARNING+away(angle,from)*ROUND+arena.random()*LOOSE})
     }
     this.feet.sort((a,b)=>a.at-b.at)
-    for(let ring=0;ring<TIERS;ring++)for(let k=0;k<columns;k++){
-      const m=s.ids.get(plateId(ring,k))
-      if(m.standing||m.wreck)this.up.push({m,ring,angle:plateAngle(ring,k)})
-    }
-    const p=s.p.clone().addScaledVector(way,shellRadius(rings[0])).setY(rings[0]+3)
+    form.tiers.forEach((tier,ring)=>{for(const {id,angle} of tier){
+      const m=s.ids.get(id)
+      if(m.standing||m.wreck)this.up.push({m,ring,angle})
+    }})
+    const p=s.p.clone().addScaledVector(way,form.foot).setY(form.eaves)
     arena.emit('creak',p,9,way)
     arena.emit('steelGroan',p.clone(),10,way,s)
   }
@@ -144,18 +154,18 @@ export class Shell{
     })
   }
   land(arena,{w,m,ring}){
-    const {s}=this,shape=m.shapes[0],v=w.body.linvel(),fast=Math.hypot(v.x,v.y,v.z)
-    const volume=shape.s.x*2*shape.s.y*SLAB,whole=ring>2&&arena.random()<.5
+    const {s,form}=this,shape=m.shapes[0],v=w.body.linvel(),fast=Math.hypot(v.x,v.y,v.z)
+    const volume=shape.s.x*2*shape.s.y*form.slab,whole=ring>2&&arena.random()<.5
     this.volume+=volume
     this.most=Math.max(this.most,fast)
     w.body.setGravityScale(1,true)
     deposit(arena,w.p.clone().setY(.3),volume*(whole?.45:.9),this.origin,null,s.unpaid?FREE:null)
     // The heap that has just grown may have taken the plate in, and its body.
-    if(!whole&&w.body)shatter(arena,s,w,shape,m.parts[0].color,v)
+    if(!whole&&w.body)shatter(arena,s,w,shape,m.parts[0].color,v,form.thin)
   }
   // The air below the shell leaves through the legs and takes the dust along.
   cloud(arena){
-    const wide=2*shellRadius(rings[0]),{p}=this.s
+    const wide=2*this.form.foot,{p}=this.s
     arena.emit('crushFront',vec(p.x,4,p.z),wide*.5,this.way.clone().multiplyScalar(4),
       {width:wide,depth:wide,storeys:1,volume:this.volume,speed:Math.max(9,this.most)})
     this.beat=arena.time+BEAT
@@ -171,11 +181,11 @@ function down(arena,{w,m,born}){
 }
 // Slabs of a few metres are left of a plate that came down with the speed `v`. The
 // budget for rubble looks after them.
-function shatter(arena,s,w,shape,color,v){
+function shatter(arena,s,w,shape,color,v,thin){
   const q=quat().multiplyQuaternions(w.q,shape.q),at=w.p.clone(),wide=shape.s.x*1.5,high=shape.s.y
   arena.structures.discard(w)
   for(const k of arena.rubble.size>130?[0]:[-1,1]){
-    const size=vec(wide*(.7+.45*arena.random()),.5,high*(.26+.16*arena.random()))
+    const size=vec(wide*(.7+.45*arena.random()),thin,high*(.26+.16*arena.random()))
     const p=vec((arena.random()-.5)*wide*.5,k*high*.25,0).applyQuaternion(q).add(at)
     p.y=Math.max(p.y,.6)
     arena.addRubble({kind:'rubble',active:true,rubble:true,crushed:true,p,q:q.clone().multiply(LIE),s:size,mass:size.x*size.z*.6,

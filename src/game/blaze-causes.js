@@ -44,7 +44,7 @@ function likely(source,shot){
     const kind=shot.kind??(shot.homing!==undefined?'homing':'')
     return weigh(SHOTS[kind]??0,HOT[kind]??.8)
   }
-  if(source?.kind==='tanker')return weigh(TANKER,FUEL)
+  if(source?.kind==='tanker'||source?.kind==='fueller')return weigh(TANKER,FUEL)
   if(source?.kind==='helicopter'||source?.kind==='fighter')return weigh(AIRCRAFT,KEROSENE)
   return weigh(source?.vehicle||source?.military?CAR:0,.8)
 }

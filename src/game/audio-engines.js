@@ -155,7 +155,7 @@ export const machinery={
 }
 
 // How a vehicle is entered. `obj` is the vehicle.
-const STEEL={tank:true,apc:true},LARGE={truck:true,engine:true,tanker:true,coach:true,bus:true}
+const STEEL={tank:true,apc:true},LARGE={truck:true,engine:true,tanker:true,coach:true,bus:true,tractor:true,combine:true,groomer:true}
 const doorway=(s,late)=>{
   const {kind}=s.obj||{}
   // Thrown clear: no time for the handle.

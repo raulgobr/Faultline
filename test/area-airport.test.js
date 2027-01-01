@@ -4,7 +4,7 @@ import {rot,vec} from '../src/game/common.js'
 import {district} from '../src/game/district.js'
 import {traffic} from '../src/game/traffic.js'
 import {AREAS} from '../src/game/world.js'
-import {APRON,LINKS,RUNWAY,TAXIWAY} from '../src/game/areas/airport-ground.js'
+import {APRONS,HALF_LANE,LANES,OLD_STANDS} from '../src/game/airfield-plan.js'
 import {GATES,APRON_BAYS,PADS,STANDS} from '../src/game/areas/airport.js'
 
 // Breakwater Field as it is built: what stands where, and what stays free.
@@ -54,14 +54,16 @@ test('every member of a structure rests on something that leads down to the grou
   }
 })
 
-test('runway, taxiway and the links between them are free of obstacles and of civil streets',()=>{
-  const {z,half,x0,x1}=RUNWAY
-  assert.ok(x1-x0>=550&&half*2>=40)
-  assert.deepEqual(within({x0:x0-4,x1:x1+4,z0:z-half,z1:z+half}),[])
-  assert.deepEqual(within({x0:TAXIWAY.x0+6,x1:TAXIWAY.x1-6,z0:TAXIWAY.z-TAXIWAY.half,z1:TAXIWAY.z+TAXIWAY.half}),[])
-  for(const [x,wide] of LINKS)assert.deepEqual(within({x0:x-wide,x1:x+wide,z0:APRON.z1-2,z1:z-half}),[],'link at '+x)
+// The short runway of the old airport is a lane of the large one now, with three more
+// lanes to its taxiway. The runways themselves: airfield-ground.test.js.
+const lane=id=>LANES.find(l=>l.id===id),apron=APRONS.find(a=>a.id==='old')
+test('the lanes in front of the old terminal are free of obstacles and of civil streets',()=>{
+  const {at,from,to}=lane('N')
+  assert.deepEqual(within({x0:from-HALF_LANE,x1:to+HALF_LANE,z0:at-HALF_LANE,z1:at+HALF_LANE}),[])
+  for(const id of ['N1','N2','N3'])assert.deepEqual(within({x0:lane(id).at-HALF_LANE-5,x1:lane(id).at+HALF_LANE+5,z0:lane(id).from,z1:lane(id).to}),[],id)
   const {streets}=AREAS.find(a=>a.id==='airport')
-  for(const [axis,line,from,to] of streets)assert.ok((axis?line:Math.max(from,to))*56+7.5<APRON.z0,'a street on the apron')
+  // The two at its ends join the road that runs in front of all terminals.
+  for(const [axis,line,from,to] of streets)assert.ok(!axis&&Math.abs(line)===5||(axis?line:Math.max(from,to))*56+7.5<apron.z0,'a street on the apron')
   assert.ok(streets.some(s=>s[0]===1&&s[1]===9&&s[2]===-5&&s[3]===5),'the ring road is complete')
   assert.ok(streets.some(s=>s[0]===0&&s[1]===1&&s[2]===9),'the road from the bridge goes on')
 })
@@ -70,7 +72,7 @@ test('the civilian airport keeps two landing pads and clear taxi routes from the
   assert.equal(city.parked.filter(o=>o.kind==='jet'||o.kind==='helicopter').length,0)
   assert.equal(PADS.length,2)
   assert.equal(APRON_BAYS.length,2)
-  for(const [x,z] of APRON_BAYS)assert.deepEqual(within({x0:x-8,x1:x+8,z0:z-9,z1:RUNWAY.z}),[],'bay at '+x)
+  for(const [x,z] of APRON_BAYS)assert.deepEqual(within({x0:x-8,x1:x+8,z0:z-9,z1:lane('N').at}),[],'bay at '+x)
   for(const [x,z] of PADS)assert.deepEqual(within({x0:x-9,x1:x+9,z0:z-9,z1:z+9}),[],'helipad at '+x)
 })
 
@@ -87,9 +89,10 @@ test('parked aircraft keep clear of each other, and every bridge ends at the doo
   }
   for(const [n,g] of GATES.entries()){
     const cab=solids.find(a=>a.name===`Jet bridge ${n+1} cab`)
-    assert.ok(cab.x1<g.x-1.7&&cab.x1>g.x-3.2&&cab.z0<g.z-10.9&&cab.z1>g.z-10.9,'bridge '+(n+1))
+    assert.ok(cab.x1<g.x-1.7&&cab.x1>g.x-3.2&&cab.z0<g.z-13.1&&cab.z1>g.z-13.1,'bridge '+(n+1))
   }
-  assert.ok(STANDS.every(s=>s.z+20<TAXIWAY.z-TAXIWAY.half+4))
+  assert.ok(STANDS.every(s=>s.z+20<lane('N').at-HALF_LANE))
+  assert.deepEqual(GATES.map(g=>g.x),OLD_STANDS.map(s=>s.x),'the painted stands lie beside the gates')
 })
 
 test('taxis wait at the kerb and cars stand in the car park, clear of everything solid',()=>{

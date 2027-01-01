@@ -1,4 +1,5 @@
 import {KIND} from '../glsl.js'
+import {forestSway} from './forest.js'
 
 // Leaves (material 9) and bark (27). The sprites of canopy.webp carry the
 // colour of the leaves, the tint of a tree is a pale filter over them.
@@ -6,8 +7,9 @@ import {KIND} from '../glsl.js'
 // Vertex stage. The crown leans with the gusts, boughs swing against each
 // other and leaves flutter. Every term is a smooth function of position, so
 // vertices that share a place stay together.
-export const leafSway=`
+export const leafSway=forestSway+`
 void swayLeaf(bool wood){
+  if(!wood&&seed>=8.){swayForest();return;}
   float high=clamp(position.y+.5,0.,1.),reach=min(1.,2.*length(position.xz)),hold=1.;
   if(wood){
     // Grown wood follows the same gusts, or the twigs would part from their
@@ -36,17 +38,22 @@ void swayLeaf(bool wood){
     w.xz+=away*(hour.y*(.35+.65*high));
     w.y+=hour.y*(.04*thrash*reach-.09*gale*high)*(.4+gale);
   }
+  // The great explosion: a tree of the city is about eight metres high.
+  if(shock.w>0.)w.xz+=frontWind(still.xz)*8.*high*(.35+.65*high);
   w=mix(still,w,hold);
 }
 `
 
-export const foliageGLSL=`
+export const mipGLSL=`
 // Mip level that a picture of the given size is read at.
 float mipOf(vec2 st,vec2 texels){
   vec2 a=dFdx(st)*texels,b=dFdy(st)*texels;
   return max(0.,.5*log2(max(max(dot(a,a),dot(b,b)),1e-8)));
 }
+`
+export const foliageGLSL=`
 void leafSurface(inout Surface s){
+  if(seed>=8.){needleSurface(s);return;}
   vec4 leaf=texture(leaves,uv);
   // A fixed threshold keeps the share of leaf down to sprites of a few
   // pixels. Below that a sprite turns into one block or into nothing. There
@@ -156,8 +163,8 @@ void ringedBark(inout Surface s,float climb,vec3 along,vec3 up){
   bump(s,vec2(0.,(fract(at.y)-.5)*pore*1.6),along,up);
 }
 void barkSurface(inout Surface s){
-  if(size.y<.6&&size.x>.6){bedSurface(s);return;}
   if(uv.x>2.){cutWood(s,uv.x-3.,uv.y);return;}
+  if(size.y<.6&&size.x>.6){bedSurface(s);return;}
   // Rods map their height to 0..1, grown trunks carry 0.31 per metre.
   bool rod=size.x<.62;
   float climb=rod?uv.y*size.y:uv.y/.31;

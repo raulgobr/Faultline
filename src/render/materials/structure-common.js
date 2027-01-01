@@ -175,6 +175,8 @@ vec2 pieceMarks(vec3 n){
   if(device>.5||max(abs(st.x-.5),abs(st.y-.5))>.48)return vec2(0.);
   vec4 ground=textureLod(historyMap,pastTexel(st),0.);
   float soot=ground.r*exp(-max(w.y-.5,0.)*.17);
+  // Heaps next to a reactor that has gone up are burnt to the top.
+  soot=mix(soot,1.,smoothstep(.845,.97,ground.r)*exp(-max(w.y-7.,0.)*.1));
   if(w.y<3.1&&n.y>.45)return vec2(soot,ground.g*n.y);
   float l=clamp((w.y-2.)*.125,0.,15.);
   vec3 high=st+vec3(n.xz*.002,0.);
@@ -187,7 +189,7 @@ vec2 pieceMarks(vec3 n){
 void pieceWeather(inout Surface s,Piece p,float grain,float shelter){
   vec2 marks=pieceMarks(p.n);
   float soot=clamp(marks.x*(.9+.6*grain),0.,1.);
-  vec3 burnt=vec3(.2,.17,.15);
+  vec3 burnt=mix(vec3(.2,.17,.15),vec3(.075,.069,.065),smoothstep(.86,1.,marks.x));
   // Slabs that lie in the street burn as black as the tarmac around them.
   if(w.y<.5&&p.n.y>.5){
     soot=max(soot,smoothstep(.1,.55,marks.x*(1.2+.45*grain)));

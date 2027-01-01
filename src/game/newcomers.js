@@ -2,6 +2,7 @@ import {EDGE,PITCH,UP,seeded} from './common.js'
 import {end as DECK_END} from './harbor.js'
 import {laneCentre,laneOffset,yawOf} from './road-course.js'
 import {leadsTo,shoreOf,tunnels} from './traffic-balance.js'
+import {neighbour} from './district-traffic.js'
 import {GATE,enter,inLoop,inTunnel,sendAshore} from './quay-traffic.js'
 import {streetCar} from './traffic.js'
 import {inView} from './spawn-sight.js'
@@ -18,6 +19,8 @@ import {inView} from './spawn-sight.js'
 //
 // Where the streets go on behind a bridge there is no such road. A new car then
 // drives in through the tunnel that has the emptiest shore in front of it.
+// To the airport, the new town and the villages no tunnel leads straight. There
+// somebody else takes the car out of his garage, see homecomer().
 const BEAT=.6,HEADWAY=3.6,PAUSE=3,FEW=20,MANY=12
 // An emergency vehicle in the tunnel goes first.
 const CLEAR=46
@@ -31,7 +34,7 @@ const working=car=>!!car.speed&&!car.active&&!car.abandoned&&!!car.body
 const away=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 
 function begin({cars,bridges,trafficGrid:grid}){
-  const flow={next:0,serial:cars.length,streets:0,most:cars.length+EXTRA,random:seeded(40391),gates:[],tunnels:[]}
+  const flow={next:0,nextHome:0,serial:cars.length,streets:0,most:cars.length+EXTRA,random:seeded(40391),gates:[],tunnels:[]}
   for(const car of cars){
     flow.serial=Math.max(flow.serial,(car.serial??0)+1)
     if(car.speed&&!car.quay)flow.streets++
@@ -131,6 +134,23 @@ function comeIn(arena,flow){
   gate.nextCar=time+HEADWAY
 }
 
+// On a shore that no tunnel serves a neighbour sets off instead, a little later. He
+// waits in the list of traffic-around.js, which lets nobody appear before the eyes
+// of the player. True where such a shore has lost more than those with a tunnel.
+const FIRST_FAR=6,LATER=6
+const isFar=shore=>shore>=FIRST_FAR
+function homecomer(arena,flow){
+  const {time,trafficGrid:{net,balance,around}}=arena,far=balance.emptiest(isFar),near=balance.emptiest(shore=>!isFar(shore))
+  if(far<0||near>=0&&balance.fullness(near)<=balance.fullness(far))return false
+  if(time<flow.nextHome)return true
+  const plan=neighbour(net,far,flow.serial,flow.random)
+  if(!plan)return false
+  flow.serial++
+  flow.nextHome=time+HEADWAY
+  around.waiting.push({...plan,from:time+LATER})
+  return true
+}
+
 // Who is on the straight way between the tunnel and the first street? Whoever
 // drives out is gone in the tunnel, and in front of a gap or a wreck there is
 // nothing to wait for.
@@ -153,15 +173,15 @@ export function replaceLost(arena){
   const share=arena.rules?.traffic??1 // a switch of the sandbox, see rules-town.js
   if(!grid||!bridges?.length||!share&&grid.inflow||arena.flood?.active)return
   const flow=grid.inflow??=begin(arena)
-  if(time<flow.next||!flow.gates.length&&!flow.tunnels?.length)return
+  if(time<flow.next||!flow.gates.length&&!flow.tunnels?.length&&!grid.balance)return
   flow.next=time+BEAT
   const viewer=arena.response?.player??grid.player,eye=viewer&&!viewer.vanished?viewer.eye:null
   // Whoever has lost a car in a flood is on the list already, see flood-tow.js.
   const full=cars.length+(grid.around?.waiting.length??0)-(arena.flood?.lost??0)>=flow.most
-  if(flow.tunnels?.length){
-    const {balance}=grid
+  const {balance}=grid
+  if(balance){
     balance.count(cars,working,grid.around.waiting)
-    if(balance.sum()<Math.floor(balance.total*share)&&(!full||forget(arena,eye)))comeIn(arena,flow)
+    if(balance.sum()<Math.floor(balance.total*share)&&(!full||forget(arena,eye))&&!homecomer(arena,flow))comeIn(arena,flow)
   }
   let missing=flow.tunnels?.length?0:Math.round(flow.streets*share)
   for(const car of cars)if(working(car)&&(!car.quay||car.quay.loop&&car.quayIndex<0))missing--

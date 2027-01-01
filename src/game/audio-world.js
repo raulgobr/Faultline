@@ -7,6 +7,13 @@ import {Mains} from './audio-mains.js'
 import {Wings,Apron} from './audio-wings.js'
 import {Ambience} from './audio-ambience.js'
 import {Fair} from './audio-fair.js'
+import {CargoCity} from './audio-cargo.js'
+import {Airfield} from './audio-airliners.js'
+import {Country} from './audio-country.js'
+import {Animals,fauna} from './audio-animals.js'
+import {Fellings,Woodfire} from './audio-wildfire.js'
+import {Works} from './audio-mountain.js'
+import {Meltdown} from './audio-blast.js'
 
 // Whole houses and oil tanks on fire. All that burns adds to one deep roar,
 // which comes from where most of the heat is. Single flames are in
@@ -47,26 +54,37 @@ export class Blazes{
   }
 }
 
-// Everything that version 0.11 added to the city, as far as it goes on for
-// longer than one event. None of it has to exist. The parts take turns, so that
-// no mixer tick pays for all of them.
+// Everything that versions 0.11 and 0.14 added to the city and the land, as far
+// as it goes on for longer than one event. None of it has to exist. The parts
+// take turns, so that no mixer tick pays for all of them.
 export class World{
   constructor(){
     Object.assign(this,{weather:new Weather(),havoc:new Havoc(),railway:new Railway(),giant:new Giant(),mains:new Mains(),
-      wings:new Wings(),apron:new Apron(),blazes:new Blazes(),ambience:new Ambience(),fair:new Fair()})
+      wings:new Wings(),apron:new Apron(),blazes:new Blazes(),ambience:new Ambience(),fair:new Fair(),cargo:new CargoCity(),
+      airfield:new Airfield(),country:new Country(),animals:new Animals(),woodfire:new Woodfire(),fellings:new Fellings(),works:new Works(),meltdown:new Meltdown()})
   }
   reset(){for(const part of Object.values(this))part.reset?.()}
   // `loud` is the level of the event at one metre.
   notice(ear,kind,p,size,obj,loud,t){
     this.mains.notice(kind,p,size,obj,t)
-    this.ambience.notice(ear,kind,p,loud,t)
+    // No bird falls silent because of a cow or a woodpecker.
+    if(!fauna[kind])this.ambience.notice(ear,kind,p,loud,t)
+    this.airfield.notice(kind,t)
+    this.works.notice(kind,t)
+    this.meltdown.notice(ear,kind,p,t)
   }
-  // The machine that the player flies answers on every tick.
-  hands(ear,loops,player,t){this.wings.step(ear,loops,player,t)}
+  // The machine that the player flies answers on every tick, and so does
+  // whatever flies past.
+  hands(ear,loops,arena,player,t){
+    this.wings.step(ear,loops,player,t)
+    this.airfield.step(ear,loops,arena,player,t)
+  }
   sky(ear,loops,arena,player,t){
     this.weather.step(ear,loops,arena,player,t)
     this.ambience.step(ear,loops,arena,player,t)
     this.blazes.step(ear,loops,arena,t)
+    this.woodfire.step(ear,loops,arena,this.ambience,t)
+    this.meltdown.step(ear,loops,arena,t)
   }
   ground(ear,loops,arena,player,t){
     this.havoc.step(ear,loops,arena,player,t)
@@ -75,5 +93,10 @@ export class World{
     this.mains.step(ear,loops,arena,t)
     this.apron.step(ear,loops,arena,player)
     this.fair.step(ear,loops,arena,t)
+    this.cargo.step(ear,loops,arena)
+    this.country.step(ear,loops,arena,this.ambience.state,player,t)
+    this.animals.step(ear,arena,this.ambience.state,t)
+    this.works.step(ear,loops,arena,t)
+    this.fellings.step(ear,arena)
   }
 }

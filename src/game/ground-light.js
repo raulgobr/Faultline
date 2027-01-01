@@ -1,10 +1,15 @@
-import {vec,quat,rot,clamp,PITCH,MAT} from './common.js'
+import {vec,quat,rot,clamp,PITCH,MAT,UP} from './common.js'
 import {Batch} from './batches.js'
 import {MARK} from './car-show.js'
+import {heightAt} from './terrain.js'
+import {inCountry,normalUnder} from './terrain-contact.js'
 
 const point=vec(),dims=vec(),yaw=quat(),flat=rot(-Math.PI*.5),q=quat()
 const s=[-1,1]
+const lean=quat(),slope=vec()
 const down=vec(0,-1,0),xAxis=vec(),yAxis=vec(),zAxis=vec(),origin=vec()
+// In the hills a shadow lies on the slope: turns `q` with it and gives the height.
+const onSlope=(p,out)=>out.premultiply(lean.setFromUnitVectors(UP,normalUnder(p.x,p.z,slope)))
 const raised=p=>Math.abs(p.x-PITCH*Math.round(p.x/PITCH))>7.1&&Math.abs(p.z-PITCH*Math.round(p.z/PITCH))>7.1
 
 // A small set of instanced, depth-tested footprints. This is supplementary
@@ -80,9 +85,14 @@ export class GroundLight{
       const half=data[i+3]*.5
       yaw.set(0,Math.sin(half),0,Math.cos(half))
       point.set(data[i],data[i+1],data[i+2])
-      // The road is drawn a little above the one that the wheels stand on.
-      point.y+=raised(point)?.012:.044
-      this.stamp(this.shade,31,point,data[i+5],data[i+4],data[i+6]*Math.min(1,4-4*d/far),0x060607,q.multiplyQuaternions(yaw,flat))
+      q.multiplyQuaternions(yaw,flat)
+      const nx=data[i+7],nz=data[i+8]
+      if(nx||nz){
+        slope.set(nx,Math.sqrt(Math.max(.01,1-nx*nx-nz*nz)),nz)
+        point.addScaledVector(slope,.045)
+        q.premultiply(lean.setFromUnitVectors(UP,slope))
+      }else point.y+=raised(point)?.012:.044 // the road is drawn a little above the one that the wheels stand on
+      this.stamp(this.shade,31,point,data[i+5],data[i+4],data[i+6]*Math.min(1,4-4*d/far),0x060607,q)
     }
   }
   // Both the glazing and its canopy belong to the same ground-floor bay.
@@ -115,13 +125,14 @@ export class GroundLight{
     if(!fade)return
     const {p,kind}=o
     if(o.vehicle||o.military||o.wrecked){
-      if(kind==='helicopter'||p.y>o.s.y*.5+2)return
+      const wild=inCountry(p.x,p.z),y=wild?heightAt(p.x,p.z)+.05:raised(p)?.231:.043
+      if(kind==='helicopter'||p.y>y+o.s.y*.5+2)return
       const {x:w,z:length}=o.s
-      const y=raised(p)?.231:.043
       const amount=fade*clamp(1.05-.56*Math.max(0,p.y-o.s.y*.5-y),0,1)
       if(!amount)return
       yaw.set(0,o.q.y,0,o.q.w).normalize()
       q.multiplyQuaternions(yaw,flat)
+      if(wild)onSlope(p,q)
       point.set(p.x,y,p.z)
       this.stamp(this.shade,34,point,w*1.54,length*1.26,.81*amount,0x04060c,q)
       const level=1-2*(o.q.x*o.q.x+o.q.z*o.q.z)
@@ -129,15 +140,15 @@ export class GroundLight{
       for(const side of s){
         if(distance<24**2)for(const axle of s){
           point.set(side*w*.45,0,axle*length*.31).applyQuaternion(yaw).add(p)
-          point.y=y+.001
+          point.y=wild?heightAt(point.x,point.z)+.05:y+.001
           this.stamp(this.shade,35,point,.79,1.12,.93*amount,0x020303,q)
         }
         if(o.wrecked||o.damage>.5||o.hp<=0||kind==='tank')continue
         point.set(side*w*.349,0,-length*.5-3.78).applyQuaternion(yaw).add(p)
-        point.y=y+.012
+        point.y=wild?heightAt(point.x,point.z)+.07:y+.012
         this.stamp(this.spill,36,point,4.8,8.52,.234*amount,0xffedce,q)
         point.set(side*w*.32,0,length*.5+.32).applyQuaternion(yaw).add(p)
-        point.y=y+.011
+        point.y=wild?heightAt(point.x,point.z)+.07:y+.011
         this.stamp(this.spill,35,point,1.59,2.38,(o.braking?.249:.089)*amount,0xff290a,q)
       }
       return
@@ -159,9 +170,12 @@ export class GroundLight{
     }
   }
   foot(a,dist){
-    if(a.airborne||a.indoor||a.p.y>.34||dist>this.reach*this.reach)return
-    point.copy(a.p).setY(a.p.y>.14?.232:.041)
-    const size=a.dead?1.98:.961
-    this.stamp(this.shade,35,point,size,size,.69*(a.coverage??1))
+    if(a.airborne||a.indoor||dist>this.reach*this.reach)return
+    const size=a.dead?1.98:.961,wild=inCountry(a.p.x,a.p.z)
+    if(wild){
+      const y=heightAt(a.p.x,a.p.z)
+      if(a.p.y>y+.34)return
+      this.stamp(this.shade,35,point.copy(a.p).setY(y+.05),size,size,.69*(a.coverage??1),0x070b12,onSlope(a.p,q.copy(flat)))
+    }else if(a.p.y<=.34)this.stamp(this.shade,35,point.copy(a.p).setY(a.p.y>.14?.232:.041),size,size,.69*(a.coverage??1))
   }
 }

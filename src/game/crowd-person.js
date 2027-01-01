@@ -77,6 +77,8 @@ export class Person{
     this.sight=false
     this.fled=0
     this.turned=0
+    // 1 while they leave a zone of crowd-exodus.js.
+    this.flight=0
     this.tripAt=0
     this.down=0
     // When they last started at a bang, from where and how much, and when they
@@ -88,6 +90,8 @@ export class Person{
     // their left (1) or right (-1).
     this.friend=null
     this.escort=null
+    // Out in the country, where only the closest ones are awake, see crowd-trails.js.
+    this.wild=false
     // Who they are out with. The two take the same way at every corner.
     this.mate=null
     this.grip=1
@@ -112,6 +116,11 @@ export class Person{
     this.spotLook=null
     this.show=null
     this.bored=0
+    // The place in a line or the seat that they have taken, see crowd-spots.js, how
+    // far they have sat down, from 0 to 1, and whether their hands lie in their lap.
+    this.stay=null
+    this.seated=0
+    this.lap=0
     // Tiles of the live grid.
     this.cells=[]
     this.lo=UNSET
@@ -170,7 +179,7 @@ export class Person{
 // all of that code away, in the middle of a collapse and several times in a
 // row. So show it somebody with fractions before the real people arrive. The
 // engine forgets the lesson once nobody of that kind is left: keep the sample.
-const WHOLE=new Set(['due','id','mood','act','spotAct','limpSide','lo','hi','scan','waypoint'])
+const WHOLE=new Set(['flight','due','id','mood','act','spotAct','limpSide','lo','hi','scan','waypoint'])
 export const sample=new Person({now:0})
 for(const key of Object.keys(sample))
   if(typeof sample[key]==='number'&&!WHOLE.has(key))sample[key]=.5

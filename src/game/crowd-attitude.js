@@ -1,6 +1,7 @@
 import {clamp} from './common.js'
 import {MOOD} from './crowd-mood.js'
 import {smooth} from './crowd-gait.js'
+import {TOW} from './crowd-haul.js'
 
 // What the hands and the trunk are busy with while the legs stand or walk.
 // Every attitude is one row of numbers, so easing from one into the next is
@@ -74,6 +75,10 @@ const CROUCH=add(3,[1,.055,.1,.02,.9,.3,.7,...OVER],[1,.055,.09,.01,.9,.3,.7,...
 const HUDDLE=add(2.4,[1,-.03,.27,.31,.9,-.4,.4,...BODY],[1,-.02,.22,.33,.9,-.4,.4,...BODY],{squat:1.2,tilt:.25,nod:.1})
 const TALK=add(2,[1,.13,.24,.22,.6,-1,-.4,...OPEN],[1,.14,.17,.2,.6,-1,-.4,...OPEN])
 const TALK_ONE=add(2,[1,.13,.26,.23,.6,-1,-.4,...OPEN],[1,.185,-.015,.07,.55,-.2,-1,...POCKET])
+// Both arms up, with a lit wand in each hand, and both hands at something overhead.
+const STICK=[0,1.2,.1,-.2,0,-1,0]
+const MARSHAL=add(2.4,[1,.3,.72,.1,1,-.35,-.1,...STICK],[1,.3,.72,.1,1,-.35,-.1,...STICK],{tilt:-.03})
+const REACH=add(1.8,[1,.05,.78,.26,.8,-.5,0,0,1,0,0,0,1,0],[1,.05,.7,.24,.8,-.5,0,0,1,0,0,0,1,0],{tilt:-.06,nod:-.5})
 // Holds up somebody who limps, and the arm of the one who is held. The near
 // hand is round their waist, the far one keeps their hand on the shoulder.
 const CARRY=add(1.8,[1,-.1,.49,.22,.5,-1,-.2,...BODY],[1,.5,.14,-.13,.3,-.6,-1,.3,0,.4,0,0,1,0],{lean:-.06})
@@ -83,12 +88,18 @@ const PUSH=add(2.4,[1,.25,0,.28,.5,-.4,-1,...BAR],[1,.25,0,.28,.5,-.4,-1,...BAR]
 // A fist before the chest around the stick of an umbrella.
 const UMBRELLA=add(3,[1,.1,.26,.2,.6,-1,-.2,-.1,.5,.25,-1,0,-.1,0],null,{tilt:.05,nod:.06})
 const PULL=add(2.4,[1,.25,-.22,-.28,.4,-.2,-1,...BAR],null,{tilt:.05})
+// A bag in the hand hangs straight down beside the leg, and one hand holds what
+// lies on the shoulder.
+const CARRY_BAG=add(1.8,[1,.2,-.17,.03,.3,-.2,-1,...HANG],null,{lean:-.02})
+const SHOULDER=add(1.8,[1,.13,.43,.29,.7,-1,.1,...LOW],null,{tilt:.03})
+// By the numbers in crowd-haul.js, from -1 on.
+const TOWS=[PULL,NONE,PUSH,CARRY_BAG,SHOULDER]
 const LEFT=rows.map(mirror)
 export const REST=rows[NONE]
 // Which hand does it is a matter of habit. Two who walk arm in arm use the one
 // on the side of the other: these rows have the patient on the left.
 const table=(a,who,id)=>(id===CARRY?a.grip>0:id===HELD?!(a.grip>0):who.hand<0)?rows:LEFT
-export const ATTITUDES={PUSH,PULL,CROSSED,HIPS,POCKETS,READ,CALL,FILM,FILM_BOTH,POINT,GASP,FREEZE,COUGH,SLEEVE,WINDED,HELP,TREAT,SEARCH,HALT,CROUCH,TALK,CARRY,HELD}
+export const ATTITUDES={PUSH,PULL,CROSSED,HIPS,POCKETS,READ,CALL,FILM,FILM_BOTH,POINT,GASP,FREEZE,COUGH,SLEEVE,WINDED,HELP,TREAT,SEARCH,HALT,CROUCH,TALK,CARRY,HELD,TYPE,MARSHAL,REACH}
 
 // Something else every few seconds, the same for everyone who looks.
 export function chance(n){
@@ -99,6 +110,8 @@ export function chance(n){
 const from=(list,x)=>list[Math.min(list.length-1,x*list.length|0)]
 const WAIT=[NONE,NONE,NONE,CROSSED,CROSSED,HIPS,ONE_HIP,POCKETS,POCKETS,ONE_POCKET,CLASPED,BEHIND,READ,READ,TYPE,CALL]
 const LISTEN=[NONE,CROSSED,CROSSED,ONE_POCKET,ONE_HIP,CLASPED,POCKETS]
+// On a seat: the hands in the lap, or a phone.
+const SEATED=[NONE,NONE,NONE,CROSSED,READ,READ,TYPE,CALL]
 const AUDIENCE=[CROSSED,CROSSED,HIPS,FILM,FILM_BOTH,FILM,GASP,POINT,HEAD,SHADE,CALL,NONE]
 const SHOCK=[FREEZE,FREEZE,GASP,GASP,HEAD,SHADE,POINT]
 const SHIFT=8.5
@@ -120,6 +133,8 @@ function busy(a,who,now){
     case MOOD.SHELTERING:return who.beat>1?CROUCH:HUDDLE
     case MOOD.TALKING:return speaks(a,now)?who.habit<.4?TALK_ONE:TALK:from(LISTEN,who.habit)
     case MOOD.POINTING:return POINT
+    case MOOD.WAITING:return from(WAIT,slot(who,now))
+    case MOOD.WORKING:return a.hands||NONE
   }
   return NONE
 }
@@ -130,11 +145,13 @@ function habit(who,style){
   return h<.07?READ:h<.12?CALL:h<.21?POCKETS:h<.32?ONE_POCKET:NONE
 }
 function choose(a,pose,who,now,wind){
-  if(a.seated||a.airborne||a.injury||a.down>0)return NONE
+  if(a.airborne||a.injury||a.down>0)return NONE
+  if(a.seated)return a.act===MOOD.WAITING&&a.lap?from(SEATED,slot(who,now,.5)):NONE
   if(a.escort)return a.limp>0?HELD:CARRY
   if(a.figure?.brolly>.4)return UMBRELLA
   if(a.act)return busy(a,who,now)
-  if(a.tow)return a.tow>0?PUSH:PULL
+  // A case stands beside whoever stops, and leaves the hands free.
+  if(a.tow&&(a.tow!==TOW.PULL||!a.style.haul||pose.speed>.35))return TOWS[a.tow+1]
   const {speed}=pose
   if(a.mood===MOOD.COUGHING)return speed>1.1||who.habit>.6?SLEEVE:COUGH
   if(a.phone)return CALL
@@ -283,6 +300,11 @@ export function gesture(out,s,a,who,now){
     out.y+=k*.7*wave(turn)
     out.z+=k*wave(turn+1.3)
     out.x+=k*.5*wave(turn*.6)
+  }else if(id===MARSHAL){
+    // From above the head out to the side, and back.
+    const k=share*(.5-.5*Math.cos(now*3.6))
+    out.x+=s*.2*k
+    out.y-=.34*k
   }else if(id===HALT&&main)out.z+=.03*share*wave(t*4.2)
 }
 // Three or four coughs in a row, then a breath. From 0 to 1.

@@ -170,7 +170,8 @@ export function struck(sys,m,other,p,normal,speed,energy){
   const {arena}=sys
   if(m.rubble){
     // What stands gives way first. Then it is clear how much speed the piece has left.
-    if(other.standing)struck(sys,other,m,p,normal.clone().negate(),speed,energy)
+    // The parts of a bridge stand as well, but they belong to the bridge, see bridgeImpact().
+    if(other.standing&&other.kind==='structure')struck(sys,other,m,p,normal.clone().negate(),speed,energy)
     return m.body&&landed(sys,m,other,p,speed,energy)
   }
   if(!m.standing||energy<40||speed<2.5)return

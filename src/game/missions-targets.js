@@ -107,7 +107,7 @@ export function ferrisWheel(arena){
 // areas/power-plant.js. With one of them all of it goes dark.
 export function station(arena){
   const found=pick((arena.power?.sources??[]).filter(s=>s.kind==='station'),s=>s.alive)
-  return absent(found)?found:{name:'Power station',obj:found,at:found.p}
+  return absent(found)?found:{name:'Nuclear power station',obj:found,at:found.p}
 }
 
 // --- boats, bridges, vehicles ----------------------------------------------------------

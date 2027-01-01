@@ -1,6 +1,7 @@
 import {writeOff} from './car-wreck.js'
 import {UP} from './common.js'
 import {onLand} from './world.js'
+import {inCountry} from './terrain-contact.js'
 import {halfExtent} from './physics.js'
 import {driverImpact} from './drivers.js'
 
@@ -87,7 +88,7 @@ const flat=.5
 const pressed=.15
 export function flattenCars(arena,dt){
   for(const car of arena.active){
-    if(!car.vehicle||car.p.y>.5||car===arena.held||car.submerged||car.hp>0||!onLand(car.p.x,car.p.z))continue
+    if(!car.vehicle||car.p.y>.5&&!inCountry(car.p.x,car.p.z)||car===arena.held||car.submerged||car.hp>0||!onLand(car.p.x,car.p.z))continue
     car.pressed=car.p.y<arena.streetHeight(car.p)-pressed?(car.pressed??0)+dt:0
     if(car.pressed>flat)swallow(arena,car)
   }

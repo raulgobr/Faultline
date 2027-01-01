@@ -123,7 +123,7 @@ test('Colour and depth passes place every part with the same vertex stage',()=>{
   assert.ok(colour===depth&&colour===rooms)
 })
 test('The surface pass clears its targets, marks movers and draws the device last through its own lens',()=>{
-  const {gl,pass,frame}=setup(),scene={world:boxes(2),terrain:boxes(3),moving:boxes(4),far:[{visible:true,batch:boxes(9)},{visible:false,batch:boxes(1)}]}
+  const {gl,pass,frame}=setup(),scene={visible:()=>false,world:boxes(2),terrain:boxes(3),moving:boxes(4),far:[{visible:true,batch:boxes(9)},{visible:false,batch:boxes(1)}]}
   const terrain={active:true,surface:boxes(5),stones:boxes(6)},weapon=boxes(8)
   // The shore line is baked once, on the first frame of a city.
   pass.render(frame,scene,terrain,{},null,pass.ctx.black,pass.ctx.black)
@@ -141,7 +141,7 @@ test('The surface pass clears its targets, marks movers and draws the device las
   assert.deepEqual([...gl.enabled].sort(),['CULL_FACE','DEPTH_TEST'])
 })
 test('Excavated ground is cut out of the terrain and nothing else',()=>{
-  const {gl,pass,frame}=setup(),scene={world:boxes(2),terrain:boxes(3),moving:none,far:[]}
+  const {gl,pass,frame}=setup(),scene={visible:()=>false,world:boxes(2),terrain:boxes(3),moving:none,far:[]}
   pass.render(frame,scene,{},{},null,pass.ctx.black,pass.ctx.black)
   for(const active of [false,true]){
     gl.draws.length=0

@@ -97,6 +97,12 @@ function shear(arena,station,pump){
   if(!station.alive||pump.jet)return
   blameFor(arena,station)
   const foot=pump.p.clone().addScaledVector(UP,-pump.s.y*.5)
+  // What is left in the pipe burns. Nothing below it could blow up, see fuel.js.
+  if(station.dry){
+    pump.jet={p:foot,out:true}
+    arena.emit('fire',foot,1.7)
+    return
+  }
   const jet=pump.jet={p:foot,dir:arena.scatter(.16).add(UP).normalize(),station,since:arena.time,out:false}
   station.jets.push(jet)
   if(station.jets.length===1)station.since=arena.time
@@ -129,7 +135,7 @@ function press(arena,station){
 
 // The tanks go up within a moment.
 export function rupture(arena,station,delay=.05){
-  if(!station.alive)return
+  if(!station.alive||station.dry)return
   blameFor(arena,station)
   station.due=Math.min(station.due,arena.time+delay)
   arena.leaks.add(station)
@@ -193,7 +199,10 @@ function burst(arena,station,p){
   // The blast would give it a body that is gone again within the same step.
   for(const o of station.pieces)if(o.collider&&o!==arena.held&&SCRAPS.has(o.role))shatter(arena,o,p)
   // A tanker over the fillers goes with the tanks.
-  for(const car of arena.cars.filter(c=>c.kind==='tanker'&&c.p.distanceTo(p)<15))explodeCar(arena,car)
+  for(const car of arena.cars.filter(c=>c.kind==='tanker'&&c.p.distanceTo(p)<15)){
+    car.unpaid??=!!arena.unpaid
+    explodeCar(arena,car)
+  }
   arena.blast(p.clone(),13)
   launch(arena,station,p)
   for(const other of arena.petrol){
@@ -256,6 +265,7 @@ function shove(arena,station,p){
     if(car.kind==='tanker')arena.ignite(car,arena.range(.35,.8))
     else if(distance<20&&n<5)arena.ignite(car,.5+n++*.55+arena.range(0,.4))
     else if(force<.1)continue
+    car.unpaid??=!!arena.unpaid
     arena.activate(car)
     const push=out.subVectors(car.p,p).setY(0).normalize().multiplyScalar(2+14*force).setY(1+5*force)
     arena.kick(car,push.multiplyScalar(car.mass*(car.kind==='tanker'?.5:1)),low.copy(car.p).addScaledVector(UP,-car.s.y*.2))

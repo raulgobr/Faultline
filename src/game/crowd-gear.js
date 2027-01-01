@@ -29,6 +29,15 @@ export function equip(rig,frame,style,look){
   }
 }
 export function wearHat(rig,frame,{hat,hatColor}){
+  if(hat==='muffs'){
+    // Ear defenders: two cups and the band over the head.
+    for(let s=-1;s<2;s+=2){
+      rig.put(frame,s*.088,.005,-.012,.05,.088,.07,hatColor,'ball',0)
+      rig.put(frame,s*.082,.07,-.012,.012,.12,.024,DARK,'trim',0)
+    }
+    rig.put(frame,0,.133,-.012,.16,.016,.026,DARK,'trim',0)
+    return
+  }
   if(hat==='cap')rig.put(frame,0,.085,.03,.2,.115,.3,hatColor,'cap',CLOTH)
   else if(hat==='combat')rig.put(frame,0,.055,-.004,.25,.2,.29,hatColor,'combat',CLOTH)
   else rig.put(frame,0,.09,0,.24,.13,.31,hatColor,'helmet',0)

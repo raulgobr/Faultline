@@ -418,5 +418,20 @@
     "author": "Dimitrios Savva, Dario Barresi",
     "url": "https://polyhaven.com/a/leaves_forest_ground",
     "license": "CC0-1.0"
+  },
+  {
+    "name": "needles",
+    "layer": 28,
+    "metres": 1,
+    "averageColor": [
+      0.055,
+      0.066,
+      0.022
+    ],
+    "averageRoughness": 0.74,
+    "source": "Faultline, painted by tools/art/build-needles.py",
+    "author": "Faultline",
+    "url": "tools/art/build-needles.py",
+    "license": "CC0-1.0"
   }
 ]

@@ -143,3 +143,31 @@ test('people still flee for a while after a disaster, and what breaks then is it
     assert.equal(disasters.upsets,false,'half a minute later')
   }
 })
+
+test('a disaster that the player has paid for counts, also while a core goes up for nobody',()=>{
+  const {arena,disasters,run}=emptyCity()
+  arena.reactor={upsets:true}
+  assert.equal(disasters.upsets,true)
+  disasters.start('tornado',{paid:true})
+  run(1)
+  assert.equal(disasters.upsets,false)
+  disasters.stop()
+  assert.equal(disasters.upsets,true)
+})
+
+// After a flood had melted a core, a car hit a lamp two minutes later. The player had done
+// nothing at all, and got 60 points and a star for it.
+test('until the first point of the player the unrest after a disaster stays nobody\'s work',()=>{
+  for(const paid of [false,true]){
+    const {arena,disasters,run}=emptyCity()
+    arena.score={total:0}
+    assert.equal(disasters.upsets,false,'a city at peace')
+    disasters.start('tornado',{paid})
+    run(1)
+    disasters.stop()
+    run(200)
+    assert.equal(disasters.upsets,!paid,'three minutes later')
+    arena.score.total=60
+    assert.equal(disasters.upsets,false,'from now on the player has a part in it')
+  }
+})

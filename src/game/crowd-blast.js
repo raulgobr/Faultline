@@ -5,6 +5,7 @@ import {embody,tenantBlast,spill} from './tenant-hit.js'
 // How far a blast still reaches people, as a multiple of its lethal radius.
 export const RING=1.85
 const THROWN=.5
+const STAGGER=5.5        // m/s, the most that anybody is pushed who stays on his feet
 const away=vec(),wound=vec()
 
 // The residents of open storeys. Returns how many of them it has killed.
@@ -61,6 +62,7 @@ export function nearMiss(crowd,a,p,push,share){
   // Only so many people can lie in the street at once. The rest, and every
   // responder, stagger and stay on their feet.
   if(!crowd.trip(a,1.4+2.4*force+a.trait))a.recover=Math.max(a.recover,.5+force)
-  a.v.addScaledVector(away,1.2+2.6*force)
+  // One push after the other, as beside a burning refinery, must not add up for ever.
+  a.v.addScaledVector(away,1.2+2.6*force).clampLength(0,STAGGER)
   a.due=0
 }

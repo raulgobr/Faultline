@@ -1,5 +1,5 @@
 import {vec,clamp,PITCH} from './common.js'
-import {cell} from './crowd-grid.js'
+import {cell,cellKey} from './crowd-grid.js'
 import {MOOD} from './crowd-mood.js'
 
 // Smoke that people see from afar: the column over a fire, the dust of a
@@ -79,7 +79,7 @@ export function clearLine(blocks,ex,ey,ez,tx,ty,tz){
   const di=dx?PITCH/Math.abs(dx):Infinity,dj=dz?PITCH/Math.abs(dz):Infinity
   let ti=dx?((i+(dx>0?1:0))*PITCH-ex)/dx:Infinity,tj=dz?((j+(dz>0?1:0))*PITCH-ez)/dz:Infinity
   for(;;){
-    const towers=blocks.get(i*64+j)?.towers
+    const towers=blocks.get(cellKey(i,j))?.towers
     if(towers)for(let n=0;n<towers.length;n++){
       const b=towers[n]
       if(b.rows.length&&covers(b,ex,ey,ez,dx,dy,dz))return false

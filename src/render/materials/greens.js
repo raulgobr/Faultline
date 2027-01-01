@@ -49,7 +49,8 @@ void swayGreen(){
     // Tufts of taller grass, and what the mower leaves along walls and kerbs
     float tall=.70+.85*smoothstep(.3,.72,mid.a)*(.6+.8*broad.a);
     tall*=1.+.95*(1.-smoothstep(.03,.17,rim))*smoothstep(.35,.6,mid.r);
-    w.y+=dimensions.y*(position.y+.5)*(tall-1.)-(1.-stands)*.13;
+    // Beyond the rim there may be a road, a kerb lower than the lawn.
+    w.y+=dimensions.y*(position.y+.5)*(tall-1.)-(1.-stands)*(rim<0.?.5:.13);
     w.xz+=vec2(.90,.43)*high*high*(.004+.007*sin(time*2.3+dot(root,vec2(3.1,2.3))+dice*4.))*gust;
     n=normalize(vec3(0.,1.6,0.)+vec3(fract(dice*37.)-.5,0.,fract(dice*91.)-.5)*.7);
   }else if(seed!=${FAR_IRON}.||length(center.xyz-eye)<PLANTS&&mover<.5&&pass==viewProj){

@@ -9,6 +9,7 @@ import {restHand} from './crowd-hands.js'
 import * as weapon from './crowd-weapons.js'
 import {equip,wearHat} from './crowd-gear.js'
 import {UMBRELLA_PARTS,sheltered,umbrella} from './weather-people.js'
+import {haul,haulParts,hauls} from './crowd-baggage.js'
 
 export {FallPose,pedestrianHead} from './crowd-pose.js'
 export const BLACK=0x202126
@@ -164,6 +165,14 @@ export class CrowdRig extends PartPool{
     m.q.copy(lower.q)
     return m
   }
+  // A lit wand goes on from the fingers, see ramp-crew.js.
+  wand(palm,size){
+    const m=this.take('rod',0xff6a1e,.036*size,.4*size,.036*size,0,MAT.GLOW),grip=this.take('rod',0x15181e,.03*size,.14*size,.03*size,0,MAT.PLAIN)
+    for(const [part,y] of [[m,-.33],[grip,-.08]]){
+      body.at(part.p,wrist.x,wrist.y,wrist.z).add(offset.set(0,y*size,0).applyQuaternion(palm.q))
+      part.q.copy(palm.q)
+    }
+  }
   // It lies in the palm with the screen towards the eyes, or on the ear.
   phone(palm,size){
     const m=this.take('trim',0x15181e,.072*size,.148*size,.012*size,0,MAT.PLAIN)
@@ -199,7 +208,7 @@ export class CrowdRig extends PartPool{
   draw(a,lod,pose=a,sample=null){
     const {bodies}=this,first=this.count,wait=bodies?this.lasts(a,lod):0
     if(bodies){
-      if(wait&&bodies.again(a,pose.p))return this.carry(a)
+      if(wait&&bodies.again(a,pose.p))return this.carry(a,pose,lod)
       bodies.start(a)
     }
     if(a.dead||a.ragdoll){
@@ -231,6 +240,7 @@ export class CrowdRig extends PartPool{
     const trunk=this.count,fine=lod<2&&!bodies
     this.torso(chest,style,look,lod)
     if(sheltered(a))umbrella(this,chest,a)
+    if(hauls(a))haul(this,a,pose,lod)
     if(fine)this.mark(a,chest,trunk)
     const top=this.count
     this.face(a,g,pose,look,bodies?0:lod,sin,cos,sample)
@@ -262,6 +272,7 @@ export class CrowdRig extends PartPool{
         if(holds)weapon.grasp(palm,s,body,!bodies)
         else if(bodies&&lod<2)restHand(palm,s,body,g)
         if(g.phone&&s===g.hand&&lod<2)this.phone(palm,size)
+        if(a.wands&&a.act)this.wand(palm,size)
       }
     }
     this.bodyPart=null
@@ -269,7 +280,7 @@ export class CrowdRig extends PartPool{
     if(a.coverage<1)this.fade(a.coverage,first)
     if(bodies){
       bodies.heading=body.q
-      this.close(a,first,LEAN,pose.p,wait)
+      this.close(a,first,LEAN,pose.p,wait,lod)
     }
   }
   // The parts drawn since `first` show only this share of their pixels.
@@ -277,23 +288,24 @@ export class CrowdRig extends PartPool{
     for(let i=first;i<this.count;i++)this.list[i].coverage=share
   }
   // Ends a smooth body. What it carries moves along with its trunk.
-  close(a,first,lean,p,wait){
+  close(a,first,lean,p,wait,lod=0){
     const {bodies}=this,{style}=a,look=outfit(style,a.occupation??a.role),things=this.count-first
     bodies.finish(a,style,look,lean)
     if(things)this.mark(a,bodies.trunk,first,bodies.at)
     // Only a bag and an umbrella are drawn again without the pose, not a hat or
     // a telephone.
-    if(wait&&a.figure&&bodies.posed&&things===(style.bag&&!look.carries&&look.civilian?1:0)+(sheltered(a)?UMBRELLA_PARTS:0))bodies.keep(a,p,wait)
+    if(wait&&a.figure&&bodies.posed&&things===(style.bag&&!look.carries&&look.civilian?1:0)+(sheltered(a)?UMBRELLA_PARTS:0)+haulParts(a,lod))bodies.keep(a,p,wait)
   }
-  // Bag and umbrella of somebody whose pose serves once more.
-  carry(a){
+  // Bag, umbrella and luggage of somebody whose pose serves once more.
+  carry(a,pose,lod){
     const {style}=a,{trunk}=this.bodies,first=this.count
-    if(!style.bag&&!sheltered(a))return
+    if(!style.bag&&!sheltered(a)&&!hauls(a))return
     chest.size=style.size
     chest.copyTurn(trunk.q)
     chest.p.copy(trunk.p)
     this.luggage(chest,style,outfit(style,a.occupation??a.role))
     if(sheltered(a))umbrella(this,chest,a)
+    if(hauls(a))haul(this,a,pose,lod)
     if(this.count>first)this.mark(a,trunk,first,a.figure.row)
     if(a.coverage<1)this.fade(a.coverage,first)
   }

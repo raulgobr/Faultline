@@ -7,23 +7,34 @@ import {CHARRED} from './finishes.js'
 // Whoever hit or moved a vehicle last is credited with its loss, unless that
 // was one of the city's own missiles. Whoever drives into the water or gets under
 // the rubble while a disaster rages has fled from that.
+const nobodysLoss=(arena,car)=>car.unpaid??(car!==arena.physics.driven&&arena.disasters?.upsets)
 export function writeOff(arena,car){
-  if(arena.unpaid||(car.unpaid??(car!==arena.physics.driven&&arena.disasters?.upsets)))return
+  if(arena.unpaid||nobodysLoss(arena,car))return
   arena.score.destroy(car)
-  arena.award(car.p,car.kind==='tanker'?3000:750,'vehicle')
+  arena.award(car.p,car.kind==='tanker'||car.kind==='fueller'?3000:750,'vehicle')
+}
+
+// Nothing is left of its colours and lights.
+export function charShell(obj){
+  for (const part of obj.full) {
+    part.color = part.mat===MAT.GLASS ? 0x13181e : part.mat===MAT.METAL?0x55514d:0x393631
+    part.coverage=CHARRED
+    if (part.mat===MAT.GLASS) part.cabin=undefined
+    else if (part.mat===MAT.GLOW||part.cabin) part.mat=MAT.PLAIN
+  }
 }
 
 // The tank goes up. What the explosion breaks belongs to the same cause.
 export function explodeCar(arena,obj){
   if(obj.wrecked||!obj.body)return
-  blame(arena,obj.unpaid,()=>explode(arena,obj))
+  blame(arena,nobodysLoss(arena,obj),()=>explode(arena,obj))
 }
 function explode(arena,obj){
   arena.activate(obj)
   obj.wrecked=true
   obj.fuse=undefined
   driverImpact(arena,obj,true)
-  const tanker=obj.kind==='tanker'
+  const tanker=obj.kind==='tanker'||obj.kind==='fueller'
   // Vent the fuel tank off-centre. Loose parts start with v + omega x r
   // and the remaining chassis receives their opposite ejection impulses.
   const charge=vec(0,tanker?.2:-.23,tanker?.87:1.04).applyQuaternion(obj.q).add(obj.p)
@@ -32,12 +43,7 @@ function explode(arena,obj){
   const panels=detachPanels(obj)
   const panelMass=tanker?.055:.023
   arena.physics.shedMass(obj,panelMass*panels.length)
-  for (const part of obj.full) {
-    part.color = part.mat===MAT.GLASS ? 0x13181e : part.mat===MAT.METAL?0x55514d:0x393631
-    part.coverage=CHARRED
-    if (part.mat===MAT.GLASS) part.cabin=undefined
-    else if (part.mat===MAT.GLOW||part.cabin) part.mat=MAT.PLAIN
-  }
+  charShell(obj)
   // The ground reflects pressure back into a low vehicle. A car already in
   // flight retains its trajectory instead of jumping upwards a second time.
   const road=arena.physics.ray(obj.p,vec(0,-1,0),obj.s.y*.5+3,obj)

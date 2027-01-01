@@ -50,7 +50,7 @@ test('the station keeps to the budget of a district and names its places',t=>{
   assert.ok(fixed.length<=6000,'ground '+fixed.length)
   assert.ok(structures.length<=40&&count(structures,s=>s.members.length)<=500,structures.length+' with '+count(structures,s=>s.members.length))
   assert.ok(parked.length<=12)
-  assert.deepEqual(places.map(p=>p.name).sort(),['Coal pier','Cooling towers','Switchyard','Turbine hall'])
+  assert.deepEqual(places.map(p=>p.name).sort(),['Cooling pumps','Cooling towers','Reactors','Switchyard','Turbine hall'])
   // Everything is warm after the first round. The best of three counts.
   const least=work=>Math.min(...[0,1,2].map(()=>cpu(work)))
   const extra=least(()=>district({areas:['power']}))-least(()=>district())
@@ -58,7 +58,7 @@ test('the station keeps to the budget of a district and names its places',t=>{
   assert.ok(extra<450,'ms '+extra.toFixed())
 })
 
-test('nothing stands in a street, and only pylons and the barge stand in the water',()=>{
+test('nothing stands in a street, and only pylons stand in the water',()=>{
   const {towers,props,structures}=build(),lots=lotsOf(area)
   // The kerbs of the lots are the kerbs of the streets.
   const roads=(x,z,r)=>area.streets.some(([axis,line,from,to])=>{
@@ -72,7 +72,7 @@ test('nothing stands in a street, and only pylons and the barge stand in the wat
     for(const h of m.hulls??[]){
       const p=h.p.clone().applyAxisAngle(vec(0,1),s.yaw??0).add(vec(s.x,0,s.z)),low=h.p.y-h.s.y*.5
       if(low<5.2)assert.ok(!roads(p.x,p.z,0),s.name+' '+m.id+' at '+p.x.toFixed()+' '+p.z.toFixed())
-      if(low<1&&s.role!=='pylon'&&s.role!=='barge')assert.ok(landAt(p.x,p.z),s.name+' stands in the water')
+      if(low<1&&s.role!=='pylon')assert.ok(landAt(p.x,p.z),s.name+' stands in the water')
     }
   }
 })
@@ -83,7 +83,7 @@ test('every boat passes clear of what stands in the water, the tug with its ligh
     const p=h.p.clone().applyAxisAngle(up,s.yaw??0).add(vec(s.x,0,s.z))
     if(h.p.y-h.s.y*.5<1&&!landAt(p.x,p.z))wet.push({name:s.key??s.name,p,half:h.s.clone().multiplyScalar(.5),back:quat().setFromAxisAngle(up,s.yaw??0).multiply(h.q??quat()).invert()})
   }
-  assert.ok(wet.length>=4)
+  assert.ok(wet.length>=3)
   const at=[0,0,0,0]
   vessels.forEach((boat,i)=>{
     if(!boat.rate)return

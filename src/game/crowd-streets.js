@@ -1,5 +1,6 @@
 import {PITCH,clamp} from './common.js'
-import {CENTRAL,DAMS,EAST,LANDS,LINKS,NORTH,SOUTH,WEST,landAt,limitToLand} from './world.js'
+import {CENTRAL,DAMS,EAST,LANDS,LINKS,NATURE,NORTH,SOUTH,WEST,WATER,flatAt,landAt,limitToLand} from './world.js'
+import {heightAt} from './terrain.js'
 import {roadAt} from './street-net.js'
 
 // The streets on the shores around the island, for everybody on foot. On the
@@ -50,12 +51,31 @@ function closestLand(x,z){
   }
   return best
 }
+// In the open country between the flat pieces, where the ground has a height of
+// its own?
+export const inCountry=(x,z)=>z<NATURE.bottom&&!flatAt(x,z)
+// Out of a lake or the sea in the country: up the slope of its bed until the feet
+// are dry, with long strides where it is deep. A bed without a slope has no better
+// side than another.
+const BANK=10,DRY=WATER+.25,WADES=90
+function wadeOut(p){
+  for(let k=0;k<WADES;k++){
+    const deep=DRY-heightAt(p.x,p.z)
+    if(deep<=0)return true
+    const x=heightAt(p.x+BANK,p.z)-heightAt(p.x-BANK,p.z),z=heightAt(p.x,p.z+BANK)-heightAt(p.x,p.z-BANK),d=Math.hypot(x,z)
+    const stride=Math.min(6,.4+deep)
+    p.x+=d>.01?x/d*stride:stride
+    if(d>.01)p.z+=z/d*stride
+  }
+  return false
+}
 // Nobody on foot gets closer to the water than `margin`. Whoever was pushed over
 // the edge returns to the nearest land. A dam only has edges along its sides.
 export function keepAshore(p,margin){
   const {x,z}=p
   if(x>ISLAND.left&&x<ISLAND.right&&z>ISLAND.top&&z<ISLAND.bottom)return limitToLand(p,CENTRAL,margin)
   if(landAt(x,z,margin))return p
+  if(x>NATURE.left&&x<NATURE.right&&z>NATURE.top&&inCountry(x,z)&&wadeOut(p))return p
   const land=landAt(x,z)??closestLand(x,z)
   if(!DAMS.includes(land))return limitToLand(p,land,margin)
   if(land.right-land.left>land.bottom-land.top)p.z=clamp(z,land.top+margin,land.bottom-margin)

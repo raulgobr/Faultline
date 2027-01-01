@@ -13,6 +13,13 @@ import {rails} from './audio-rails.js'
 import {wings} from './audio-wings.js'
 import {giant} from './audio-giant.js'
 import {places} from './audio-places.js'
+import {airfield} from './audio-airfield.js'
+import {outdoors} from './audio-outdoors.js'
+import {wilds} from './audio-animals.js'
+import {woodfire} from './audio-wildfire.js'
+import {workings} from './audio-works.js'
+import {meltdown} from './audio-meltdown.js'
+import {village} from './audio-village.js'
 
 // Every sound starts from the buffers painted here when the player first
 // unlocks audio. The game ships no recordings. One-shots carry their own
@@ -338,7 +345,7 @@ Object.assign(loops,motors)
 Object.assign(oneShots,armory,machinery,voices,gear,interiors)
 // What many games never need: a storm, the railway, a cockpit. Each pack is made
 // after the start, see audio-later.js. What has a `count` is a one-shot.
-export const packs={steel,mains,storm,havoc,rails,wings,giant,places}
+export const packs={steel,mains,storm,havoc,rails,wings,giant,places,meltdown,airfield,outdoors,woodfire,workings,wilds,village}
 
 // Diffuse reply of a dense street. Early returns are sparse and bright, the
 // tail closes in and loses its highs. Both ears get their own reflections.

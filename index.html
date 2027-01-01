@@ -57,8 +57,8 @@
     <nav id="main-list" class="choices" aria-label="Game menu"></nav>
   </main>
   <footer id="footer">
-    <span class="version">Alpha <b>/</b> v0.13.0</span>
-    <span class="fresh"><b>New</b><span><kbd>O</kbd> Missions</span><span><kbd>I</kbd> Upgrades</span><span><kbd>U</kbd> Disasters</span><span><kbd>0</kbd> Demolition charges</span><span><kbd>Z</kbd> Fly helicopters and jets</span><span>Eight new districts</span></span>
+    <span class="version">Alpha <b>/</b> v0.14.0</span>
+    <span class="fresh"><b>New</b><span><kbd>M</kbd> International airport</span><span>Meridian, the new town</span><span>Mountains and cable cars</span><span>Forest fires</span><span>Animals</span><span>Reactor meltdown</span></span>
     <span class="location"><span data-icon="pin"></span>Breakwater City</span>
   </footer>
 
@@ -201,9 +201,17 @@
           <button data-map-region="oldtown" aria-pressed="false">Lantern Quarter</button>
           <button data-map-region="pier" aria-pressed="false">Brightwater Pier</button>
           <button data-map-region="airport" aria-pressed="false">Breakwater Field</button>
+          <button data-map-region="concourse" aria-pressed="false">Breakwater International</button>
+          <button data-map-region="cargo" aria-pressed="false">Cargo City</button>
+          <button data-map-region="airfield" aria-pressed="false">The Runways</button>
+          <button data-map-region="meridian" aria-pressed="false">Meridian</button>
+          <button data-map-region="highmoor" aria-pressed="false">Highmoor</button>
+          <button data-map-region="pinewood" aria-pressed="false">Pinewood</button>
+          <button data-map-region="goldfield" aria-pressed="false">Goldfield</button>
+          <button data-map-region="quarry" aria-pressed="false">Greyrock Quarry</button>
         </div>
         <div id="island-grid">
-          <canvas id="island" width="1200" height="1200" tabindex="0" aria-label="Breakwater City, Northbank and the eight outer districts. Click to preview, double-click to reappear. Wheel or plus and minus to zoom, drag to look around, arrow keys to move the marker."></canvas>
+          <canvas id="island" width="1200" height="1200" tabindex="0" aria-label="Breakwater City, its airport, the new town of Meridian and the open country in the north. Click to preview, double-click to reappear. Wheel or plus and minus to zoom, drag to look around, arrow keys to move the marker."></canvas>
           <span class="map-north">N <i></i></span>
           <span class="map-zoom"><button data-map-zoom=".62" aria-label="Zoom in">+</button><button data-map-zoom="1.6" aria-label="Zoom out">&minus;</button></span>
         </div>
@@ -235,20 +243,23 @@
         <button id="jump" class="choice primary"><span data-icon="jump"></span>Reappear<span data-icon="next"></span></button>
         <div class="map-legend">
           <span><canvas data-mark="you" width="48" height="48"></canvas>You</span>
-          <span><canvas data-mark="ride" width="48" height="48"></canvas>Free to drive</span>
-          <span><canvas data-mark="petrol" width="48" height="48"></canvas>Petrol</span>
-          <span><canvas data-mark="police" width="48" height="48"></canvas>Police</span>
-          <span><canvas data-mark="army" width="48" height="48"></canvas>Army</span>
-          <span><canvas data-mark="boat" width="48" height="48"></canvas>Landing craft</span>
-          <span><canvas data-mark="fire" width="48" height="48"></canvas>Fire</span>
-          <span><canvas data-mark="crew" width="48" height="48"></canvas>Fire crew</span>
-          <span><canvas data-mark="ambulance" width="48" height="48"></canvas>Ambulance</span>
-          <span><canvas data-mark="bridge" width="48" height="48"></canvas>Bridge down</span>
+          <span data-when="ride" hidden><canvas data-mark="ride" width="48" height="48"></canvas>Free to drive</span>
+          <span data-when="petrol" hidden><canvas data-mark="petrol" width="48" height="48"></canvas>Petrol</span>
+          <span data-when="police" hidden><canvas data-mark="police" width="48" height="48"></canvas>Police</span>
+          <span data-when="army" hidden><canvas data-mark="army" width="48" height="48"></canvas>Army</span>
+          <span data-when="boat" hidden><canvas data-mark="boat" width="48" height="48"></canvas>Landing craft</span>
+          <span data-when="fire" hidden><canvas data-mark="fire" width="48" height="48"></canvas>Fire</span>
+          <span data-when="crew" hidden><canvas data-mark="crew" width="48" height="48"></canvas>Fire crew</span>
+          <span data-when="ambulance" hidden><canvas data-mark="ambulance" width="48" height="48"></canvas>Ambulance</span>
+          <span data-when="bridge" hidden><canvas data-mark="bridge" width="48" height="48"></canvas>Bridge down</span>
+          <span data-when="plane" hidden><canvas data-mark="plane" width="48" height="48"></canvas>Airliner</span>
           <span data-when="goal" hidden><canvas data-mark="goal" width="48" height="48"></canvas>Goal</span>
           <span data-when="walker" hidden><canvas data-mark="walker" width="48" height="48"></canvas>Goliath</span>
           <span data-when="tornado" hidden><canvas data-mark="tornado" width="48" height="48"></canvas>Tornado</span>
           <span data-when="flood" hidden><canvas data-mark="flood" width="48" height="48"></canvas>Flood</span>
           <span data-when="dark" hidden><canvas data-mark="dark" width="48" height="48"></canvas>No power</span>
+          <span data-when="burnt" hidden><canvas data-mark="burnt" width="48" height="48"></canvas>Forest fire</span>
+          <span data-when="reactor" hidden><canvas data-mark="reactor" width="48" height="48"></canvas>Reactor</span>
         </div>
         <footer><span><kbd>Esc</kbd> Back</span><span id="map-clock">Live</span></footer>
       </div>

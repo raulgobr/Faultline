@@ -17,6 +17,7 @@
 // (out of the building for an entrance). A side is a quarter turn: 0 faces
 // +z, 1 +x, 2 -z, 3 -x, so rot(0,side*Math.PI/2) turns a wall's outside there.
 import {vec,seeded,H,PITCH} from './common.js'
+import {worksFloor} from './floor-works.js'
 
 export const CLEAR=H-.27, WALL=.12, DOOR=2.2
 const BAY=5.2, FACADE=.36, half=WALL/2
@@ -323,7 +324,8 @@ class FloorPlan{
     const ns=turn?b.nz:b.nx,nl=turn?b.nx:b.nz,at=n=>(Math.min(2,n-1)+.5-n/2)*BAY
     const sheet=new Sheet(ns,nl,{s:at(ns),l:at(nl)*flip})
     const layout=ns>3?nl>6||ns===4?spine:ring:nl<4?cottage:terrace
-    layout(sheet,ground,this.style,this.random)
+    if(b.works)worksFloor(sheet,ground,this.style,{BAY,WELL,LEADS,half,use:'works'})
+    else layout(sheet,ground,this.style,this.random)
     for(const join of sheet.joins){
       join.edge=border(join.a,join.b)
       join.at=join.width?doorPlace(sheet,join.edge,join.width,join.at):(join.edge.from+join.edge.to)/2

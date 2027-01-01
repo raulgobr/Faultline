@@ -92,7 +92,7 @@ test('Floods and warning lights of a crane shine until it comes down, the warnin
   const run=()=>{for(let i=0;i<30;i++){bits.update(power);field.update(frame)}return [3,7,11].map(i=>Math.round(field.list[i]))}
   assert.deepEqual(run(),[1,1,2])
   assert.deepEqual([...field.list.subarray(4,7)],[203,14,100])
-  const brightest=Math.max(...field.table.filter((_,i)=>i%4===3))
+  const brightest=field.table.reduce((most,v,i)=>i%4===3?Math.max(most,v):most,0)
   assert.ok(brightest>2&&brightest<3,'a flood high up is stronger, a warning lights nothing')
   power.cut(200,100)
   assert.deepEqual(run(),[1,0,2],'the battery keeps the warning on')

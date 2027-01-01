@@ -20,9 +20,9 @@ export const seat=(kit,x,z,turn)=>bench((kind,px,pz,size,parts,q,detail)=>kit.pr
 
 // ---- churchyard ----
 function gravestone(kit,x,z,k){
-  const color=GRANITE[k%4],h=.62+(k*37%5)*.09,parts=[part(0,.08,0,.86,.16,.36,color,M.STONE)]
-  if(k%5===3)parts.push(part(0,.75,0,.17,1.25,.13,color,M.STONE),part(0,1.0,0,.68,.17,.13,color,M.STONE))
-  else parts.push(part(0,h/2+.1,0,.66,h,.15,color,M.STONE),...k%2?[part(0,h+.1,0,.66,.15,.66,color,M.STONE,rot(TAU/4),'drum')]:[])
+  const color=GRANITE[k%4],h=.62+(k*37%5)*.09,parts=[part(0,.08,0,.86,.16,.36,color,M.CONCRETE)]
+  if(k%5===3)parts.push(part(0,.75,0,.17,1.25,.13,color,M.CONCRETE),part(0,1.0,0,.68,.17,.13,color,M.CONCRETE))
+  else parts.push(part(0,h/2+.1,0,.66,h,.15,color,M.CONCRETE),...k%2?[part(0,h+.1,0,.66,.15,.66,color,M.CONCRETE,rot(TAU/4),'drum')]:[])
   put(kit,'gravestone',x,z,vec(.8,k%5===3?1.38:h+.3,.34),parts,.24,{detail:k%3===0?[
     part(-.2,.1,.32,.16,.2,.16,0x7a4a35,M.PLAIN,ID,'drum'),part(-.2,.27,.32,.24,.2,.24,[0xc94a4a,0xe2c04a,0xd9d4e6][k%3],M.PLAIN,ID,'ball')]:null})
 }

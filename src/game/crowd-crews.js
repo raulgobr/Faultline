@@ -148,6 +148,7 @@ function shootBack(crowd,a,unit,eye,ready){
 export function respond(crowd,a,eye,dt,wish){
   if(a.soldier){maneuver(crowd.army,a,eye,dt,wish);return}
   const unit=a.unit
+  if(unit.apron){unit.apron.steer(a,dt,wish);return}
   if(unit.hp<=0 || !crowd.arena.response?.units.includes(unit)){
     crowd.retreat(a,unit.p)
     wish.set(0,0,0)

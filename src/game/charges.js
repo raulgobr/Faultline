@@ -46,7 +46,8 @@ export class Charges{
     this.hint=new Hint(arena)
     this.placedAt=this.thrownAt=this.takenAt=this.pressedAt=this.refusedAt=-9
   }
-  get limit(){return this.arena.perks?.charges??LIMIT}
+  // `extra` is what somebody found, in the crate of the quarry for example.
+  get limit(){return (this.arena.perks?.charges??LIMIT)+(this.extra??0)}
   get inHand(){return this.player?.weapon===SLOT&&!this.player.craft}
 
   // One click with the tool in hand.

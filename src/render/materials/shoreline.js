@@ -1,19 +1,20 @@
 import {quat,vec} from '../../game/common.js'
 import {FleetView} from '../../game/fleet-view.js'
+import {setSmallWakes} from './sealife.js'
 
 // Distance from every point of the harbour to the nearest wall, pier or
 // footing. Drawn by the graphics card for a new city, and again when a pier
 // loses its footing: each solid that stands in the water adds a soft-edged
 // rectangle and MIN blending keeps the closest one. The water material reads
-// it for foam lines and wall shade. The world reaches further north than south,
-// so the middle of the map lies at `z`.
-export const SHORE={extent:1024,size:2048,range:24,z:-167}
+// it for foam lines and wall shade. All quays from Fernhill to the runways and
+// to the new town lie in this square around `x` and `z`.
+export const SHORE={extent:1345,size:2048,range:24,x:199,z:175}
 const LEVEL=-3.6
 
 const vertexText=`
 layout(location=0) in vec4 box;   // centre xz, half size xz
 layout(location=1) in vec2 turn;  // cos, sin of the yaw
-uniform vec3 area;                // half extent, range in metres, middle along z
+uniform vec4 area;                // half extent, range in metres, middle
 out vec2 at;
 flat out vec2 rim;
 void main(){
@@ -21,12 +22,12 @@ void main(){
   rim=box.zw;
   at=corner*(box.zw+area.y);
   vec2 p=box.xy+vec2(turn.x*at.x+turn.y*at.y,turn.x*at.y-turn.y*at.x);
-  gl_Position=vec4((p-vec2(0.,area.z))/area.x,0.,1.);
+  gl_Position=vec4((p-area.zw)/area.x,0.,1.);
 }`
 const fragmentText=`
 in vec2 at;
 flat in vec2 rim;
-uniform vec3 area;
+uniform vec4 area;
 out vec4 color;
 void main(){
   vec2 d=max(abs(at)-rim,0.);
@@ -43,7 +44,8 @@ export function shoreSolids(city){
     const run=Math.hypot(axis.x,axis.z)||1
     list.push([a.p.x,a.p.z,a.s.x*.5,a.s.z*.5,axis.x/run,-axis.z/run])
   }
-  for(const a of city.fixed)if(a.shape!=='rod')add(a)
+  // Under an arch the water flows on: only its piers stand in it.
+  for(const a of city.fixed)if(a.shape!=='rod'&&!a.open)add(a)
   for(const b of city.bridges||[])for(const u of b.units)if(u.role!=='deck'&&u.standing!==false)
     for(const a of u.parts)add(a)
   return list
@@ -74,7 +76,7 @@ export class Shoreline{
   }
   // Rectangles as [x,z,half width,half depth,cos,sin of the yaw].
   paint(target,solids){
-    const {gl}=this.ctx,{extent,size,range,z}=SHORE
+    const {gl}=this.ctx,{extent,size,range,x,z}=SHORE
     const vao=gl.createVertexArray(),buffer=gl.createBuffer()
     target.resize(size,size)
     target.bind()
@@ -94,7 +96,7 @@ export class Shoreline{
     gl.enable(gl.BLEND)
     gl.blendEquation(gl.MIN)
     gl.blendFunc(gl.ONE,gl.ONE)
-    this.program.use().set('area',extent,range,z)
+    this.program.use().set('area',extent,range,x,z)
     gl.drawArraysInstanced(gl.TRIANGLES,0,6,solids.length)
     gl.blendEquation(gl.FUNC_ADD)
     gl.disable(gl.BLEND)
@@ -111,7 +113,8 @@ export class Shoreline{
     const {craft,craftPower,craftCount}=this.fleet
     program.set('craftCount',craftCount)
     if(craftCount)program.set('craft',craft).set('craftPower',craftPower)
+    setSmallWakes(program,arena)
     program.tex('shoreMap',this.ready?this.target.texture:this.ctx.white)
-    program.set('shoreArea',0,SHORE.z,this.ready?SHORE.extent:0,SHORE.range)
+    program.set('shoreArea',SHORE.x,SHORE.z,this.ready?SHORE.extent:0,SHORE.range)
   }
 }

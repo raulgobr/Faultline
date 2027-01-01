@@ -8,8 +8,19 @@ import {oldtown} from './oldtown.js'
 import {pier} from './pier.js'
 import {airport} from './airport.js'
 import {hills} from './hills.js'
+import {concourse} from './concourse.js'
+import {cargo} from './cargo.js'
+import {airfield} from './airfield.js'
+import {meridian} from './meridian.js'
+import {pinewood} from './pinewood.js'
+import {highmoor} from './highmoor.js'
+import {cablewayBuildings} from '../cableway-build.js'
+import {goldfield} from './goldfield.js'
+import {quarry} from './quarry.js'
 
-const builders={fort,docks,refinery,power,oldtown,pier,airport,hills}
+const builders={fort,docks,refinery,power,oldtown,pier,airport,hills,
+  concourse,cargo,airfield,meridian,pinewood,
+  highmoor:kit=>{highmoor(kit);cablewayBuildings(kit)},goldfield,quarry}
 
 // Adds the districts on the shores to the city. `which` is true for all of
 // them or a list of ids. The tests of the old island build none. A function in

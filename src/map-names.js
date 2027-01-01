@@ -1,7 +1,7 @@
 import {clamp} from './game/common.js'
-import {NORTH} from './game/world.js'
-import {quarters} from './game/navigation.js'
+import {crossings} from './game/navigation.js'
 import {TINT,collectMarks} from './hud-marks.js'
+import {nameplates} from './map-layout.js'
 import {bridgeGap,closed,goal,rect,road,stateColor,symbol,tintOf} from './map-marks.js'
 import {OFFSHORE,bridges,crossingState,giant} from './map-layers.js'
 import {usable} from './map-places.js'
@@ -9,15 +9,6 @@ import {WIDE,inView,pin,views} from './map-view.js'
 
 // Names, symbols and the scale, in pixels of the page. What can be clicked is
 // left in `chart.markers` as {x,y,w,h} with a place, a region or a bridge.
-// Where the names of the districts stand on the overview: those of the two old
-// islands in the water beside them, Calder just north of the airstrip to
-// keep the parade ground and the aircraft clickable.
-const stands={north:[NORTH.left-150,-601],central:[-205,-268,'Island'],fort:[-764,-664,'Calder'],docks:[-664,-95,'Docks'],refinery:[-664,428,'Cinder'],
-  power:[664,-344,'Dynamo'],oldtown:[664,-8,'Lantern'],pier:[664,428,'Pier'],airport:[0,778,'Airfield'],hills:[56,-983]}
-const banners=quarters.map(q=>{
-  const [x,z,short=q.name]=stands[q.id]
-  return {region:q.id,name:q.name,short,x,z}
-})
 // Pixels below which a map has no room for whole names.
 const COMPACT=600
 
@@ -29,27 +20,40 @@ function chip(pen,name,x,y,w,h,tint){
   c.fillText(name,x+1,y,w-8)
 }
 
+// The names of the districts, each with a line to its place if it had to move.
 function districts(pen,view){
-  const {c,size,font,sx,sy,markers}=pen
-  for(const {region,name,short,x,z} of banners){
-    if(!inView(view,x,z))continue
-    const text=(size<COMPACT?short:name).toUpperCase(),w=Math.min(size*.27,c.measureText(text).width+15)
-    const marker={region,x:clamp(sx(x),w*.5+3,size-w*.5-3),y:sy(z),w,h:font+9}
-    chip(pen,text,marker.x,marker.y,w,marker.h,'#d7f0fa')
+  const {c,size,font,sx,sy,markers}=pen,compact=size<COMPACT,half=size*.5
+  const list=nameplates(size,size/(2*view.r),compact,text=>({w:Math.min(size*.27,c.measureText(text).width+13),h:font+(compact?6:8)}),
+    crossings.map(a=>spanOf(a,size,view)))
+  const shown=list.filter(a=>Math.abs(sx(a.x)+a.dx-half)<half+a.w*.5&&Math.abs(sy(a.z)+a.dy-half)<half+a.h*.5)
+  for(const {x,z,dx,dy,w,h} of shown){
+    const u=Math.abs(dx)-w*.5,v=Math.abs(dy)-h*.5
+    if(u<4&&v<4)continue
+    road(c,sx(x),sy(z),dx-Math.sign(dx)*Math.min(Math.abs(dx),w*.5),dy-Math.sign(dy)*Math.min(Math.abs(dy),h*.5),1.2,'#d7f0fa99')
+    rect(c,sx(x),sy(z),4,4,'#d7f0fa')
+  }
+  for(const {region,text,x,z,dx,dy,w,h} of shown){
+    const marker={region,x:sx(x)+dx,y:sy(z)+dy,w,h}
+    chip(pen,text,marker.x,marker.y,w,h,'#d7f0fa')
     markers.push(marker)
   }
 }
 
+// From far away a bridge has no name and is only as large as it is.
+const NAMED=900           // metres to each side from which there is room for more
+function spanOf({k,x,z},size,view){
+  const long=Math.max(16,150*size/(2*view.r))
+  return {x,z,w:k%2?long:12,h:k%2?12:long}
+}
 function crossingNames(pen,view,wide,arena){
-  const {c,size,font,sx,sy,markers}=pen
+  const {c,size,font,sx,sy,markers}=pen,bare=wide&&(size<COMPACT||view.r>NAMED)
   for(const b of bridges(arena)){
     if(!wide&&view.k!==b.k)continue
     const a=views['bridge'+b.k],state=crossingState(b)
     if(!a||!inView(view,a.x,a.z))continue
-    // On a small map the buttons below it have the names. The bridge itself can be clicked.
-    if(wide&&size<COMPACT){
-      const across=b.k%2===0
-      markers.push({bridge:b.k,x:sx(a.x),y:sy(a.z),w:across?18:26,h:across?26:18})
+    if(bare){
+      const {w,h}=spanOf(a,size,view)
+      markers.push({bridge:b.k,x:sx(a.x),y:sy(a.z),w,h})
       continue
     }
     const name=wide?a.name.replace(' Bridge',''):a.name+' · '+state
@@ -65,8 +69,9 @@ function crossingNames(pen,view,wide,arena){
 
 // Symbols of the places. From far away the list of the districts would cover
 // them, so there it is only vehicles, petrol and the landmarks of the islands.
+const DOT=2.6
 function places(pen,chart,view,wide,full){
-  const {c,size,sx,sy,radius,markers,driven}=pen,visible=[]
+  const {c,size,sx,sy,radius,markers,driven}=pen,visible=[],far=wide&&view.r>NAMED
   for(const place of chart.places){
     if(place.ride&&(!usable(place.ride)||driven&&place.ride.obj===driven))continue
     if(wide&&place.area&&place!==chart.selected)continue
@@ -74,11 +79,13 @@ function places(pen,chart,view,wide,full){
     const pinned=full&&chart.region==='overview'&&place.ride,reach=radius+4
     if(!inView(view,place.x,place.z,pinned?OFFSHORE:0))continue
     const x=pinned?clamp(sx(place.x),reach,size-reach):sx(place.x),y=pinned?clamp(sy(place.z),reach,size-reach):sy(place.z)
-    symbol(c,place,x,y,radius)
+    // In the old town they would cover each other: there a dot has to do.
+    const small=far&&!place.wide&&!place.ride&&place.kind!=='petrol'&&place!==chart.selected,r=small?DOT:radius
+    symbol(c,place,x,y,r)
     if(!full)continue
-    const marker={x,y,w:2*radius+6,h:2*radius+6,place}
+    const marker={x,y,w:2*r+6,h:2*r+6,place}
     markers.push(marker)
-    if(!wide&&view.k==null)visible.push({...marker,name:place.name,tint:tintOf(place)})
+    if(place.wide||!wide&&view.k==null)visible.push({...marker,name:place.name,tint:tintOf(place)})
   }
   return visible
 }
@@ -124,7 +131,7 @@ function labels(pen,chart,list){
 }
 
 function ruler(pen,view,px){
-  const {c,size,font}=pen,units=view.r>WIDE?200:view.r>210?50:25,width=px*units,x=13,y=size-12
+  const {c,size,font}=pen,units=view.r>1200?500:view.r>WIDE?200:view.r>210?50:25,width=px*units,x=13,y=size-12
   rect(c,x+width*.5,y-7,Math.max(46,width+10),27,'#051523be')
   road(c,x,y,width,0,1.5,'#adc6ce')
   for(const dx of [0,width])road(c,x+dx,y,0,-4,1.5,'#adc6ce')
@@ -135,7 +142,7 @@ function ruler(pen,view,px){
 
 export function annotate(c,chart,{arena,player},view,size,full){
   const px=size/(view.r*2),mid=size*.5,wide=full&&view.r>WIDE,{markers}=chart
-  const radius=!full?5:wide?clamp(size*.009,4.7,7):clamp(size*.015,7,10),font=clamp(size*.022,11,16)
+  const radius=!full?5:wide?clamp(size*.009,4.7,7):clamp(size*.015,7,10),font=wide?clamp(size*.0158,10,14.5):clamp(size*.022,11,16)
   const pen={c,size,font,radius,markers,eye:player.eye,driven:player.craft?.obj,
     sx:x=>mid+(x-view.x)*px,sy:z=>mid+(z-view.z)*px}
   const ratio=c.canvas.width/size
@@ -156,10 +163,14 @@ export function annotate(c,chart,{arena,player},view,size,full){
   if(full)ruler(pen,view,px)
   c.restore()
 }
-// The smallest thing under a point of the picture, so that a symbol on the
-// name of a district can still be hit.
+// What is under a point of the picture: the symbol whose middle is closest, else
+// the smallest name. A symbol on the name of a district can still be hit.
 export function hit(markers,x,y){
-  let best=null
-  for(const m of markers)if(Math.abs(x-m.x)<=m.w*.5&&Math.abs(y-m.y)<=m.h*.5&&(!best||m.w*m.h<best.w*best.h))best=m
+  let best=null,least=Infinity
+  for(const m of markers){
+    if(Math.abs(x-m.x)>m.w*.5||Math.abs(y-m.y)>m.h*.5)continue
+    const cost=m.place||m.goal?Math.hypot(x-m.x,y-m.y):1e4+m.w*m.h
+    if(cost<least){least=cost;best=m}
+  }
   return best
 }

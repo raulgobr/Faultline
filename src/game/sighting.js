@@ -1,6 +1,7 @@
 import {vec,clamp,ARMOR_DELAY} from './common.js'
 import {gravity} from './physics.js'
 import {waterPoint} from './world.js'
+import {groundUnder} from './terrain-contact.js'
 
 // The barrel adds a fixed-length perturbation to a unit vector. The tangent
 // from the muzzle to that sphere gives the outermost possible trajectory.
@@ -51,7 +52,7 @@ export function meteorSight(arena,origin,dir){
     const picked=arena.physics.ray(origin,dir,420,null,true)
     const surface=waterPoint(origin,dir,picked?.dist??420)
     const target=surface||picked?.p||origin.clone().addScaledVector(dir,63)
-    if(!picked&&!surface)target.y=0
+    if(!picked&&!surface)target.y=groundUnder(arena,target.x,target.z)
     shot=leadPath(target,arena.salvos)
   }
   const along=shot.v.clone().normalize()

@@ -9,7 +9,7 @@ const find=(name,trade,[x,,z],back=5.5)=>({eval:`(()=>{
   run.spots={...run.spots,'${name}':{eye:[p.x+face.x*${back}+face.z*1.4,1.75,p.z+face.z*${back}-face.x*1.4],target:[p.x,1.05,p.z]}}
   return '${name}: '+list.length+' of this trade within 110 m, '+crowd.people.length+' awake, '+crowd.sleep.size+' asleep'
 })()`})
-const at=(name,trade,eye,target)=>[{aim:[eye,target]},{tick:200},{shot:name+'-far',eye,target,fov:62},find(name,trade,target),{shot:name,spot:name,fov:52}]
+export const at=(name,trade,eye,target)=>[{aim:[eye,target]},{tick:200},{shot:name+'-far',eye,target,fov:62},find(name,trade,target),{shot:name,spot:name,fov:52}]
 export const crowdTour=Object.assign([
   at('docks','worker',[-672,1.75,-20],[-664,1.4,-62]),
   at('refinery','worker',[-672,1.75,262],[-664,1.4,300]),

@@ -1,4 +1,4 @@
-import {MAP} from './block-map.js'
+import {MAP} from './block-frame.js'
 
 // The light volume: cells of 4 m over the whole map, 32 layers that start a
 // metre above the street and grow to 8 m at roof height. It is refreshed in
@@ -22,9 +22,12 @@ const SIDE=GRID.block*GRID.cell
 // Metres around the player that settle together. What is farther waits.
 const NEAR=600,LATER=8
 const MOST=16
+const wrap=(v,n)=>((v%n)+n)%n
 
 export class LightSchedule{
   constructor(){
+    // Block of the land that the window begins with, see block-frame.js.
+    this.x=this.z=0
     this.age=new Int16Array(GRID.blocks)
     this.goal=new Uint8Array(GRID.blocks).fill(SETTLED)
     this.sweeps=new Uint16Array(GRID.blocks)
@@ -42,9 +45,21 @@ export class LightSchedule{
   }
   // Calls `use` for every block that meets the rectangle, given in texels.
   across(x0,z0,x1,z1,use){
-    const left=Math.max(0,Math.floor(x0/SIDE)),right=Math.min(GRID.across,Math.ceil(x1/SIDE))
-    const top=Math.max(0,Math.floor(z0/SIDE)),bottom=Math.min(GRID.down,Math.ceil(z1/SIDE))
-    for(let z=top;z<bottom;z++)for(let x=left;x<right;x++)use(z*GRID.across+x)
+    const left=Math.max(this.x,Math.floor(x0/SIDE)),right=Math.min(this.x+GRID.across,Math.ceil(x1/SIDE))
+    const top=Math.max(this.z,Math.floor(z0/SIDE)),bottom=Math.min(this.z+GRID.down,Math.ceil(z1/SIDE))
+    for(let z=top;z<bottom;z++)for(let x=left;x<right;x++)use(wrap(z,GRID.down)*GRID.across+wrap(x,GRID.across))
+  }
+  // The window has moved. Blocks keep their places, see MapFrame.
+  follow({x,z}){this.x=x/SIDE;this.z=z/SIDE}
+  // New land in these rectangles, `lands` of it more than water: it is dark so far.
+  open(rects,lands){
+    for(const r of rects)this.across(r.x0,r.z0,r.x1,r.z1,i=>{this.age[i]=this.sweeps[i]=0;this.goal[i]=OPEN})
+    this.shores(lands)
+  }
+  // Whether a block still waits for its first light.
+  get dark(){
+    if(this.pending)for(let i=0;i<GRID.blocks;i++)if(this.age[i]>=0&&this.age[i]<FRESH)return true
+    return false
   }
   // Where the land is. Without it every block counts as land.
   shores(rects,fresh=false){
@@ -80,7 +95,8 @@ export class LightSchedule{
     for(let i=0;i<GRID.blocks;i++){
       const age=this.age[i]
       if(age>=this.goal[i])continue
-      const x=i%GRID.across,z=(i-x)/GRID.across,dx=(x+.5)*SIDE+MAP.left-eye.x,dz=(z+.5)*SIDE+MAP.top-eye.z
+      const u=i%GRID.across,v=(i-u)/GRID.across,x=this.x+wrap(u-this.x,GRID.across),z=this.z+wrap(v-this.z,GRID.down)
+      const dx=(x+.5)*SIDE+MAP.left-eye.x,dz=(z+.5)*SIDE+MAP.top-eye.z
       const away=Math.sqrt(dx*dx+dz*dz),far=Math.min(away,NEAR)+Math.max(0,away-NEAR)*LATER
       // Blocks without any light come first. Outdated ones take turns, so a
       // collapse refreshes evenly.

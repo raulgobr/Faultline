@@ -150,11 +150,13 @@ test('The character controller can ascend from the bowl and step across the rim 
 
 test('A later barrage still excavates fresh ground after 64 sites without touching unrelated patch versions',t=>{
   const {c,ph,verify}=ground(t)
+  // The larger world brings a thousand fields of open country that lie elsewhere.
+  const others=ph.scene.colliders.len()
   const first=c.hit(vec(0,0,0),13,false)
   for(let i=1;i<64;i++)assert.ok(c.hit(vec((i%8)*16,0,Math.floor(i/8)*16),13,false))
   assert.ok(c.list.length===64&&c.patches.size<=81)
   const count=ph.scene.colliders.len()
-  assert.ok(count<110&&count===ph.targets.size+1)
+  assert.ok(count-others<100&&count===ph.targets.size+1)
   const patch=c.patches.values().next().value,version=patch.version
   const fresh=c.hit(vec(-89,0,32),17,true)
   assert.ok(fresh&&c.list.length===65&&patch.version===version)

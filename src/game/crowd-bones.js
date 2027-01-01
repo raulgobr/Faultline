@@ -448,7 +448,7 @@ export class BodyPool{
     rows[o+ABOUT.LIMBS*8]=look.limbs
     rows[o+ABOUT.SKIN*8]=look.complexion
     // A hat too far away for a thing of its own.
-    rows[o+ABOUT.HAIR*8]=this.plain&&!this.fine&&look.hat?look.hatColor:style.hair
+    rows[o+ABOUT.HAIR*8]=this.plain&&!this.fine&&look.hat&&look.hat!=='muffs'?look.hatColor:style.hair
     rows[o+ABOUT.COAT*8]=wear?wear.coat:style.coat
     rows[o+ABOUT.LEGS*8]=wear?wear.legs:look.bareShins&&look.skirt?look.skirt:style.pants
     rows[o+ABOUT.SHOES*8]=wear?wear.shoes:style.shoe
@@ -460,7 +460,7 @@ export class BodyPool{
     rows[o+ABOUT.STRAP*8]=look.civilian?style.bag&&!look.carries?look.satchel?-1-style.bag:1+style.bag:0:this.plain&&look.tank?HARNESS:0
     rows[o+ABOUT.VEST*8]=this.plain&&look.vest?1+look.vest:0
     // Above the bits of the gear lies the number of the model.
-    rows[o+ABOUT.KIT*8]=(this.plain?look.kit|(look.hat&&this.fine?KIT.HAT:0):0)+this.kind*256
+    rows[o+ABOUT.KIT*8]=(this.plain?look.kit|(look.hat&&look.hat!=='muffs'&&this.fine?KIT.HAT:0):0)+this.kind*256
   }
   // The latest wounds count when there are more than the row can hold.
   hurt(wounds,o){

@@ -1,7 +1,8 @@
 import {ID,MAT as M,PITCH,rot} from '../common.js'
-import {netOf,plotOf,stretches,linkStretch,linkRoom,ROAD,BEND,JUNCTION} from './plots.js'
+import {netOf,plotOf,stretches,streetside,linkStretch,linkRoom,ROAD,BEND,JUNCTION} from './plots.js'
 import {shoreOf} from './shore.js'
 import {streetNames} from './names.js'
+import {layField,leftToField} from './airfield-ground.js'
 
 // Streets and pavements of a district, in the quality of the main island. Long
 // things are one long part each, so a whole shore takes about as many parts as
@@ -26,7 +27,15 @@ const looks={
   oldtown:{walk:[0xb3a697,M.PAVING]},
   pier:{walk:[0xbfb5a3,M.PAVING]},
   airport:{yard:[0x72804a,M.GRASS]},
-  hills:{yard:[0x6f8248,M.GRASS],walk:[0xb9b4aa,M.PAVING],signals:(i)=>i===1}
+  hills:{yard:[0x6f8248,M.GRASS],walk:[0xb9b4aa,M.PAVING],signals:(i)=>i===1},
+  concourse:{yard:[0x72804a,M.GRASS]},
+  cargo:{yard:[0x5f6166,M.ROAD]},
+  airfield:{yard:[0x72804a,M.GRASS],signals:()=>false},
+  meridian:{walk:[0xbfb8ac,M.PAVING]},
+  pinewood:{yard:[0x6f8248,M.GRASS],signals:()=>false},
+  highmoor:{yard:[0x6f8248,M.GRASS],walk:[0xb3a99a,M.PAVING],signals:()=>false},
+  goldfield:{yard:[0x7c8a4a,M.GRASS],signals:()=>false},
+  quarry:{yard:[0x8b857a,M.CONCRETE],signals:()=>false}
 }
 export const lookOf=area=>({pavement:4.6,signals:()=>true,yard:null,walk:[WALK,M.PAVING],...looks[area.id],...area.look})
 // Whether cars wait for lights where lines i (along z) and j (along x) meet.
@@ -112,12 +121,12 @@ function lamps(kit,look,names,{axis,at,low,high,ends}){
 
 function lots(kit,look){
   const [walk,mat]=look.walk
-  for(const {x0,x1,z0,z1,street} of kit.lots){
-    const w=x1-x0,d=z1-z0
-    kit.box((x0+x1)*.5,.095,(z0+z1)*.5,w,.25,d,walk,mat)
-    for(const [n,axis,at,s,from,to] of [[0,0,x0,1,z0,z1],[2,0,x1,-1,z0,z1],[3,1,z0,1,x0,x1],[1,1,z1,-1,x0,x1]])
-      if(street[n])kerb(kit,axis,at-s*ROAD,s,from,to)
-    if(!look.yard)continue
+  for(const lot of kit.lots){
+    const {x0,x1,z0,z1,street}=lot,w=x1-x0,d=z1-z0,field=leftToField(kit.area,lot)
+    if(!field)kit.box((x0+x1)*.5,.095,(z0+z1)*.5,w,.25,d,walk,mat)
+    for(const [n,axis,at,s] of [[0,0,x0,1],[2,0,x1,-1],[3,1,z0,1],[1,1,z1,-1]])
+      for(const [from,to] of streetside(kit.area,lot,n))kerb(kit,axis,at-s*ROAD,s,from,to)
+    if(!look.yard||field)continue
     const p=look.pavement,a=x0+(street[0]?p:0),b=x1-(street[2]?p:0),c=z0+(street[3]?p:0),e=z1-(street[1]?p:0)
     kit.box((a+b)*.5,TOP+.005,(c+e)*.5,b-a,.03,e-c,...look.yard)
   }
@@ -143,5 +152,6 @@ export function layGround(kit){
     for(const s of [-1,1])kerb(kit,l.axis,l.line*PITCH,s,low,high)
   }
   lots(kit,look)
+  layField(kit)
   shoreOf(kit,look)
 }

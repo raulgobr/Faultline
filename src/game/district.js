@@ -19,6 +19,7 @@ import {dressBuilding} from './northbank-buildings.js'
 import {buildAreas} from './areas/index.js'
 import {substations} from './utilities-yards.js'
 import {viaduct} from './viaduct.js'
+import {stillwater} from './reservoir-build.js'
 import {looks} from './roof-looks.js'
 
 const GLASS = [0x537487,0x44627a,0x3c5965,0x637886,0x546979,0x83969a]
@@ -400,7 +401,8 @@ function bridges(city) {
   city.bridges=[]
   city.boats=boatParts()
   const fixed=city.fixed
-  fixed.push(part(0,-3.65,0,4100,.1,4100,0x466573,M.WATER),...quayParts())
+  // The sea reaches to where the haze hides it, seen from the summit too.
+  fixed.push(part(0,-3.65,0,26000,.1,26000,0x466573,M.WATER),...quayParts())
   // Local -Z points toward the far shore, whose blocks come from far-shore.js.
   for(let k=0;k<4;k++){
     const shore=[], road=roads[k]
@@ -420,7 +422,7 @@ export function district({expanded=true,areas=false}={}) {
   const rng=seeded(7085)
   // `structures` and `parked` are filled by the builders of the districts on
   // the shores, see areas/kit.js. `areas` names those that have been built.
-  const city={fixed:[],towers:[],props:[],landmarks:[],structures:[],parked:[],places:[],areas:[],expanded}
+  const city={fixed:[],towers:[],props:[],landmarks:[],structures:[],sectors:[],parked:[],places:[],areas:[],expanded}
   for(let j=0;j<6;j++)for(let i=0;i<6;i++) {
     let n=buildingHeights[j][i]
     if(!n)continue
@@ -446,6 +448,7 @@ export function district({expanded=true,areas=false}={}) {
   petrolStations(city)
   openSlips(city)
   if(expanded&&(areas===true||areas?.includes?.('rail')))viaduct(city)
+  if(expanded&&(areas===true||areas?.includes?.('reservoir')))stillwater(city)
   if(expanded&&areas){
     substations(city)
     buildAreas(city,areas,{makeTower,dressBuilding,tree,streetLamp,streetSign})

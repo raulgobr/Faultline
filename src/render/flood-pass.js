@@ -7,10 +7,10 @@ import {WATER} from '../game/world.js'
 // grid, small ones around the eye and larger ones further out. Nothing here
 // runs, and only the shader exists, as long as there is no flood.
 const FINEST=[1.5,1,.75]             // metres between two points, by quality
-const RINGS=6,REACH=72               // a ring ends REACH of its own steps away
+const RINGS=8,REACH=72               // a ring ends REACH of its own steps away
 const MOST=1200                      // patches in one picture
 const LOW=-8,HIGH=11                 // between these heights lies all of the water
-const EDGE_OF_SIGHT=2300
+const EDGE_OF_SIGHT=9000             // metres: the haze hides what lies beyond, from the summit too
 
 function grid(){
   const points=new Float32Array((PATCH+1)**2*2),index=new Uint16Array(PATCH*PATCH*6)

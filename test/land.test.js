@@ -6,6 +6,7 @@ import {farShore} from '../src/game/far-shore.js'
 import {roads} from '../src/game/harbor.js'
 import {Physics,stepSize as dt} from '../src/game/physics.js'
 import {harborSlips} from '../src/game/slipway.js'
+import {outerRoads} from '../src/game/outer-roads.js'
 import {gates} from '../src/game/street-graph.js'
 import * as world from '../src/game/world.js'
 import {CUTTER,harbour,moveTo} from './helpers/harbour.js'
@@ -20,8 +21,14 @@ function ground(t){
   return ph
 }
 const flat=(ph,x,z)=>Math.abs(ph.ray(vec(x,6,z),down,30)?.p.y??9)<.01
-// Where a dam begins or ends: the point on the line, and the way along the road.
-const seams=[[56,NORTH.top,0,1],[56,HILLS.bottom,0,1],[WEST.right,504,1,0],[SOUTH.left,504,1,0],[SOUTH.right,504,1,0],[EAST.left,504,1,0]]
+// Every dam, road through the country and causeway lies somewhere else since 0.14:
+// its middle line, and the way along it.
+const ways=DAMS.map(d=>{
+  const long=d.right-d.left>d.bottom-d.top
+  return {...d,long,x:(d.left+d.right)*.5,z:(d.top+d.bottom)*.5,dx:long?1:0,dz:long?0:1,half:(long?d.right-d.left:d.bottom-d.top)*.5}
+})
+// Where one of them begins or ends: the point on the line, and the way along the road.
+const seams=ways.flatMap(w=>[-1,1].map(s=>[w.x+w.dx*w.half*s,w.z+w.dz*w.half*s,w.dx,w.dz]))
 
 test('every land is solid from edge to edge',t=>{
   const ph=ground(t)
@@ -40,14 +47,14 @@ test('no gap opens where a dam meets its shore or a road leaves for its tunnel',
 
 test('somebody on foot gets across every dam with dry feet',t=>{
   const ph=ground(t)
-  for(const d of DAMS){
-    const long=d.right-d.left>d.bottom-d.top,eye=long?vec(d.left-9,1.68,504):vec(56,1.68,d.top-9)
-    const pace=long?vec(.24,-.05,0):vec(0,-.05,.24),end=long?d.right+8:d.bottom+8
-    for(let i=0;i<1200&&(long?eye.x:eye.z)<end;i++){
+  for(const {id,x,z,dx,dz,half} of ways){
+    const eye=vec(x-dx*(half+9),1.68,z-dz*(half+9)),pace=vec(dx*.24,-.05,dz*.24)
+    const on=()=>(eye.x-x)*dx+(eye.z-z)*dz
+    for(let i=0;i<4200&&on()<half+8;i++){
       ph.move(eye,pace.clone())
-      assert.ok(Math.abs(eye.y-1.68)<.08,`${d.id} at ${eye.x},${eye.z}: ${eye.y}`)
+      assert.ok(Math.abs(eye.y-1.68)<.08,`${id} at ${eye.x},${eye.z}: ${eye.y}`)
     }
-    assert.ok((long?eye.x:eye.z)>=end,d.id)
+    assert.ok(on()>=half+8,id)
   }
 })
 
@@ -110,17 +117,31 @@ test('whoever leaves a boat at the quay of another shore steps onto that quay',t
   }
 })
 
-test('the city behind the walls closes in on the tunnels, and leaves them their room',()=>{
-  for(const k of [0,1,3]){
-    // In the frame of a side: x along it, depth behind the edge of the world.
-    const base=k===0?-world.WORLD.top:world.WORLD.right
-    const houses=farShore(k,roads[k]).filter(a=>a.mat===M.FAR&&a.s.y>5).map(a=>{
-      const [along,out]=k===0?[a.p.x,-a.p.z]:k===1?[-a.p.z,-a.p.x]:[a.p.z,a.p.x]
-      return {along:along-roads[k],depth:out-base,w:Math.max(a.s.x,a.s.z)*.5}
-    })
-    const near=side=>houses.filter(h=>h.depth>8&&h.depth<62&&h.along*side>0&&Math.abs(h.along)<48).length
-    assert.ok(near(-1)>1&&near(1)>1,`${k}: ${near(-1)} and ${near(1)} houses beside the tunnel`)
-    assert.ok(!houses.some(h=>h.depth>0&&h.depth<60&&Math.abs(h.along)<11),`${k}: something stands on the tunnel`)
-    assert.ok(houses.some(h=>h.depth>70&&h.depth<140&&Math.abs(h.along)<30),`${k}: a bare field behind it`)
+test('the city behind the wall closes in on its tunnel, and leaves it its room',()=>{
+  // Only the west still ends at a wall. In the frame of that side: x along it, depth
+  // behind the edge of the docks.
+  const k=1,houses=farShore(k,roads[k]).filter(a=>a.mat===M.FAR&&a.s.y>5).map(a=>
+    ({along:-a.p.z-roads[k],depth:-a.p.x+world.WEST.left,w:Math.max(a.s.x,a.s.z)*.5}))
+  const near=side=>houses.filter(h=>h.depth>8&&h.depth<62&&h.along*side>0&&Math.abs(h.along)<48).length
+  assert.ok(near(-1)>1&&near(1)>1,`${near(-1)} and ${near(1)} houses beside the tunnel`)
+  assert.ok(!houses.some(h=>h.depth>0&&h.depth<60&&Math.abs(h.along)<11),'something stands on the tunnel')
+  assert.ok(houses.some(h=>h.depth>70&&h.depth<140&&Math.abs(h.along)<30),'a bare field behind it')
+})
+
+test('the other two tunnels lie under earth that carries whoever climbs on it, and stay open inside',()=>{
+  const fixed=[]
+  outerRoads({fixed,expanded:true},true)
+  const over=(x,y,z)=>fixed.filter(a=>{
+    const at=vec(x,y,z).sub(a.p).applyQuaternion(a.q.clone().invert())
+    return Math.abs(at.x)<a.s.x*.5&&Math.abs(at.y)<a.s.y*.5&&Math.abs(at.z)<a.s.z*.5
+  })
+  for(const {k,x,z} of gates)if(k!==1)for(let d=-9;d<56;d+=2.5)for(const side of [-7,0,7]){
+    // `d` metres from the first place in the queue into the hill, or under the channel.
+    const px=k?x+d:x+side,pz=k?z+side:z-d
+    assert.ok(!over(px,2.5,pz).some(a=>a.solid),`${k}: no room for a truck at ${px},${pz}`)
+    assert.ok(over(px,6.6,pz).some(a=>a.solid),`${k}: no roof at ${px},${pz}`)
+    // The bank beside the shell: nobody falls into a gap between the two.
+    const bank=k?[px,z+Math.sign(side||1)*13]:[x+Math.sign(side||1)*13,pz]
+    assert.ok(over(bank[0],5.2,bank[1]).some(a=>a.solid&&(a.mat===M.GRASS||a.mat===M.CONCRETE))||world.groundAt(...bank)>5.2,`${k}: a hole beside the tunnel at ${bank}`)
   }
 })

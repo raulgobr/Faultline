@@ -5,6 +5,7 @@ import {guns,workGuns} from './tank-gun.js'
 import {ram} from './tank-ram.js'
 import {NAMES,leaveStanding,throwOut} from './garage.js'
 import {warnOthers} from './car-road.js'
+import {leaveTrails} from './car-show.js'
 
 // Tanks and armored carriers, see pilot.js for what a handler has to do. The empty
 // ones at the army posts are free to take. A crew is thrown out first.
@@ -108,6 +109,7 @@ export const armour={
       craft.ground=rollHull(arena,u,controls,dt,state)
       ram(arena,u,craft.ground,controls.forward,!!controls.side,dt,state)
       raise(arena,craft,dt)
+      leaveTrails(arena,craft.obj,state,heels[u.kind].x,heels[u.kind].z*(craft.ground?.speed<0?-1:1))
       warnOthers(arena,craft,dt)
     }
     u.v.copy(u.body.linvel())

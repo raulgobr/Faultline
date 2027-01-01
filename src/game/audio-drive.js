@@ -12,9 +12,14 @@ const engines={
   van:{texture:'diesel',idle:760,top:3600,ratios:[6,10.5,16.5,24,33],hz:240,level:.13,road:1},
   lorry:{texture:'diesel',idle:600,top:2250,ratios:[3.4,5.6,8.8,13,19,27],hz:180,level:.24,road:1.3},
   armour:{texture:'diesel',idle:720,top:2400,ratios:[4.2,7.6,12,20],hz:160,level:.23,road:.6,whine:.02},
-  tank:{texture:'diesel',idle:700,top:2350,ratios:[4,7.8,15.5],hz:150,level:.24,tracks:.24,whine:.03}
+  tank:{texture:'diesel',idle:700,top:2350,ratios:[4,7.8,15.5],hz:150,level:.24,tracks:.24,whine:.03},
+  // The giants of the quarry: one on wheels as high as a man, one on tracks.
+  giant:{texture:'diesel',idle:470,top:1750,ratios:[2.8,4.6,7.2,11,16],hz:130,level:.3,road:1.7},
+  crawler:{texture:'diesel',idle:620,top:2000,ratios:[2.4,4.2,7.5],hz:140,level:.26,tracks:.26}
 }
-const kinds={tank:'tank',apc:'armour',truck:'lorry',engine:'lorry',tanker:'lorry',coach:'lorry',bus:'lorry',ambulance:'van',van:'van'}
+const kinds={tank:'tank',apc:'armour',truck:'lorry',engine:'lorry',tanker:'lorry',coach:'lorry',bus:'lorry',logger:'lorry',tipper:'lorry',straw:'lorry',tractor:'lorry',combine:'lorry',groomer:'lorry',camper:'van',ambulance:'van',van:'van',
+  lorry:'lorry',armytruck:'lorry',schoolbus:'lorry',harvester:'lorry',dumper:'giant',dozer:'crawler',
+  apronbus:'lorry',crashtender:'lorry',fueller:'lorry',catering:'lorry',deicer:'lorry',highloader:'lorry',pushback:'lorry',towtug:'van',beltloader:'van',airstairs:'van',service:'van'}
 export const engineOf=obj=>engines[kinds[obj?.kind]??'petrol']
 // The longer a hull, the larger and slower its cylinders. Screws have no
 // gears: the revs follow the lever.
@@ -60,7 +65,7 @@ const turning=(spec,revs)=>revs/PAINTED[spec.texture]
 const LAID=6
 
 // What is on the roof of whoever has right of way, see car-horn.js.
-const SIRENS={patrol:{texture:'siren',hz:943,q:.52,pitch:1},engine:{texture:'siren',hz:943,q:.52,pitch:.83},ambulance:{texture:'hilo',hz:1050,q:.45,pitch:1}}
+const SIRENS={patrol:{texture:'siren',hz:943,q:.52,pitch:1},engine:{texture:'siren',hz:943,q:.52,pitch:.83},ambulance:{texture:'hilo',hz:1050,q:.45,pitch:1},crashtender:{texture:'siren',hz:943,q:.52,pitch:.78}}
 
 const OWN=['own engine','own hull','own tracks','own whine','own road','own wash','own siren']
 // The vehicle under the player. It sounds right at the ear, from all around.

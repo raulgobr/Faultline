@@ -1,7 +1,8 @@
 import {frameBlock,mathGLSL} from './glsl.js'
 import {MAP,SURFACE} from './block-map.js'
 import {GRID,LAYERS} from './city-light-schedule.js'
-import {cityLightGLSL,VOLUME_SIZE} from './city-light-glsl.js'
+import {ridgeGLSL} from './ridge-shade.js'
+import {cityLightGLSL,cityCellGLSL,cityPlaceGLSL,VOLUME_SIZE} from './city-light-glsl.js'
 
 const f=n=>Number.isInteger(n)?n.toFixed(1):String(n)
 // One job is a block of 16 x 16 columns and fills a row of the work target
@@ -18,27 +19,33 @@ uniform sampler2D cityHeight;
 uniform highp usampler2D cityFacade;
 uniform float cityCeiling;
 out vec4 color;
+${cityCellGLSL}
+${cityPlaceGLSL}
+${ridgeGLSL}
 void main(){
-  vec2 q=gl_FragCoord.xy,size=vec2(textureSize(cityHeight,0)),d=normalize(sun.xz+1e-5);
+  vec2 q=cityPlace(gl_FragCoord.xy),size=vec2(textureSize(cityHeight,0)),d=normalize(sun.xz+1e-5);
+  ivec2 low=ivec2(cityWindow),high2=low+ivec2(size);
   float slope=sun.y/max(length(sun.xz),.02),best=-20.,s=0.;
   vec2 inv=1./(sign(d)*max(abs(d),vec2(1e-4))),ahead=step(0.,d);
   int level=0;
   for(int i=0;i<90;i++){
     ivec2 c=ivec2(floor(q+d*s+sign(d)*.0015));
-    if(any(lessThan(c,ivec2(0)))||any(greaterThanEqual(c,ivec2(size)))||s*slope+best>cityCeiling)break;
+    if(any(lessThan(c,low))||any(greaterThanEqual(c,high2))||s*slope+best>cityCeiling)break;
+    ivec2 at=cityCell(c)>>level;
     c>>=level;
     vec2 ends=((vec2(c)+ahead)*float(1<<level)-q)*inv;
-    float next=min(ends.x,ends.y),high=i==0?-20.:texelFetch(cityHeight,c,level).r-s*slope;
+    float next=min(ends.x,ends.y),high=i==0?-20.:texelFetch(cityHeight,at,level).r-s*slope;
     if(high<=best){s=next;level=min(level+1,${MAP.levels-2});}
     else if(level==0){best=high;s=next;}
     else level--;
   }
   // Street trees shade the ground and the walls beside them.
   for(int i=0;i<20;i++){
-    uvec2 w=texelFetch(cityFacade,clamp(ivec2(q+d*float(i)),ivec2(0),ivec2(size)-1),0).rg;
+    uvec2 w=texelFetch(cityFacade,cityCell(ivec2(floor(q+d*float(i)))),0).rg;
     if(int(w.r>>24u)==${SURFACE.TREE})best=max(best,float(w.g>>24u)*.125-float(i)*slope);
   }
-  color=vec4(0.,best,0.,0.);
+  // Behind a mountain the whole village does.
+  color=vec4(0.,max(best,ridgeRoof(q+vec2(${f(MAP.left)},${f(MAP.top)}))),0.,0.);
 }
 `
 export const copyFragment=`
@@ -62,7 +69,7 @@ void main(){
 // Every cell sends rays in all directions. Rays that leave between the roofs
 // bring in the sky, the others the lit surface they meet, which includes the
 // light found by earlier sweeps: that is how it bounces more than once.
-export const traceFragment=(environmentGLSL,rays)=>frameBlock+mathGLSL+environmentGLSL+cityLightGLSL+`
+export const traceFragment=(environmentGLSL,rays)=>frameBlock+mathGLSL+environmentGLSL+cityLightGLSL+cityPlaceGLSL+`
 flat in vec4 job;
 layout(location=0) out vec4 outR;
 layout(location=1) out vec4 outG;
@@ -77,7 +84,7 @@ vec3 direction(int i){
 // A cell inside a building takes the light in front of the nearest wall or
 // above the roof. That keeps shade and sun from leaking through walls.
 bool findAir(inout vec3 c,float gap){
-  float top=texelFetch(cityHeight,ivec2(c.xz),0).r;
+  float top=texelFetch(cityHeight,cityCell(ivec2(floor(c.xz))),0).r;
   if(c.y>top+.2)return true;
   vec3 from=c;
   float best=99.;
@@ -85,7 +92,7 @@ bool findAir(inout vec3 c,float gap){
   for(int i=0;i<32;i++){
     float a=float(i&7)*PI*.25,s=float((i>>3)+1)*1.25;
     vec2 q=from.xz+vec2(cos(a),sin(a))*s;
-    if(s<best&&texelFetch(cityHeight,clamp(ivec2(q),ivec2(0),ivec2(CITY_SPAN_XZ)-1),0).r<from.y){best=s;c=vec3(q.x,from.y,q.y);}
+    if(s<best&&texelFetch(cityHeight,cityCell(ivec2(floor(q))),0).r<from.y){best=s;c=vec3(q.x,from.y,q.y);}
   }
   return best<98.;
 }
@@ -123,7 +130,8 @@ void main(){
   int layer=(px.y>>4)*8+(px.x>>4);
   ivec2 cell=ivec2(job.xy)*${GRID.block}+(px&15);
   float k=float(layer)+.5,gap=${f(LAYERS.a)}+${f(2*LAYERS.b)}*k;
-  vec3 c=vec3((float(cell.x)+.5)*${f(GRID.cell)},${f(LAYERS.a)}*k+${f(LAYERS.b)}*k*k,(float(cell.y)+.5)*${f(GRID.cell)});
+  vec2 ground=cityPlace((vec2(cell)+.5)*${f(GRID.cell)});
+  vec3 c=vec3(ground.x,${f(LAYERS.a)}*k+${f(LAYERS.b)}*k*k,ground.y);
   vec4 r=vec4(0.),g=vec4(0.),b=vec4(0.);
   if(findAir(c,gap)){
     int first=int(job.w)*${rays}+strip;
