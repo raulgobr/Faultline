@@ -8,17 +8,23 @@ import {crush,press,tread} from './boss-crush.js'
 import {advanceGuns,createGuns,poseGuns} from './boss-guns.js'
 import {advanceSlug,slam} from './boss-shots.js'
 import {mend,struck,ventAt,KNEE,STORE,TOUGH} from './boss-armor.js'
+import {boxNear,createBlows,shock} from './boss-blows.js'
 import {advanceFall,fallDirection,flicker} from './boss-fall.js'
+import {SAFE} from './reactor.js'
 import {inView} from './spawn-sight.js'
 
-// Goliath, the seventh star: a walking gun platform that the city keeps on the floor of
-// its harbour for a day like this. Not a unit like the others, but a system of its own.
-// While there is none, a step costs one comparison.
+// Goliath, the last thing that the city has: a walking gun platform that it keeps on the
+// floor of its harbour for a day like this. Not a unit like the others, but a system of its
+// own. While there is none, a step costs one comparison.
 //
 //   arena.boss.state     'away','rising','hunt','leaving','falling','wreck'
 //   arena.boss.p, hp, maxHp, title   hp is 0 as long as there is none
-//   arena.boss.mark      what a lock holds on to: its weakest place at the moment
-//   arena.boss.summon()  brings it at once, for missions and the sandbox
+//   arena.boss.mark      what a lock holds on to: his weakest place at the moment
+//   arena.boss.box       the transformer that could blow up next to him now, or null
+//   arena.boss.summon(quiet)  brings him at once, and says so unless `quiet`
+//
+// In a run only the last act calls him, see ending.js. In the sandbox its button does, and
+// seven stars for as long as they last.
 export const LEVEL=7
 const AGAIN=420,REGROUP=120       // seconds until the next one, and until it comes back
 const RISING=6.5,DEPTH=19         // seconds and metres
@@ -30,16 +36,16 @@ const FAR=260                     // metres from which nobody misses one that ca
 const STAMPS=[8,13],STAMPING=33   // seconds between two stamps, and how close
 const DETAIL=[135,150]            // metres
 const LEFT=4                      // stars that are left afterwards
-// A substation that blows up this close, in metres, stops it for so many seconds. The
-// box at a street corner is too small for that.
-const ARC=25,STUNNED=6,YARD=1.8
+const BOXES=.5                    // seconds between two looks for a transformer beside him
+const NAMES={cabinet:'Power box',substation:'Substation'}
+const HINTS={cabinet:'Blow up the power box next to him',substation:'Blow up the substation next to him'}
 const PRICE=12000
 const NOTHING=vec(0,-90,0)
 
 class Goliath{
   constructor(arena,player){
     Object.assign(this,{name:'boss',title:'Goliath',arena,player,state:'away',p:vec(0,-90,0),hp:0,maxHp:TOUGH,
-      model:null,route:null,random:seeded(0x601a7),readyAt:0,slug:null,towers:[],joints:[],fall:null})
+      model:null,route:null,random:seeded(0x601a7),readyAt:0,slug:null,towers:[],joints:[],fall:null,box:null})
     this.mark={kind:'boss',boss:this,p:vec(),v:vec(),s:vec(3,3,3),q:null,hp:0,maxHp:TOUGH}
   }
   get alive(){return this.state==='rising'||this.state==='hunt'||this.state==='leaving'}
@@ -58,9 +64,13 @@ class Goliath{
     const {response,rules}=this.arena
     return rules?.stars===LEVEL||response?.level>=LEVEL
   }
-  // Called by hand, without seven stars, it stays as well, unless its prey hides.
-  get stays(){return this.wanted||this.called&&!this.arena.response?.hidden}
-  summon(){
+  // Nothing sends him home once the last act has begun. Called by hand, without seven
+  // stars, he stays as well, unless his prey hides.
+  get stays(){
+    const {ending,response}=this.arena
+    return ending?.state==='act'||this.wanted||this.called&&!response?.hidden
+  }
+  summon(quiet=false){
     if(this.state!=='away')return false
     const {arena,player}=this,t=arena.time
     this.route??=new Route()
@@ -71,7 +81,7 @@ class Goliath{
     Object.assign(this,{state:'rising',bornAt:t,maxHp:TOUGH,hp:TOUGH,store:STORE,broken:0,blast:{at:-1,p:vec(),size:9.6,done:0},
       tipAt:0,hitAt:-Infinity,ventedAt:-Infinity,provokedUntil:0,stunnedUntil:0,arcAt:0,calmSince:t,planAt:0,stamping:-1,stampAt:t+14,retreat:false,
       prints:[],strides:0,bites:0,biteAt:0,gnawed:0,turn:0,surveyAt:0,sweepAt:0,steelAt:0,rammedAt:0,near:null,fall:null,goal:player.eye.clone(),
-      goneAt:0,called:!this.wanted})
+      goneAt:0,called:!this.wanted,blows:createBlows(),box:null,boxAt:0,doom:Infinity})
     for(const leg of this.model.legs)leg.hp=KNEE
     const next=this.route.next[from.node],to=next<0?player.eye:this.route.place(next,vec())
     standAt(this,from.x,from.z,Math.atan2(from.x-to.x,from.z-to.z))
@@ -87,12 +97,13 @@ class Goliath{
     }
     this.place()
     arena.emit('bossArrive',vec(from.x,WATER,from.z),1,null,this)
-    arena.emit('notice',player.eye.clone(),1,null,{text:'Goliath',sub:'It rises from the harbor and comes for you',tone:'bad'})
+    if(!quiet)arena.emit('notice',player.eye.clone(),1,null,{text:'Goliath',sub:'He rises from the harbor and comes for you',tone:'bad'})
     return true
   }
   step(dt){
     if(this.state==='away'){
-      if(this.wanted&&this.ready&&!this.arena.response?.hidden&&!(this.player.arrival>0))this.summon()
+      const {score,response}=this.arena
+      if(score.mode==='sandbox'&&this.wanted&&this.ready&&!response?.hidden&&!(this.player.arrival>0))this.summon()
       return
     }
     const {arena}=this,before=arena.unpaid
@@ -104,6 +115,8 @@ class Goliath{
     const {arena}=this,t=arena.time
     if(this.state==='wreck')return advanceFall(this,dt)
     mend(this,dt)
+    // The blast of the reactor has come as far as him.
+    if(this.alive&&arena.reactor?.front>=this.doom)this.die(this.p,null)
     this.busy=true
     advanceSlug(this,dt)
     if(this.state==='rising')this.rise(t)
@@ -125,6 +138,10 @@ class Goliath{
     follow(this,dt)
     if(this.state!=='rising')crush(this)
     if(this.stunned)this.arcs(t)
+    if(t>=this.boxAt){
+      this.boxAt=t+BOXES
+      this.box=this.state==='rising'?null:boxNear(this)
+    }
     this.busy=false
     this.place()
     this.detail()
@@ -230,7 +247,8 @@ class Goliath{
   // Damage of every kind, see boss-armor.js.
   struck(o,p,amount,dir,share,forced){return struck(this,o,p,amount,dir,forced)}
   event(kind,p,size){
-    if(kind==='transformerBlow'&&size>=YARD)this.short(p)
+    if(kind==='transformerBlow')shock(this,p,size)
+    else if(kind==='reactorBlast')this.expose(p)
     if(kind!=='blast'||!this.model)return
     const {blast}=this
     blast.at=this.arena.time
@@ -238,15 +256,15 @@ class Goliath{
     blast.size=size
     blast.done=0
   }
-  // The current goes into the nearest steel. It stands there with open radiators and
-  // does not see or fire. What it tramples itself is no trick of the player.
-  short(p){
-    const {arena,guns}=this
-    if(!this.alive||this.state==='rising'||arena.unpaid||Math.hypot(p.x-this.p.x,p.z-this.p.z)>ARC)return
-    const again=this.stunned
-    this.stunnedUntil=arena.time+STUNNED
-    guns.cooledAt=Math.max(guns.cooledAt,this.stunnedUntil)
-    if(!again)arena.emit('notice',this.p.clone(),1,null,{text:'Goliath stands still',sub:`Blind for ${STUNNED} seconds: hit its open vents`,tone:'good'})
+  // Within 400 metres of the reactor he does not outlive its blast.
+  expose(p){
+    const far=Math.hypot(p.x-this.p.x,p.z-this.p.z)
+    if(this.alive&&far<SAFE)this.doom=far
+  }
+  // He stands there with open radiators and does not see or fire.
+  stun(seconds){
+    this.stunnedUntil=Math.max(this.stunnedUntil,this.arena.time+seconds)
+    this.guns.cooledAt=Math.max(this.guns.cooledAt,this.stunnedUntil)
   }
   // Arcs run over its steel until its own current is back.
   arcs(t){
@@ -299,7 +317,7 @@ class Goliath{
   // The wreck stays. Only the machine is forgotten.
   leaveWreck(){
     this.state='away'
-    this.model=this.wreck=this.apart=this.guns=this.walk=this.fall=null
+    this.model=this.wreck=this.apart=this.guns=this.walk=this.fall=this.box=null
     this.joints.length=this.towers.length=0
     this.hp=this.mark.hp=0
     this.p.copy(NOTHING)
@@ -345,13 +363,18 @@ class Goliath{
   hud(){
     if(!this.alive&&this.state!=='falling')return null
     const {guns:g}=this
+    // What hurts him most at the moment.
     const text=this.state==='falling'?'Going down':this.state==='rising'?'Rising from the harbor':
-      this.stunned?'Stunned. The cooling vents are open':
-      this.state==='leaving'&&!this.walk.kneeling?'Withdrawing to the harbor':g?.charge?'Charging. The cooling vents are open':
-      g?.vents>.45?'The cooling vents are open':this.broken>1?'On its knees':this.broken?'One knee broken':'Aim for the knees'
+      this.stunned?'Stunned. His cooling vents are open':
+      this.state==='leaving'&&!this.walk.kneeling?'Withdrawing to the harbor':g?.charge?'Charging. His cooling vents are open':
+      g?.vents>.45?'His cooling vents are open':this.box?HINTS[this.box.kind]:'Bring a tower down on him'
     return {id:'boss',title:this.title,text,bar:Math.max(0,this.hp/this.maxHp),tone:'bad'}
   }
-  marks(add){if(this.alive)add(this.p,this.title,'bad')}
+  marks(add){
+    if(!this.alive)return
+    add(this.p,this.title,'bad')
+    if(this.box?.alive)add(this.box.p,NAMES[this.box.kind],'good')
+  }
   dispose(){
     this.withdraw(Infinity)
     this.player=null
