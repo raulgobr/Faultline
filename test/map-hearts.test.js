@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {openPage} from './helpers/page.js'
 import {CityMap} from '../src/map.js'
-import {color,heart,lost} from '../src/map-marks.js'
+import {heart,lineTint,lost} from '../src/map-marks.js'
 import {annotate} from '../src/map-names.js'
 import {doorstep,fixedPlaces,vehicles} from '../src/map-places.js'
 import {CLOSEST,WIDE,views} from '../src/map-view.js'
@@ -62,8 +62,9 @@ test('each heart has a form of its own, its ring empties, and a dead one is grey
     const [ring,...more]=left(draw({id:'fuel',share}))
     assert.ok(!more.length&&Math.abs(ring-1+share)<1e-9,share+' gone, '+ring+' left')
   }
-  const dead=draw({id:'fuel',share:1,dead:true}),tints=p=>new Set(p.of('fill').map(e=>e.fill))
-  assert.ok(tints(draw({id:'fuel'})).has(color.enemy)&&!tints(dead).has(color.enemy)&&tints(dead).has(lost))
+  // It has the color of its line.
+  const dead=draw({id:'fuel',share:1,dead:true}),tints=p=>new Set(p.of('fill').map(e=>e.fill)),tint=lineTint('fuel')
+  assert.ok(tints(draw({id:'fuel'})).has(tint)&&!tints(dead).has(tint)&&tints(dead).has(lost))
   assert.equal(left(dead).length,0)
   assert.ok(dead.of('lineTo').length>=2)
 })
@@ -115,7 +116,7 @@ test('on the overview no vehicle covers a name, and a full yard is a few marks t
   map.frame('fort')
   map.draw(arena,player,true)
   assert.equal(new Set(map.markers.filter(vehicle).map(m=>m.place)).size,parked.filter(([kind])=>kind!=='patrol').length)
-  // One that the player has chosen from the list is never left out.
+  // One that the player has chosen is never left out.
   const last=map.places.filter(p=>p.ride).find(p=>p.ride===arena.garage[4])
   map.frame('overview')
   map.selected=last
@@ -140,7 +141,7 @@ test('a heart stands on its place, stronger than the marks around it, and as lar
 })
 
 test('the map tells what a chosen heart gives the hunt, and after its end what is missing',t=>{
-  const {arena,player,map,page,text}=open(t),[,fuel]=arena.response.lines.hearts
+  const {arena,player,map,text}=open(t),[,fuel]=arena.response.lines.hearts
   // Something stands in the way of whoever wants to arrive there.
   arena.physics.solid(vec(fuel.p.x,3,fuel.p.z+24),vec(9,6,9),{})
   assert.ok(destination(arena,fuel.p.x,fuel.p.z+24,'street').adjusted)
@@ -153,10 +154,8 @@ test('the map tells what a chosen heart gives the hunt, and after its end what i
   // One arrives in front of it and looks at it.
   const {p,yaw}=map.target,away=Math.hypot(p.x-fuel.p.x,p.z-fuel.p.z)
   assert.ok(away>12&&away<50&&-Math.sin(yaw)*(fuel.p.x-p.x)-Math.cos(yaw)*(fuel.p.z-p.z)>away*.95)
-  // The list knows it under its name, and the sign of the refinery is no second one.
-  const menu=page.getElementById('map-place'),named=menu.options.filter(o=>/Cinder Point/.test(o.textContent)&&!/Gas|Tank/.test(o.textContent))
-  assert.deepEqual(named.map(o=>o.textContent),['Cinder Point · Fuel'])
-  assert.equal(menu.value,named[0].value)
+  // The sign of the refinery is no second one.
+  assert.equal(map.places.filter(p=>p.name==='Cinder Point').length,1)
   fuel.share=1;fuel.dead=true
   map.draw(arena,player,true)
   assert.equal(text('map-zone'),'Cinder Point · Dead for this run')
@@ -166,17 +165,13 @@ test('the map tells what a chosen heart gives the hunt, and after its end what i
   said()
   map.draw(arena,player,true)
   assert.ok(said().includes('Half as many tanks come, and late'))
-  map.frame('overview')
-  map.draw(arena,player,true)
-  const words=said()
-  for(const line of ['Radar, dome and mast call tanks and helicopters','Half as many tanks come, and late','Powers the street cameras'])assert.ok(words.includes(line),line)
 })
 
 test('the legend names the hearts while one of them lives and is in the picture',t=>{
   const {arena,player,map,page}=open(t),entry=page.querySelector('[data-when="heart"]'),{hearts}=arena.response.lines
   const shown=region=>{map.frame(region);map.draw(arena,player,true);return !entry.hidden}
   map.show(arena,player)
-  assert.equal(entry.textContent.trim(),'Feeds the hunt')
+  assert.equal(entry.textContent.trim(),'Heart of a line')
   assert.deepEqual(['overview','fort','power','central'].map(shown),[true,true,true,false])
   hearts[0].dead=true
   assert.deepEqual(['overview','fort'].map(shown),[true,false])

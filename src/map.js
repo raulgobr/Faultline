@@ -1,14 +1,15 @@
 import {clamp} from './game/common.js'
 import {inputLabel} from './game/input-names.js'
-import {legend,lossOf,stateColor} from './map-marks.js'
+import {lossOf} from './map-marks.js'
 import {blockName,crossingAt,quarterAt,streetAt} from './game/navigation.js'
 import {EAST,NATURE,NORTH,SOUTH,WEST,WORLD,flatAt,landAt} from './game/world.js'
 import {bridges,coastBearing,crossingState,drawDangers,drawLayers,locator,sight} from './map-layers.js'
+import {DistrictList,drawDistricts,drawVans} from './map-districts.js'
 import {heartHint} from './map-hearts.js'
 import {annotate,hit} from './map-names.js'
 import {backdrop,damaged} from './map-paint.js'
-import {arrival,doorstep,fixedPlaces,menuGroups,vehicles} from './map-places.js'
-import {inLegend} from './map-legend.js'
+import {arrival,doorstep,fixedPlaces,plazaOf,vehicles} from './map-places.js'
+import {inLegend,legend} from './map-legend.js'
 import {jumpWords} from './hud-cloak.js'
 import {drawLife,drawWild} from './map-live.js'
 import {reliefMap} from './map-relief.js'
@@ -16,25 +17,23 @@ import {Glass,Sheet,Watch,fit,landsNear,plateOf} from './map-sheets.js'
 import {CLOSEST,WIDE,aim,inView,reveal,views,zoom} from './map-view.js'
 import {listen} from './map-input.js'
 import {snow} from './map-snow.js'
+import {fillHead,pageBeside} from './window-tabs.js'
 import {spare} from './game/spare.js'
 
-// The map of the city (key M) and the radar. What stands still is painted once
-// into the sheets of map-sheets.js; map-layers.js draws what moves and
-// map-names.js the symbols and names.
+// The map of the city, a page of the window that Tab opens, and the radar. What stands still
+// is painted once into the sheets of map-sheets.js; map-layers.js draws what moves,
+// map-districts.js the state of the districts and map-names.js the symbols and names.
 export {crossingState}
 const $=id=>document.getElementById(id)
 const text=(el,v)=>{if(el.textContent!==v)el.textContent=v}
 const meters=v=>Math.round(v)+' m'
 const landing={air:'Air',street:'Street',roof:'Roof'}
 const touch=()=>globalThis.matchMedia?.('(pointer:coarse)').matches
-function vehicleHint({selected,mode,region,arena,manual,player}){
-  if(selected?.ride){
-    if(mode!=='street')return 'Choose Street to reappear beside the vehicle.'
-    return touch()?'Reappear, then tap the wheel to board.':`Reappear, then press ${inputLabel('KeyZ')} to board.`
-  }
-  if(selected||manual||player.craft||!arena.city.parked?.some(v=>v.area==='fort'))return ''
-  if(region==='overview')return 'Tanks, helicopters and jets start at Fort Calder.'
-  return region==='fort'?'Pick a blue square or use Vehicles to drive.':''
+const HOW='Double-click a spot to jump there.'
+function vehicleHint({selected,mode}){
+  if(!selected?.ride)return ''
+  if(mode!=='street')return 'Choose Street to reappear beside the vehicle.'
+  return touch()?'Reappear, then tap the wheel to board.':`Reappear, then press ${inputLabel('KeyE')} to board.`
 }
 const OPEN_EVERY=.06,RADAR_EVERY=.095,PROBE_EVERY=.4  // seconds
 // The radar shows this many metres to each side, and more from this speed on.
@@ -61,6 +60,8 @@ export class CityMap {
     this.next=0
     this.reach=NEAR
     this.visible=false
+    this.head=$('city-map').querySelector('.window-head')
+    this.list=new DistrictList(document.querySelector('.map-list'))
     $('adjusted').setAttribute('role','status')
     for(const el of document.querySelectorAll('[data-mark]'))legend(el.getContext('2d'),el.dataset.mark)
     this.controls()
@@ -72,18 +73,17 @@ export class CityMap {
     }
     this.regions=document.querySelectorAll('[data-map-region]')
     for(const el of this.regions)el.onclick=()=>this.frame(el.dataset.mapRegion)
-    this.links=document.querySelectorAll('[data-map-bridge]')
-    for(const el of this.links)el.onclick=()=>this.frame('bridge'+el.dataset.mapBridge)
     for(const el of document.querySelectorAll('[data-map-zoom]'))el.onclick=()=>this.closer(Number(el.dataset.mapZoom))
     this.specials=document.querySelectorAll('[data-when]')
-    $('map-place').onchange=e=>{
-      const value=e.target.value
-      if(value!=='')this.place(this.places[Number(value)])
-    }
     $('map-alt').oninput=e=>{this.manual=true;this.height=Number(e.target.value);this.mode='air';this.refresh()}
     $('jump').onclick=()=>this.go()
-    $('map-close').onclick=this.callbacks.close
+    $('map-plaza').onclick=()=>this.plaza()
+    $('map-close').onclick=()=>this.callbacks.close()
+    for(const tab of this.head.querySelectorAll('[data-page]'))tab.onclick=()=>this.turnTo(tab.dataset.page)
   }
+  // Every other page of the window lies in the console, see window-tabs.js.
+  turnTo(page){if(page!=='map')this.callbacks.turn?.(page)}
+  turn(step){this.turnTo(pageBeside(this.head,'map',step))}
 
   // Vehicles come and go during a run, everything else stays where it is.
   prepare(arena){
@@ -94,20 +94,6 @@ export class CityMap {
     if(!same)this.fixed=fixedPlaces(arena)
     this.listed=arena
     this.places=[...this.fixed,...vehicles(arena)]
-    const menu=$('map-place')
-    menu.replaceChildren(menu.options[0])
-    for(const {label,entries} of menuGroups(this.places)){
-      const group=document.createElement('optgroup')
-      group.label=label
-      for(const {index,text} of entries){
-        const option=document.createElement('option')
-        option.value=String(index)
-        option.textContent=text
-        group.append(option)
-      }
-      menu.append(group)
-    }
-    if(this.selected)menu.value=String(this.places.indexOf(this.selected))
   }
 
   show(arena,player){
@@ -119,7 +105,7 @@ export class CityMap {
     this.manual=false
     this.x=player.eye.x;this.z=player.eye.z
     this.next=0
-    $('map-place').value=''
+    fillHead(this.head,'map',arena,this.callbacks.career)
     $('city-map').hidden=false
     this.draw(arena,player,true)
     $('island').focus({preventScroll:true})
@@ -134,6 +120,7 @@ export class CityMap {
   releaseRun(){
     this.hide()
     this.savedArena=this.listed=this.latest=this.pumps=this.watch=null
+    this.list.release()
     this.overview=this.close=null
     this.plates.length=0
     this.places=[]
@@ -165,7 +152,6 @@ export class CityMap {
     this.x=clamp(x,WORLD.left+1.6,WORLD.right-1.6)
     this.z=clamp(z,WORLD.top+1.6,WORLD.bottom-1.6)
     this.selected=place
-    $('map-place').value=place?String(this.places.indexOf(place)):''
     if(!inView(this.view,this.x,this.z)){
       reveal(this.view,this.x,this.z)
       this.region='free'
@@ -221,6 +207,11 @@ export class CityMap {
         Math.abs((preview.craterDepth??0)-(this.target.craterDepth??0))<.08&&
         this.target.p.distanceToSquared(preview.p)<.04)this.callbacks.jump(this.target)
   }
+  // Home, for the same price as every other jump.
+  plaza(){
+    const target=this.arena.cloak?.jumpIn>0?null:plazaOf(this.arena)
+    if(target)this.callbacks.jump(target)
+  }
 
   // Which way the player looks on arrival: over a bridge to the other side, in
   // a district down the street towards its middle.
@@ -253,35 +244,37 @@ export class CityMap {
       if(chosen&&el.getAttribute('aria-pressed')!=='true')el.scrollIntoView?.({block:'nearest',inline:'nearest'})
       el.setAttribute('aria-pressed',String(chosen))
     }
-    for(const el of this.links||[]){
-      const k=Number(el.dataset.mapBridge)
-      const state=crossingState(bridges(this.arena).find(a=>a.k===k))
-      text(el.querySelector('b'),state)
-      el.setAttribute('aria-pressed',String(this.region==='bridge'+k))
-      el.style.setProperty('--status',stateColor[state])
-    }
     for(const el of this.specials||[])el.hidden=!inLegend(el.dataset.when,this)
     $('map-alt').disabled=this.mode!=='air'
     $('altitude-row').classList.toggle('inactive',this.mode!=='air')
   }
   describe(){
-    const {target,selected:landmark}=this,p=target?.p||{x:this.x,z:this.z,y:0}
-    const state=landmark&&(lossOf(landmark)||landmark.tower&&damaged(landmark.tower)&&'Damaged')
-    text($('map-zone'),landmark?landmark.name+(state?' · '+state:''):whereabouts(p.x,p.z))
+    const {target,selected:landmark,arena}=this,p=target?.p||{x:this.x,z:this.z,y:0},title=this.titleOf(p)
+    text($('map-zone'),title)
+    text($('map-street'),whereabouts(p.x,p.z).filter(part=>!title.startsWith(part)).join(' · '))
+    this.list.tell(arena,p.x,p.z)
     const distance=Math.hypot(p.x-this.player.eye.x,p.z-this.player.eye.z)
     const depth=target?.craterDepth
     const actual=depth?'Crater '+depth.toFixed(1)+' m deep':
       target?(target.deck?'Deck':target.mode==='street'&&p.z<NATURE.bottom&&!flatAt(p.x,p.z)?'Ground':landing[target.mode])+' at '+meters(p.y):'No landing'
     const fallback=!!target&&this.mode!==target.mode
-    text($('map-coords'),[meters(distance)+' away',actual].join('   ·   '))
+    text($('map-coords'),[meters(distance)+' away',actual].join(' · '))
     text($('map-height'),this.mode==='air'?meters(this.height):'Auto')
     $('adjusted').classList.toggle('fallback',fallback)
-    const below=target?.mode==='air'&&flatAt(p.x,p.z)?this.arena.craters?.heightAt(p.x,p.z):null
+    const below=target?.mode==='air'&&flatAt(p.x,p.z)?arena.craters?.heightAt(p.x,p.z):null
     const exit=depth>1.5?'Hold '+(touch()?'Rise':inputLabel('Space'))+' to fly out':''
-    const hint=below<-.12?'Crater floor '+(-below).toFixed(1)+' m below street':exit||heartHint(landmark)||vehicleHint(this)
+    const hint=below<-.12?'Crater floor '+(-below).toFixed(1)+' m below street':exit||heartHint(landmark)||vehicleHint(this)||(touch()?'':HOW)
     text($('adjusted'),!target?'Select another point':fallback?(target.reason||landing[this.mode]+' unavailable')+' · '+actual:
       target.adjusted?'Nearest clear landing · '+actual:hint)
     this.offer()
+  }
+  // What was chosen and what has become of it, or the district, or the bridge.
+  titleOf({x,z}){
+    const {selected:a,arena}=this,crossing=crossingAt(x,z)
+    if(a)return withState(a.name,lossOf(a)||a.tower&&damaged(a.tower)&&'Damaged')
+    if(!crossing)return quarterAt(x,z)?.name??blockName(x,z).zone
+    const state=crossingState(bridges(arena).find(b=>b.k===crossing.k))
+    return withState(crossing.name,state!=='Open'&&state)
   }
   // What the jump costs at this moment, or how long it is not possible yet. The seconds run
   // on, so this is looked up for every picture.
@@ -291,6 +284,7 @@ export class CityMap {
     text($('jump-cost'),sentence)
     for(const name of ['good','warn','bad'])$('jump-cost').classList.toggle(name,name===tone)
     $('jump').disabled=!this.target||cloak?.jumpIn>0
+    $('map-plaza').disabled=cloak?.jumpIn>0
   }
 
   // Looks what has changed in the city and marks it on all sheets.
@@ -355,16 +349,17 @@ export class CityMap {
     c.setTransform(scale,0,0,scale,-left*scale,-top*scale)
     whole?sheet.draw(c):close.draw(c,overview,box)
     drawWild(c,arena,view,scale,t)
+    drawDistricts(c,arena,view,k,{wide:view.r>WIDE})
     drawLayers(c,arena,view,k,t,this.region==='overview')
     drawLife(c,arena,view,k,t)
     this.size=size
     annotate(c,this,{arena,player},view,size,true)
+    drawVans(c,arena,view,k,this.markers.filter(m=>m.region),size)
     drawDangers(c,arena,view,k,t)
     locator(c,player,k)
     if(this.target)sight(c,this.target,k,t)
     this.offer()
-    const time=Math.ceil(arena.score.left)
-    text($('map-clock'),arena.score.mode==='rush'?Math.floor(time/60)+':'+String(time%60).padStart(2,'0'):'Live')
+    this.list.refresh(arena)
   }
 
   radar(arena,player,t){
@@ -388,10 +383,12 @@ export class CityMap {
     if(!busy&&this.explore(ends,view,scale))this.ahead(ends)
     spare.close()
     drawWild(c,arena,view,scale,t,true)
+    drawDistricts(c,arena,view,k,{radar:true})
     coastBearing(c,view,k)
     drawLayers(c,arena,view,k,t)
     drawLife(c,arena,view,k,t)
     annotate(c,this,{arena,player},view,180,false)
+    drawVans(c,arena,view,k)
     drawDangers(c,arena,view,k,t)
     locator(c,player,k)
   }
@@ -406,7 +403,8 @@ export class CityMap {
   }
 }
 
+const withState=(name,state)=>state?name+' · '+state:name
+// The street and the part of the town.
 function whereabouts(x,z){
-  const {block,zone}=blockName(x,z),street=streetAt(x,z)
-  return [block,street,zone].filter((part,i,all)=>part&&all.indexOf(part)===i).join('   /   ')
+  return [streetAt(x,z),blockName(x,z).zone].filter((part,i,all)=>part&&all.indexOf(part)===i)
 }

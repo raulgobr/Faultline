@@ -2,7 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {openPage} from './helpers/page.js'
 import {CityMap,crossingState} from '../src/map.js'
-import {color,landing,legend,bridgeGap,unit} from '../src/map-marks.js'
+import {color,landing,bridgeGap,unit} from '../src/map-marks.js'
+import {legend} from '../src/map-legend.js'
 import {Arena} from '../src/game/arena.js'
 import {Player} from '../src/game/player.js'
 import {Physics} from '../src/game/physics.js'
@@ -20,8 +21,7 @@ function chart(t,more={}){
   player.eye.set(3,66,96)
   const jumps=[],map=new CityMap({close(){},jump:target=>jumps.push(target)})
   map.show(arena,player)
-  const group=label=>[...page.getElementById('map-place').querySelectorAll('optgroup')].find(g=>g.label===label)
-  return {page,arena,player,map,jumps,group,text:id=>page.getElementById(id).textContent}
+  return {page,arena,player,map,jumps,text:id=>page.getElementById(id).textContent}
 }
 // Keeps the colours, places and outlines of everything that is filled.
 function recorder(){
@@ -34,14 +34,12 @@ function recorder(){
 }
 const station=(name,x,z,alive=true)=>({kind:'petrol',name,p:vec(x,0,z),alive})
 
-test('petrol stations are on the map and in the list, a burnt one is crossed out',t=>{
+test('petrol stations are on the map, and a burnt one is crossed out',t=>{
   const petrol=[station('Tidefuel South Quay',-140,84),station('Redshank Tidewalk',-94,-484)]
-  const {map,arena,player,group,text}=chart(t,{petrol})
+  const {map,arena,player,text}=chart(t,{petrol})
   const marks=()=>map.markers.filter(m=>m.place?.kind==='petrol')
   assert.equal(marks().length,2)
   assert.ok(marks().every(m=>m.x>0&&m.x<600&&m.y>0&&m.y<600))
-  for(const [label,name] of [['Breakwater','Tidefuel South Quay'],['Northbank','Redshank Tidewalk']])
-    assert.ok(group(label).textContent.includes(name+' · Petrol station'))
   const [mark]=marks()
   map.pick(mark.x/600,mark.y/600)
   assert.equal(text('map-zone'),'Tidefuel South Quay')
@@ -55,12 +53,11 @@ test('petrol stations are on the map and in the list, a burnt one is crossed out
   assert.equal(marks().length,3)
 })
 
-test('vehicles to drive have their own marks and list, and a click lands within reach',t=>{
+test('vehicles to drive have their own marks, and a click lands within reach',t=>{
   const garage=[{kind:'tank',name:'Battle tank',p:vec(56,1.3,84)},{kind:'car',name:'Fire engine',p:vec(-112,1,-60),obj:{hp:100,body:{}}}]
-  const {map,arena,player,jumps,group}=chart(t,{garage})
+  const {map,arena,player,jumps}=chart(t,{garage})
   const marks=()=>map.markers.filter(m=>m.place?.kind==='ride')
   assert.equal(marks().length,2)
-  assert.equal(group('Vehicles to drive').children.length,2)
   const tank=marks().find(m=>m.place.name==='Battle tank')
   map.pick(tank.x/600,tank.y/600)
   map.go()
@@ -78,7 +75,7 @@ test('vehicles to drive have their own marks and list, and a click lands within 
   player.craft={obj:garage[0].obj}
   map.draw(arena,player,true)
   assert.equal(marks().length,0)
-  // A new one turns up while the map is open. The choice in the list stays.
+  // A new one turns up while the map is open. The one that was chosen stays so.
   player.craft=null
   const chosen=map.selected=map.places.find(p=>p.name==='Battle tank')
   garage.push({kind:'boat',name:'Tugboat',p:vec(-112,0,243)})
@@ -176,11 +173,11 @@ test('the cross of a broken bridge lies on its gap, an intact one has none',t=>{
 
 test('the legend draws every kind of mark with the code of the map',t=>{
   const {page}=chart(t),names=page.querySelectorAll('[data-mark]').map(el=>el.dataset.mark)
-  assert.deepEqual([...names].sort(),['ambulance','army','boat','bridge','burnt','crew','dark','fire','flood','goal','heart','petrol','plane','police','reactor','ride','tornado','walker','you'])
+  assert.deepEqual([...names].sort(),['army','bridge','dark','fire','goal','heart','petrol','police','reactor','rescue','ride','van','walker','you'])
   for(const name of names){
     const r=recorder()
     legend(r.c,name)
     assert.ok(r.list.length>0,name)
   }
-  assert.ok(page.querySelector('.map-legend').textContent.replace(/\s+/g,' ').length<175)
+  assert.ok(page.querySelector('.map-legend').textContent.replace(/\s+/g,' ').length<130)
 })

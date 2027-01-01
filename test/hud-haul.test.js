@@ -240,7 +240,7 @@ test('the sandbox has no damage number, only a series while there is one',t=>{
   score.total=48250
   play()
   assert.ok(!$('damage').shown&&!$('series').shown)
-  assert.ok($('fps').shown&&$('tally-btn').shown)
+  assert.ok($('fps').shown)
   Object.assign(score,{multiplier:3,comboTime:1.75})
   play()
   assert.equal(read('series'),'Series ×3')

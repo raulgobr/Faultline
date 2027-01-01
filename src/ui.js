@@ -562,7 +562,7 @@ export function createUI(actions,compatibility=false){
     event.stopImmediatePropagation()
     if(event.key==='Escape')event.repeat||board.navigate('back')
     else if(way&&plain&&!slides)board.navigate(way)
-    else if(!plain||event.repeat||!board.key(event.code))return
+    else if(!plain||!board.key(event.code,event.repeat))return
     event.preventDefault()
   }
   window.addEventListener('keydown',event=>{

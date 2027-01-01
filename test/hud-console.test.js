@@ -7,6 +7,7 @@ import {sampleTab,pageOf} from '../src/console.js'
 import {missionsTab} from '../src/console-missions.js'
 import {upgradesTab} from '../src/console-upgrades.js'
 import {sandboxTab} from '../src/console-sandbox.js'
+import {statsTab} from '../src/stats.js'
 import {neighbour} from '../src/hud-focus.js'
 
 // The real page and menus. Everything that can be chosen gets a place on the
@@ -24,7 +25,7 @@ function open(t,{screen='pause'}={}){
   ui.show(screen)
   // Tabs that only note what they were given.
   const drawn=[]
-  for(const tab of [missionsTab,upgradesTab,sandboxTab]){
+  for(const tab of [missionsTab,upgradesTab,sandboxTab,statsTab]){
     const before=tab.render
     t.after(()=>{tab.render=before})
     tab.render=(root,context)=>{drawn.push([tab.id,context]);sampleTab.render(root,context)}
@@ -39,16 +40,17 @@ function open(t,{screen='pause'}={}){
   return {page,$,ui,calls,drawn,press,show,selected}
 }
 
-test('O, I and U open their page of the console, which draws its tab with the city and the career',t=>{
-  const {$,show,selected,drawn}=open(t)
-  for(const [code,id] of [['KeyO','missions'],['KeyI','upgrades'],['KeyU','sandbox']]){
+test('O, I, B and U open their page of the window, which draws its parts with the city and the career',t=>{
+  const {$,show,selected,drawn}=open(t),arena={score:{mode:'sandbox'}}
+  for(const [code,id,...parts] of [['KeyO','career','upgrades','missions'],['KeyI','career','upgrades','missions'],
+    ['KeyB','statistics','statistics'],['KeyU','sandbox','sandbox']]){
     assert.equal(pageOf(code),id)
-    show(id)
+    drawn.length=0
+    show(id,{arena})
     assert.ok($('console').open)
     assert.equal(selected(),id)
-    const [name,context]=drawn.at(-1)
-    assert.equal(name,id)
-    for(const key of ['arena','player','career','ui','close','play','refresh'])assert.ok(context[key],key)
+    assert.deepEqual(drawn.map(([name])=>name),parts)
+    for(const key of ['arena','player','career','ui','close','play','refresh'])assert.ok(drawn.every(([,context])=>context[key]),key)
   }
   assert.equal($('console-points').textContent,'12,400 points')
   assert.equal(pageOf('KeyP'),undefined)
@@ -56,14 +58,14 @@ test('O, I and U open their page of the console, which draws its tab with the ci
 
 test('the key of the open page and Escape go on playing, the key of another page turns to it',t=>{
   const {$,show,press,selected,calls}=open(t)
-  show('missions')
-  assert.ok(press('KeyI'))
-  assert.equal(selected(),'upgrades')
+  show('career')
+  assert.ok(press('KeyB'))
+  assert.equal(selected(),'statistics')
   assert.deepEqual(calls,[])
-  assert.ok(press('KeyI'))
+  assert.ok(press('KeyB'))
   assert.ok(!$('console').open)
   assert.deepEqual(calls,['close'])
-  show('sandbox')
+  show('statistics')
   assert.ok(press('Escape'))
   assert.ok(!$('console').open)
   assert.deepEqual(calls,['close','close'])
@@ -71,28 +73,10 @@ test('the key of the open page and Escape go on playing, the key of another page
 
 test('opened from a menu, Escape leads back to that menu',t=>{
   const {$,show,press,calls}=open(t)
-  show('missions',{menu:true})
-  assert.equal($('console-back').textContent,'Back to the menu')
+  show('career',{menu:true})
   press('Escape')
   assert.ok(!$('console').open)
   assert.deepEqual(calls,[])
-  show('missions')
-  assert.equal($('console-back').textContent,'Back to the game')
-})
-
-test('the pause menu offers all three pages, the title page missions and upgrades',t=>{
-  const {$,ui,calls,show,press}=open(t),row=id=>$(id).querySelector('.choice-row').children.map(b=>b.dataset.command)
-  assert.deepEqual(row('pause-list'),['missions','upgrades','sandbox'])
-  assert.deepEqual(row('main-list'),['missions','upgrades'])
-  $('pause-list').querySelector('[data-command="upgrades"]').click()
-  press('KeyU')
-  assert.deepEqual(calls,['page upgrades','page sandbox'])
-  ui.show('menu')
-  // No city, so nothing to switch in one.
-  assert.ok(!press('KeyU'))
-  show('sandbox',{arena:null,player:null,menu:true})
-  assert.deepEqual([...$('console-tabs').children].filter(b=>b.shown).map(b=>b.dataset.page),['missions','upgrades'])
-  assert.ok($('console').open)
 })
 
 test('a new city is started for a tab on the title page, a running one goes on',t=>{
@@ -136,17 +120,17 @@ test('the arrow keys walk through a page, and refreshing keeps the focus on the 
 })
 
 test('arrows on the tabs turn the pages, and so do the shoulder buttons of a gamepad',t=>{
-  const {page,$,ui,show,press,selected}=open(t)
-  show('missions')
-  page.querySelector('#tab-missions').focus()
+  const {page,$,ui,show,press,selected,calls}=open(t)
+  show('career')
+  page.querySelector('#tab-career').focus()
   press('ArrowRight')
-  assert.equal(selected(),'upgrades')
-  ui.navigate('next')
-  assert.equal(selected(),'sandbox')
-  ui.navigate('next')
-  assert.equal(selected(),'missions')
+  assert.equal(selected(),'statistics')
   ui.navigate('previous')
-  assert.equal(selected(),'sandbox')
+  assert.equal(selected(),'career')
+  // The map is no page of this dialog, so whoever has opened the window is asked for it.
+  show('statistics',{turn:id=>calls.push('turn to '+id)})
+  ui.navigate('next')
+  assert.deepEqual(calls,['turn to map'])
   ui.navigate('back')
   assert.ok(!$('console').open)
 })

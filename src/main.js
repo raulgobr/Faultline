@@ -4,10 +4,10 @@ import './pad.css'
 import {createUI} from './ui.js'
 import {texts} from './hud-room.js'
 import {collectMarks} from './hud-marks.js'
-import {Scoreboard} from './stats.js'
 import {Graphics} from './graphics.js'
 import {Capture} from './capture.js'
 import {CityMap} from './map.js'
+import {isOffered,pageNamed,pageOf} from './window-tabs.js'
 import {beat,createRun,settle,rehearse,loadWork,cityWork} from './startup.js'
 import {Progress,mark,turn} from './game/progress.js'
 import {NextRun} from './game/next-run.js'
@@ -44,7 +44,6 @@ const targets=new Targets(targetCanvas,texts.map(id=>document.getElementById(id)
 // Prompts and messages come and go. Labels of enemies make room at once.
 const moved=new ResizeObserver(()=>{targets.measureAt=0})
 targets.panels.forEach(panel=>moved.observe(panel))
-const stats=new Scoreboard()
 const clock=new StepClock(stepSize)
 const budget=new FrameBudget()
 const meter=new FrameMeter()
@@ -52,8 +51,6 @@ const motion=new CollapseMotion()
 const faults=new Faults()
 const guide=new Guide(nearest)
 const career=new Career()
-// Keys that stop the game and open a page of the console.
-const pages={KeyO:'missions',KeyI:'upgrades',KeyU:'sandbox'}
 const meterPanel=document.getElementById('frame-meter')
 // Touch screens mostly come with small graphics cards.
 const autoStart=matchMedia('(pointer:coarse)').matches?'medium':'high'
@@ -61,6 +58,7 @@ const jump=20              // metres in one frame that count as a camera cut
 let run,arena,player,fx,device,input
 let screen='menu', mode='free', elapsed=0, previous=0, frameId
 let performanceInfo=false, simulated=0, drawn=0, lastScale=1, lastEye=null
+let page='map', over=false // the page of the window that was open last, and whether it lies over a menu
 
 const graphics=new Graphics(document.getElementById('game'),{
   base:import.meta.env.BASE_URL,
@@ -110,8 +108,7 @@ input=new Input(graphics.canvas,{
       input.captureUntil=performance.now()+3000
       return capture.request(input.held('ShiftLeft')||input.held('ShiftRight'))
     }
-    if(key==='KeyM')return openMap()
-    if(key==='KeyB')return stats.toggle()
+    if(key==='Tab'||pageOf(key))return openPage(pageOf(key))
     if(key==='KeyR')motion.discard()
     if(key==='KeyX'){
       // Handle a tap even if both key events fall between rendered frames.
@@ -130,7 +127,6 @@ input=new Input(graphics.canvas,{
       player.dismount(arena)
       return vanish(!player.vanished)
     }
-    if(pages[key])return openPage(pages[key])
     if(player.vanished&&['Fire','Enter','KeyE','KeyZ'].includes(key))vanish(false)
     if(pressSystems(arena,key,player,ui,audio))return
     player.action(key,arena,ui,audio)
@@ -140,7 +136,9 @@ input=new Input(graphics.canvas,{
 
 let stance=null
 const map=new CityMap({
-  close:()=>leaveMap(false),
+  career,
+  close:()=>over?pause():leaveMap(false),
+  turn:id=>openPage(id,over),
   jump:target=>{
     // Asked before he lands, since nobody has him in sight right after that.
     const {cloak}=arena,costs=cloak?.seen
@@ -249,7 +247,6 @@ function changeScreen(next) {
   if(next==='playing'||next==='pause')window.addEventListener('beforeunload',protectRun)
   else window.removeEventListener('beforeunload',protectRun)
   ui.show(next,arena?.score,{haul:arena?.haul,last:career.last})
-  stats.show(next)
   if(next==='playing'){
     input.enable()
     previous=0
@@ -264,10 +261,20 @@ function changeScreen(next) {
   }
 }
 
-function openPage(id){
-  const menu=screen!=='playing'
+// The window, see window-tabs.js. Behind the map the city goes on, behind the other pages it
+// stands still. `menu` is whether the window lies over the pause page or the title page,
+// which then comes back when it closes.
+function openPage(id=page,menu=screen!=='playing'){
+  id=pageNamed(id)
+  if(!isOffered(id,arena))return
+  over=menu
+  if(arena)page=id
+  if(id==='map'){
+    if(screen==='pause')changeScreen('playing')
+    return openMap()
+  }
   pause()
-  ui.openPage(id,{arena,player,career,ui,menu,close:resume,play,restart:()=>start(mode)})
+  ui.openPage(id,{arena,player,career,ui,menu,close:resume,play,restart:()=>start(mode),turn:id=>openPage(id,menu)})
 }
 // Goes on with this city, or with a new one from the title page.
 async function play(then){
@@ -415,7 +422,7 @@ function begin(made){
   arena.difficulty=ui.settings.difficulty
   arena.career=career
   arena.perks?.refresh()
-  stats.bind(arena.score)
+  page='map'
   elapsed=0
   changeScreen('playing')
   if(graphics.software)simple()
@@ -489,7 +496,6 @@ function frame(now) {
   const steps=clock.advance(age,player.rate)
   simulate(steps,clock.dt)
   arena.score.tick(age)
-  stats.refreshPeople()
   const drawing=performance.now()
   if(!player.cleanView||map.visible)map.draw(arena,player)
   if(!map.visible)draw(rendering,age)

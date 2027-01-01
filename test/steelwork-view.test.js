@@ -5,7 +5,7 @@ import {ResidentBatch} from '../src/game/resident-batch.js'
 import {Effects} from '../src/game/effects.js'
 import {structureEffects} from '../src/game/effects-structure.js'
 import {rowOf} from '../src/game/steelwork-model.js'
-import {DESTRUCTION,Score} from '../src/game/score.js'
+import {DESTRUCTION} from '../src/game/score.js'
 
 // How structures are drawn, and what is seen when they break.
 
@@ -51,24 +51,4 @@ test('steam and water come out of what breaks, for a while',()=>{
 test('every category has a row in the statistics',()=>{
   for(const name of ['structure','crane','tankfarm','train','aircraft','boss'])assert.ok(Object.hasOwn(DESTRUCTION,rowOf(name)),name)
   for(const name of ['tank','machine',undefined,'constructor'])assert.ok(Object.hasOwn(DESTRUCTION,rowOf(name)),String(name))
-})
-
-test('the rows of the shores join the statistics once they count',async t=>{
-  const node=()=>({hidden:false,textContent:'',classList:{toggle(){}},setAttribute(){},querySelectorAll:()=>[{},{},{}],children:[{},{},{}]})
-  const nodes={},store={},old=['document','window','localStorage'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)])
-  const put=(key,value)=>Object.defineProperty(globalThis,key,{value,configurable:true,writable:true})
-  t.after(()=>{for(const [k,d] of old)if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]})
-  const board=Object.defineProperty(node(),'innerHTML',{set(html){this.children=[...html.matchAll(/data-stat="(\w+)"/g)].map(([,key])=>({...node(),key}))}})
-  put('document',{getElementById:id=>nodes[id]??=id==='tally-board'?board:node()})
-  put('window',{addEventListener(){}})
-  put('localStorage',{getItem:k=>store[k]??null,setItem(k,v){store[k]=v}})
-  const {Scoreboard}=await import('../src/stats.js'),score=new Score()
-  new Scoreboard().bind(score)
-  const shown=()=>board.children.filter(row=>!row.hidden).map(row=>row.key)
-  assert.ok(shown().includes('tower')&&!shown().includes('crane')&&!shown().includes('boss'))
-  score.destroy({kind:'crane'})
-  await null
-  await null
-  assert.ok(shown().includes('crane')&&!shown().includes('boss'))
-  assert.equal(JSON.parse(Object.values(store)[0]).crane,1)
 })

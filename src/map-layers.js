@@ -3,7 +3,7 @@ import {LANDS,onLand} from './game/world.js'
 import {crossingAt,crossings} from './game/navigation.js'
 import {arrow,blaze,carriage,circle,color,landing as lander,rect,road,stateColor,tornado,unit,walker} from './map-marks.js'
 import {SEA} from './map-paint.js'
-import {inView,pin} from './map-view.js'
+import {WIDE,inView,pin} from './map-view.js'
 
 // Everything of the map that moves or changes from one moment to the next. It is
 // drawn over the sheets of map-sheets.js in every picture.
@@ -50,7 +50,7 @@ export function drawBridge(c,b,view,k){
 }
 
 // Blocks without electricity, cut at the shores. Found anew only when the grid
-// says that something has changed.
+// says that something has changed. On a wide map the lamps of the districts tell it.
 const dimmed=new WeakMap()
 export function darkBlocks(power){
   if(!power?.cells)return []
@@ -160,7 +160,7 @@ export function drawDangers(c,arena,view,k,clock){
 }
 
 export function drawLayers(c,arena,view,k,clock,wide=false){
-  outage(c,arena,view)
+  if(view.r<=WIDE)outage(c,arena,view)
   flooded(c,arena.flood,view)
   for(const b of bridges(arena))drawBridge(c,b,view,k)
   trains(c,arena,view,k)

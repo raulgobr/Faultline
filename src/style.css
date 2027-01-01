@@ -822,9 +822,6 @@ kbd + kbd { margin-left: .3em }
   #hud #armor { bottom: calc(var(--bottom) + var(--dia) + 1.7rem) }
   #hud #mini { bottom: calc(var(--bottom) + var(--dia) + 3.5rem) }
 }
-@media (max-height: 475px) and (orientation:landscape) {
-  body[data-screen=playing] #tally:not(.review) { max-height: calc(90vh - clamp(72px,9vw,100px)) }
-}
 @media (prefers-reduced-motion: reduce) {
   #embers, #loading .slashes { display: none }
   .choice, .choice::before, .choice::after, .switch::before, .square, #reticle, #blade-grip { transition: none }
@@ -866,9 +863,6 @@ kbd + kbd { margin-left: .3em }
   transform-origin:left center;box-shadow:0 1px 3px #000b;
 }
 #armor-wait { left:calc(100% + 6px);color:#ffd28a;font-size:.86em;text-transform:none }
-#tally-board [data-stat=evacuated] { border-top:1px solid #85cbbb73;margin-top:.4em;padding-top:.45em }
-#tally-board [data-stat=evacuated].scored b { color:#87ead4 }
-#best-collapse { margin-top:.4em;color:#ffca69;font:600 .85em var(--mono);letter-spacing:.035em }
 @media(max-width:780px),(max-height:540px) {
   #armor-wait { font-size:10px }
   #meteor-mark {width:23px}

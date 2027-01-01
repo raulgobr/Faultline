@@ -9,14 +9,14 @@ const at=(x,z)=>({p:{x,y:0,z}})
 test('the legend names what is in the picture, and nothing that is elsewhere or gone',()=>{
   const unit=(kind,x,z,more)=>({kind,hp:50,...at(x,z),...more})
   const arena={bridges:[],response:{units:[unit('patrol',0,40),unit('tank',-700,-400),unit('engine',900,0,{hp:0}),unit('apc',20,20,{aboard:{}})]},
-    airtraffic:{planes:[{...at(0,1344)}]},landings:[at(60,300)],fx:{fires:[at(-20,-20)]},reactor:{state:'alarm',...at(590,-430)}}
+    repairs:{vans:[at(-700,-300)]},fx:{fires:[at(-20,-20)]},reactor:{state:'alarm',...at(590,-430)}}
   const places=[{kind:'petrol',x:-85,z:191},{kind:'ride',ride:{},x:-700,z:-380}]
-  const names=['you','police','army','crew','boat','fire','plane','petrol','ride','reactor','bridge','flood','dark','walker','tornado','burnt','ambulance']
+  const names=['you','goal','heart','van','ride','petrol','police','army','rescue','fire','bridge','dark','reactor','walker']
   const seen=region=>names.filter(name=>inLegend(name,{arena,view:views[region],places}))
-  assert.deepEqual(seen('central'),['you','police','fire','petrol'])
-  assert.deepEqual(seen('fort'),['you','army','ride'])
+  assert.deepEqual(seen('central'),['you','petrol','police','fire'])
+  assert.deepEqual(seen('fort'),['you','van','ride','army'])
   assert.deepEqual(seen('power'),['you','reactor'])
-  assert.deepEqual(seen('overview'),['you','police','army','boat','fire','plane','petrol','ride','reactor'])
+  assert.deepEqual(seen('overview'),['you','van','ride','petrol','police','army','fire','reactor'])
   arena.reactor.state='running'
   assert.ok(!inLegend('reactor',{arena,view:views.power,places}))
   assert.ok(!inLegend('something else',{arena,view:views.overview,places}))

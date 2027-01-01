@@ -1,5 +1,5 @@
 // The map in the hands of a gamepad: the left stick moves the marker, the cross goes
-// from button to button, the shoulder buttons turn from one view to the next.
+// from button to button, and the shoulder buttons turn to the other pages of the window.
 const FAST=380            // metres a second with the stick at the rim
 const $=id=>document.getElementById(id)
 
@@ -19,12 +19,7 @@ export function mapControls(map,steer){
       else map.go()
     },
     close:()=>map.callbacks.close(),
-    region(step){
-      const views=[...document.querySelectorAll('[data-map-region]')].filter(a=>a.getClientRects().length)
-      if(!views.length)return
-      const now=views.findIndex(a=>a.getAttribute('aria-pressed')==='true')
-      views[now<0?0:(now+step+views.length)%views.length].click()
-    },
+    region:step=>map.turn(step),
     steer:way=>steer($('city-map'),way)
   }
 }

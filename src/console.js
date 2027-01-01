@@ -1,23 +1,28 @@
 import {missionsTab} from './console-missions.js'
 import {upgradesTab} from './console-upgrades.js'
 import {sandboxTab} from './console-sandbox.js'
-import {icon} from './hud-icons.js'
+import {recordsTab,statsTab} from './stats.js'
 import {focusOn,reachable,showFocus,steer} from './hud-focus.js'
+import {fillHead,isOffered,pageBeside,pageNamed,pageOf} from './window-tabs.js'
 
-// The console: pages with tabs over the pause screen, opened by O, I and U.
+// Three pages of the window over the game: Career, Statistics and, in the free sandbox,
+// Sandbox. The fourth is the map, see window-tabs.js. The city stands still meanwhile.
 //
-// A tab is {id,title,key,render(root,context)} in a file of its own. render() fills
-// the empty `root` each time the tab is opened. `context` holds
+// A page shows one or more parts, each {id,title,render(root,context)} in a file of its own.
+// render() fills the empty `root` each time the page is opened. `context` holds
 //   arena, player   null on the title page, where no city is running
 //   career, ui
-//   close()         leaves the console and goes on playing
+//   close()         leaves the window and goes on playing
 //   restart()       leaves this city for a new one
 //   play(then)      the same, but starts a new city first when none is running.
 //                   Then calls then(arena,player)
-//   refresh()       renders the tab again, for example after a purchase. The focus
+//   refresh()       renders the page again, for example after a purchase. The focus
 //                   stays on the element with the same data-id, else on the same place
+// and for the console itself
+//   menu            whether a menu led here, which comes back when the window closes
+//   turn(page)      shows another page of the window, which may be the map
 //
-// What a tab is made of. All of it works with mouse, touch, arrow keys and gamepad,
+// What a part is made of. All of it works with mouse, touch, arrow keys and gamepad,
 // as long as whatever can be chosen is a button, an input or a select:
 //   .tab-grid    cards side by side, as many as there is room for
 //   .tab-card    one thing on offer: h4 or strong, p, and a .tab-row at its foot. Add `on` for
@@ -30,9 +35,10 @@ import {focusOn,reachable,showFocus,steer} from './hud-focus.js'
 //   .medal       <span class="medal" data-medal="none|bronze|silver|gold">Gold</span>. The word is for
 //                screen readers, everybody else sees a letter
 //   .tab-pips    levels: <span class="tab-pips"><i class="on"></i><i></i></span>
+//   .tab-numbers a list of words with a number each: <dl class="tab-numbers"><div><dt>Floors</dt><dd>12</dd></div></dl>
 //   h3           a heading between groups
-// `sampleTab` below uses every one of them. To see it, and a tab as it is:
-//   node tools/hud/run.mjs --out=<folder> --state=console,console-missions,console-upgrades,console-sandbox
+// `sampleTab` below uses most of them. To see it, and a page as it is:
+//   node tools/hud/run.mjs --out=<folder> --state=page-map,page-career,page-statistics,page-sandbox
 export const sampleTab={id:'sample',title:'Sample',key:'',
   render(root,{close,refresh}){
     root.innerHTML=`
@@ -57,56 +63,69 @@ export const sampleTab={id:'sample',title:'Sample',key:'',
   }
 }
 
-const tabs=[missionsTab,upgradesTab,sandboxTab]
-// Its switches belong to a city that is there.
-const needsCity=new Set([sandboxTab.id])
+const pages={career:[upgradesTab,missionsTab,recordsTab],statistics:[statsTab],sandbox:[sandboxTab]}
 const $=id=>document.getElementById(id)
-const fmt=new Intl.NumberFormat('en-US')
-export const pageOf=code=>tabs.find(tab=>code==='Key'+tab.key)?.id
+const heading=text=>Object.assign(document.createElement('h2'),{textContent:text})
+export {pageOf}
 
 export function makeConsole(sound){
-  const frame=$('console'),body=$('console-body'),bar=$('console-tabs')
-  let shown=null,given=null,goOn=null,offered=[]
-  bar.innerHTML=tabs.map(({id,title,key})=>`<button role="tab" id="tab-${id}" data-page="${id}" aria-controls="console-body">
-    ${icon(id)}<span>${title}</span><kbd>${key}</kbd></button>`).join('')
-  const buttons=[...bar.children]
+  const frame=$('console'),body=$('console-body'),head=frame.querySelector('.window-head')
+  const tabs=[...head.querySelectorAll('[data-page]')],tabOf=id=>tabs.find(tab=>tab.dataset.page===id)
+  let shown='',given=null,goOn=null,parts=[]
 
-  function draw(){
-    const {career}=given
-    $('console-points').hidden=!career
-    if(career)$('console-points').innerHTML=`<b>${fmt.format(career.points)}</b> points`
+  // A part that listens to the career sees that its box is empty, and stops.
+  function clear(){
+    for(const [,box] of parts)box.textContent=''
+    parts=[]
     body.textContent=''
-    shown.render(body,given)
+  }
+  // Every part has a box of its own, which stays while the page is open.
+  function build(){
+    clear()
+    parts=pages[shown].map(part=>{
+      const box=document.createElement('div')
+      box.className='tab-part'
+      box.dataset.part=part.id
+      if(pages[shown].length>1)body.append(heading(part.title))
+      body.append(box)
+      return [part,box]
+    })
+  }
+  function draw(){
+    fillHead(head,shown,given.arena,given.career)
+    for(const [part,box] of parts){
+      box.textContent=''
+      part.render(box,given)
+    }
   }
   function choose(id){
-    shown=offered.find(tab=>tab.id===id)??offered[0]
-    offered.forEach(tab=>{
-      const node=buttons[tabs.indexOf(tab)]
-      node.setAttribute('aria-selected',String(tab===shown))
-    })
-    body.setAttribute('aria-labelledby','tab-'+shown.id)
+    shown=id
+    body.setAttribute('aria-labelledby','tab-'+id)
+    build()
     draw()
     body.scrollTop=0
     focusFirst()
   }
-  // The words of a tab begin with its first button, not with the tabs themselves.
+  // The words of a page begin with its first button, not with the tabs themselves.
   function focusFirst(){
-    const first=reachable(body)[0]??buttons[tabs.indexOf(shown)]
+    const first=reachable(body)[0]??tabOf(shown)
     const steering=document.body.classList.contains('steering')
     first.focus({preventScroll:true})
     showFocus(steering)
   }
   function refresh(){
-    const before=document.activeElement,id=before?.dataset?.id,at=reachable(body).indexOf(before)
+    if(!shown)return
+    const before=document.activeElement,id=before?.dataset?.id,at=reachable(body).indexOf(before),{scrollTop}=body
     draw()
+    body.scrollTop=scrollTop
     const list=reachable(body)
     const same=id&&list.find(node=>node.dataset.id===id)||(at>=0?list[Math.min(at,list.length-1)]:null)
     same?.focus({preventScroll:true})
   }
   function hide(){
     if(!shown)return
-    shown=null
-    body.textContent=''
+    shown=''
+    clear()
     if(frame.open)frame.close()
   }
   // On with the game, or back to the title page when there is none.
@@ -118,19 +137,16 @@ export function makeConsole(sound){
   function back(){
     given.menu?hide():leave()
   }
-  function turn(step){
-    const now=offered.indexOf(shown)
-    choose(offered[(now+step+offered.length)%offered.length].id)
+  // The map is not in this dialog. Whoever opened the window knows how to get there.
+  function turn(id){
+    if(id===shown)return
+    if(given.turn)given.turn(id)
+    else if(pages[id])choose(id)
   }
 
-  bar.addEventListener('click',event=>{
-    const id=event.target.closest('[data-page]')?.dataset.page
-    if(!id)return
-    sound('click')
-    if(id!==shown.id)choose(id)
-  })
+  for(const tab of tabs)tab.onclick=()=>turn(tab.dataset.page)
   body.addEventListener('click',event=>{if(event.target.closest('button,input'))sound('click')})
-  $('console-close').onclick=()=>{sound('click');back()}
+  $('console-close').onclick=()=>back()
   frame.addEventListener('cancel',event=>event.preventDefault())
   // A browser may close it on its own, for example with the gesture to go back. The
   // word of it comes a little late, when the console may be open again.
@@ -144,31 +160,30 @@ export function makeConsole(sound){
         if(context.play){hide();context.play(then)}
         else{leave();then?.(context.arena,context.player)}
       }}
-      offered=tabs.filter(tab=>context.arena||!needsCity.has(tab.id))
-      tabs.forEach((tab,i)=>{buttons[i].hidden=!offered.includes(tab)})
-      $('console-back').textContent=context.menu?'Back to the menu':'Back to the game'
+      const page=pageNamed(id)
       if(!frame.open)frame.showModal()
-      choose(id)
+      choose(pages[page]&&isOffered(page,context.arena)?page:'career')
     },
     hide,
     // Arrow keys and gamepad: up, down, left, right, press, back, and next or
-    // previous for the tabs.
+    // previous for the pages.
     navigate(way){
       if(way==='back')return back()
-      if(way==='next'||way==='previous')return turn(way==='next'?1:-1)
-      const onBar=buttons.includes(document.activeElement)
-      if(onBar&&(way==='left'||way==='right')){
-        turn(way==='right'?1:-1)
-        return focusOn(buttons[tabs.indexOf(shown)])
+      const onBar=tabs.includes(document.activeElement),step={next:1,previous:-1,...onBar&&{right:1,left:-1}}[way]
+      if(step){
+        turn(pageBeside(head,shown,step))
+        if(shown&&onBar)focusOn(tabOf(shown))
+        return
       }
       if(steer(frame,way)&&way!=='press')sound('hover')
     },
-    // The key of the open tab leaves, the key of another one turns the page.
-    key(code){
-      const id=pageOf(code)
-      if(!id||!offered.some(tab=>tab.id===id))return false
-      if(id===shown.id)leave()
-      else choose(id)
+    // Tab leaves, and so does the key of the open page. That of another one turns to it.
+    // Returns false for keys that mean nothing here.
+    key(code,held=false){
+      const id=code==='Tab'?shown:pageOf(code)
+      if(!id||!isOffered(id,given.arena))return false
+      if(held)return true
+      id===shown?back():turn(id)
       return true
     }
   }

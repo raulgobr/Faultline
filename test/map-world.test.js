@@ -7,7 +7,6 @@ import {CityMap} from '../src/map.js'
 import {color,pictureOf} from '../src/map-marks.js'
 import {TINT} from '../src/hud-marks.js'
 import {darkBlocks} from '../src/map-layers.js'
-import {menuGroups} from '../src/map-places.js'
 import {Sheet,Watch} from '../src/map-sheets.js'
 import {paintWorld,streetsOf,survey} from '../src/map-paint.js'
 import {CLOSEST,aim,inView,views,zoom} from '../src/map-view.js'
@@ -54,14 +53,14 @@ const sheet=()=>{const c={canvas:{width:600},createRadialGradient:()=>({addColor
   return c}
 const all={left:WORLD.left-100,right:WORLD.right+100,top:WORLD.top-100,bottom:WORLD.bottom+100}
 
-test('the overview holds the whole world, each district and each bridge has its button and its view',t=>{
+test('the overview holds the whole world, each district has its button and its view, and so has each bridge',t=>{
   const {page,arena,player,map}=open(t)
   const {overview}=views
   assert.ok(inView(overview,WORLD.left,WORLD.top)&&inView(overview,WORLD.right,WORLD.bottom)&&overview.r<1980)
   const buttons=page.querySelectorAll('[data-map-region]')
   assert.deepEqual(buttons.map(b=>b.dataset.mapRegion).sort(),['overview',...quarters.map(q=>q.id)].sort())
   map.show(arena,player)
-  for(const b of buttons.slice(1)){
+  for(const b of buttons.filter(b=>b.dataset.mapRegion!=='overview')){
     const q=quarters.find(q=>q.id===b.dataset.mapRegion)
     assert.equal(b.textContent,q.name)
     b.click()
@@ -72,13 +71,14 @@ test('the overview holds the whole world, each district and each bridge has its 
     assert.ok(quarterAt(map.target.p.x,map.target.p.z)===q&&map.target.mode===(q.id==='central'?'air':'street'),q.id)
     assert.ok(inView(map.view,map.target.p.x,map.target.p.z),q.id)
   }
-  const links=page.querySelectorAll('[data-map-bridge]')
-  assert.equal(links.length,4)
-  for(const b of links){
-    b.click()
-    const at=crossings.find(c=>String(c.k)===b.dataset.mapBridge)
+  // A bridge is chosen on the map itself.
+  for(const at of crossings){
+    map.frame('overview')
+    map.draw(arena,player,true)
+    const {x,y}=map.markers.find(m=>m.bridge===at.k)
+    map.pick(x/map.size,y/map.size)
     assert.ok(map.region==='bridge'+at.k&&map.target.deck&&Math.hypot(map.target.p.x-at.x,map.target.p.z-at.z)<3)
-    assert.equal(b.querySelector('b').textContent,'Open')
+    assert.equal(page.getElementById('map-zone').textContent,at.name)
   }
 })
 
@@ -201,38 +201,28 @@ test('a sheet paints its rectangles once, those in the picture first and the res
   assert.deepEqual(plate.soiled.map(a=>a.right).sort((a,b)=>a-b),[-190,20])
 })
 
-test('the map points to Fort Calder and explains how to board a vehicle from its list',t=>{
-  const city={parked:[{area:'fort',kind:'jet'}]}
+test('whoever clicks on a vehicle is told how to board it',t=>{
   const jet={kind:'jet',name:'Fighter jet',p:vec(-755,2,-519),obj:{kind:'fighter',q:rot(0,-Math.PI/2)}}
-  const {page,arena,player,map,text}=open(t,{city,garage:[jet]})
+  const {page,arena,player,map,text}=open(t,{garage:[jet]})
   map.show(arena,player)
-  assert.match(text('adjusted'),/jets start at Fort Calder/)
+  assert.match(text('adjusted'),/Double-click/)
   map.frame('fort')
-  assert.match(text('adjusted'),/blue square/)
-  const menu=page.getElementById('map-place'),option=menu.options.find(item=>item.textContent==='Fighter jet · Fort Calder')
-  assert.ok(option)
-  menu.onchange({target:option})
-  assert.match(text('adjusted'),/press Z to board/)
+  map.draw(arena,player,true)
+  const {x,y}=map.markers.find(m=>m.place?.ride===jet)
+  map.pick(x/map.size,y/map.size)
+  assert.match(text('adjusted'),/press E to board/)
   page.querySelector('[data-landing="air"]').click()
   assert.match(text('adjusted'),/Choose Street/)
 })
 
-test('places of the districts are listed under their names, with a picture for their kind',t=>{
+test('places of the districts have a name from nearby, and a picture for their kind',t=>{
   const city={places:[{name:'Tank farm',x:-588,z:420,kind:'fuel',area:'refinery'},{name:'Radio mast',x:-745,z:-212,kind:'mast',area:'fort'},
     {name:'IRONSIDE DOCKS',x:-566,z:-38,kind:'district',area:'docks'},{name:'FISH MARKET',x:-600,z:0,kind:'market',area:'docks'},
     {name:'Control tower',x:20,z:560,kind:'tower',area:'airport'},{name:'Lantern Lane',x:562,z:-82,kind:'crowd',area:'oldtown'}]}
-  const {page,arena,player,map,text}=open(t,{city,garage:[{kind:'jet',name:'Fighter',p:vec(-40,2,640)},{kind:'boat',name:'Container ship',p:vec(-441,0,-60)}],
-    train:{stations:[{name:'UNION HALT',s:140,first:3}],trains:[],at:s=>vec(-28,9,s-120)}})
+  const {arena,player,map,text}=open(t,{city,train:{stations:[{name:'UNION HALT',s:140,first:3}],trains:[],at:s=>vec(-28,9,s-120)}})
   map.show(arena,player)
-  const groups=page.getElementById('map-place').querySelectorAll('optgroup')
-  const under=label=>groups.find(g=>g.label===label)?.textContent??''
-  assert.match(under('Cinder Point'),/Tank farm · Fuel/)
   // Nothing is said twice, and nothing is shouted.
-  assert.equal(under('Fort Calder').trim(),'Radio mast')
-  assert.equal(under('Ironside Docks').trim(),'Fish Market · Supermarket')
-  assert.equal(under('Lantern Quarter').trim(),'Lantern Lane')
-  assert.match(under('Breakwater'),/Union Halt · Train station/)
-  assert.match(under('Vehicles to drive'),/Fighter · Breakwater Field\s*Container ship · Ironside Docks/)
+  assert.deepEqual(map.places.map(p=>p.name).sort(),['Control tower','Fish Market','Fountain Plaza','Lantern Lane','Radio mast','Tank farm','Union Halt'])
   // The overview leaves them out, the district names them, and one click gets there.
   assert.ok(!map.markers.some(m=>m.place?.area))
   map.frame('airport')
@@ -254,7 +244,6 @@ test('places of the districts are listed under their names, with a picture for t
     ['crowd','Opera','meridian','opera'],['place','Museum','meridian','museum'],['crowd','Arena','meridian','arena'],
     ['crowd','Breakwater International','concourse','plane'],['seat','Airport station','concourse','stop'],['place','Mountain rescue','highmoor','hospital'],
     ['crowd','General store','pinewood','market'],['place','Ski jump','highmoor','flag'],['crowd','Camp Pinewood','pinewood','tent']])assert.equal(pictureOf(kind,name,area),picture,name)
-  assert.deepEqual(menuGroups([]),[])
 })
 
 test('what a mission points at is marked, and stays on the rim of the radar',t=>{
@@ -295,8 +284,11 @@ test('blocks without power are dark, and found again only when the grid changes'
   assert.ok(darkBlocks(power)===list)
   const {arena,player,map,page}=open(t,{power})
   map.show(arena,player)
-  assert.equal(page.querySelector('[data-when="dark"]').hidden,false)
-  assert.equal(page.querySelector('[data-when="flood"]').hidden,true)
+  // From far away the color of a district says it.
+  const entry=page.querySelector('[data-when="dark"]')
+  assert.equal(entry.hidden,true)
+  map.frame('central')
+  assert.equal(entry.hidden,false)
 })
 
 test('the flood covers the streets that are under water and leaves the hills dry',t=>{
