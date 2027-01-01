@@ -1,11 +1,12 @@
 // The five lines on which the city hangs. Each has one heart, which stays dead for the
-// run, and a branch in every district that is named below. A branch can be repaired.
+// run, and a branch in every district that is named below. A branch can be repaired. Its
+// lamp has the same color and sign in the street, on the map and on the screen.
 export const LINES=[
-  {id:'power',name:'Power',heart:'the switchyard at Dynamo Flats'},
-  {id:'water',name:'Water',heart:'Stillwater Dam'},
-  {id:'fuel',name:'Fuel',heart:'the tanks at Cinder Point'},
-  {id:'roads',name:'Roads',heart:'the four harbor bridges'},
-  {id:'command',name:'Command',heart:'the radar and the radio mast of Fort Calder'}
+  {id:'power',name:'Power',icon:'bolt',color:0xffc24a,heart:'the switchyard at Dynamo Flats'},
+  {id:'water',name:'Water',icon:'drop',color:0x4aa8ff,heart:'Stillwater Dam'},
+  {id:'fuel',name:'Fuel',icon:'pump',color:0xff6a3a,heart:'the tanks at Cinder Point'},
+  {id:'roads',name:'Roads',icon:'road',color:0xdfe6ee,heart:'the four harbor bridges'},
+  {id:'command',name:'Command',icon:'dish',color:0xb58cff,heart:'the radar and the radio mast of Fort Calder'}
 ]
 export const lineOf=id=>LINES.find(line=>line.id===id)
 
