@@ -1,15 +1,17 @@
 import {vec,rot,quat,part,link,ID,MAT as M,TOOLS, CYAN, TAU, damp, clamp} from './common.js'
 import {Batch} from './geometry.js'
-import {RotaryGun} from './gun.js'
+import {RotaryGun,hotSteel} from './gun.js'
 import {MeleeModels} from './melee-models.js'
 import {ShotgunModel} from './shotgun-model.js'
 import {SLOT as SHOTGUN} from './shotgun.js'
 import {ChargesModel} from './charges-model.js'
 import {SLOT as CHARGES} from './charges.js'
+import {SLOT as CUTTER} from './cutter.js'
 
 const Z=rot(Math.PI/2)
 const rubber=0x161b1f, iron=0x41494e,carbon=0x272e33, steel=0x848d90, silver=0xacaea6, paint=0xad692d
 const copper=0xa26948, light=0x00ff00
+const ember=0x3d1108        // what is left of a lamp while the cutter has to cool
 const lamp=M.PANEL
 
 // A device built from articulated components in camera space. The rails
@@ -113,6 +115,8 @@ function casing() {
   add(grip,-.116,.065,-.124,.016,.036,.035,carbon)
   add(grip,0,.128,-.326,.051,.041,.046,carbon)
   add(grip,0,.153,-.326,.008,.016,.012,light,lamp)
+  // The front end, which glows when the cutter gets hot.
+  for(const a of [...grip,...rails])if(a.p.z<-.38&&(a.shape==='barrel'||a.color===paint))a.muzzle=true
   return {grip,coils,rails,meter}
 }
 export class Device {
@@ -145,7 +149,8 @@ export class Device {
   }
   update(dt,t,aspect,player,arena) {
     const held=!!arena.held,tool=player.weapon
-    const lightColor=held?CYAN:TOOLS[tool].color
+    const heat=!held&&tool===CUTTER?arena.cutterHeat??0:0,spent=heat>0&&arena.cutterHot
+    const lightColor=held?CYAN:spent?ember:TOOLS[tool].color
     if(this.last!==tool)this.drop=.109
     this.last=tool
     const sprint=clamp(player.velocity.length()/48,0,1)
@@ -186,18 +191,21 @@ export class Device {
       this.charges??=new ChargesModel()
       return this.charges.draw(batch,origin,q,arena,aspect)
     }
-    const draw=(items,shift=0,count=items.length)=>{
+    const hot=heat>.05&&hotSteel(heat)
+    const draw=(items,shift=0,count=items.length,tint=lightColor)=>{
       const pos=vec(0,0,shift).applyQuaternion(q).add(origin)
       for(let i=0;i<items.length;i++){
-        const a=items[i]
+        const a=items[i],glows=hot&&a.muzzle
         batch.add(a.shape,a.p.clone().applyQuaternion(q).add(pos),a.s,quat().multiplyQuaternions(q,a.q),
-          a.color===light?(i<count?lightColor:rubber):a.color,i<count?a.mat:M.WIRE,a.param)
+          glows?hot:a.color===light?(i<count?tint:rubber):a.color,i<count?a.mat:M.WIRE,glows?3+(a.param&8):a.param)
       }
     }
     draw(this.grip)
     draw(this.coils,.15*this.recoil)
     draw(this.rails,this.recoil*.62-.055*this.shift)
-    draw(this.meter,0,Math.round((1-arena.cooldowns[tool]/(TOOLS[tool].cooldown||1))*this.meter.length))
+    // Full means ready. The cutter loses one lamp after the other and gets them back as it cools.
+    const ready=heat?1-heat:1-arena.cooldowns[tool]/(TOOLS[tool].cooldown||1)
+    draw(this.meter,0,Math.round(ready*this.meter.length),spent?TOOLS[tool].color:lightColor)
     return batch
   }
 }

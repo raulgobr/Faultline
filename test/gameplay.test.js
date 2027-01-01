@@ -92,16 +92,16 @@ test('the 50 mm gun strikes a projecting column and overheats on sustained fire'
   run(17,4,true)
   assert.ok(!bay.alive)
   player.dir.copy(UP)
-  run(225,4,true)
+  run(470,4,true)
   assert.ok(a.overheat>0)
   const rounds=()=>events.filter(x=>x==='auto').length
-  assert.equal(rounds(),30)
+  assert.equal(rounds(),60)
   run(30,4,true)
-  assert.equal(rounds(),30)
+  assert.equal(rounds(),60)
   run(160)
   assert.equal(a.overheat,0)
   run(1,4,true)
-  assert.equal(rounds(),31)
+  assert.equal(rounds(),61)
 })
 
 test('one shot or cosmetic damage warrants a delayed patrol, even prolonged empty fire cannot summon the military',t=>{

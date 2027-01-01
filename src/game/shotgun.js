@@ -16,7 +16,8 @@ import {ShellPool} from './shotgun-shells.js'
 import {MUZZLE,PORT,onScreen} from './shotgun-model.js'
 
 export const SLOT=8
-export const PELLETS=9,RANGE=70
+// What one shell holds, and how many of them make a full blast.
+export const LOAD=18,PELLETS=9,RANGE=70
 // Metres off the line of aim at one metre: three degrees from rim to rim.
 export const CONE=Math.tan(Math.PI/120)
 // Seconds after the shot at which the fore-end moves and the case flies out.
@@ -88,9 +89,9 @@ export function fireShell(arena,origin,dir){
 // All pellets are traced before any of them does damage, so that the solver's
 // broad phase is brought up to date only once.
 function trace(arena,gun,origin,dir){
-  const groups=[],turn=arena.random()*TAU,skip=arena.held,pellets=arena.perks?.pellets??PELLETS
-  for(let i=0;i<pellets;i++){
-    const r=CONE*Math.sqrt((i+arena.random()*.98)/pellets),angle=turn+i*GOLDEN
+  const groups=[],turn=arena.random()*TAU,skip=arena.held
+  for(let i=0;i<LOAD;i++){
+    const r=CONE*Math.sqrt((i+arena.random()*.98)/LOAD),angle=turn+i*GOLDEN
     const way=dir.clone().addScaledVector(gun.side,Math.cos(angle)*r).addScaledVector(gun.up,Math.sin(angle)*r).normalize()
     const hit=arena.physics.ray(origin,way,RANGE,skip,true),reach=hit?.dist??RANGE
     if(intercept(arena,origin,way,reach,0))continue
@@ -149,8 +150,8 @@ function chipsOf({hit,count},share){
 }
 
 // --- walls ----------------------------------------------------------------------
-// The first close blast takes the windows and pits the wall, the next one
-// brings the bay down. Columns only lose their skin for a long time.
+// A close blast brings the bay down, one from further off takes the windows and pits
+// the wall. Columns lose their skin first.
 function wall(arena,g,share,normal){
   const {hit}=g,{obj}=hit,bay=bayAt(hit),indoors=arena.inside?.tower===obj
   if(hit.fitting&&breaks(hit.fitting))return inside(arena,g,share)

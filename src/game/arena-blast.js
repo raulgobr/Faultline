@@ -12,6 +12,7 @@ import { breaks } from './indoor-pieces.js'
 import { openStacks } from './areas/docks-stacks.js'
 import { adrift,graspUnits } from './well-units.js'
 import { remember } from './score.js'
+import { onArmor,onSteel,sweep } from './cutter.js'
 
 // One car blowing up beside another lifts it no faster than this.
 const carLift=5.5
@@ -21,17 +22,15 @@ export function cut(arena,hit,dir){
   arena.emit('spark',p.clone(),1.1,hit.normal)
   if(obj.kind==='bridge')return bridgeShot(arena,hit,'cut',dir)
   if(obj.kind==='boat')return boatShot(arena,hit,'cut',dir)
-  if(obj.kind==='structure')return arena.structures?.shot(hit,'cut',dir)
-  if (obj.military) {
-    arena.response?.damage(obj,p,30*(arena.perks?.cutter??1)**.5,dir)
-    return
-  }
+  if(obj.kind==='structure')return arena.structures?.shot(hit,onSteel(obj),dir)
+  if (obj.military) return onArmor(arena,obj,p,dir)
   if (hit.fitting && arena.indoors.strike(hit,dir,1.6)) return
   if (obj.kind==='tower') {
     const tiles=hit.tile?.alive?[]:fracture(obj,p,4.6,dir)
     arena.exactHit(hit,tiles)
     // An upgraded beam goes on into the bays behind it.
     for(let i=arena.perks?.cutter??1;i>1&&tiles.length;i--)tiles.push(...fracture(obj,p,4.6,dir))
+    if(arena.perks?.sweep&&tiles.length)tiles.push(...sweep(arena,obj,tiles[0],hit,dir))
     arena.wound(obj,tiles,p,'cut')
   } else if (obj.kind==='falling') {
     obj.damage?.(p,2.6,dir)
@@ -95,9 +94,9 @@ export function advanceWells(arena,dt){
       }
     }
     const tightening = clamp((well.life-well.age)*2.2,0,1)
-    graspUnits(arena,p,strong,dt)
+    graspUnits(arena,well,strong,dt)
     for (const a of arena.active) {
-      if (a.military&&!adrift(arena,a) || a===arena.held || a.p.distanceToSquared(p)>far) continue
+      if (a.military&&!adrift(arena,a,well) || a===arena.held || a.p.distanceToSquared(p)>far) continue
       const offset = p.clone().sub(a.p)
       const distance = offset.length()
       offset.normalize()

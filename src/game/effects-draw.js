@@ -5,6 +5,7 @@ import {hue} from './effects-lights.js'
 import {SLOT as SHOTGUN} from './shotgun.js'
 import {MUZZLE,onScreen} from './shotgun-model.js'
 import {drawShells} from './effects-shotgun.js'
+import {drawEmbers,drawGrip,drawRay} from './effects-tools.js'
 
 const dimensions=vec(),state=quat(),axis=vec(),mid=vec(),temp=vec(),muzzle=vec(),turn=quat()
 
@@ -57,11 +58,7 @@ export function tracer(fx,shot,view,from=null){
 function drawTools(fx,arena,view,player,right){
   const {glow,opaque}=fx,soft=fx.software
   if(arena.beam){
-    beam(glow,muzzle,arena.beam,.028,0xffede5,1,31,3)
-    beam(glow,muzzle,arena.beam,.082,0xff390c,.41)
-    beam(glow,muzzle,arena.beam,.17,0xff290a,.087)
-    billboard(glow,arena.beam,soft?4.2:1.1,0xff4a14,GLOW,.83,0,1,0,0,5)
-    fx.lit.add(arena.beam,34,hue.RED,18)
+    drawRay(fx,arena,muzzle)
   }
   if(player.tether){
     const a=temp.set(-.36,-.67,-.39).applyQuaternion(view.q).add(view.eye)
@@ -95,6 +92,7 @@ function drawWell(fx,field){
   if(soft)billboard(glow,field.p,d*29,0x9a52ff,GLOW,.097+beat*.24)
   billboard(glow,field.p,d*(soft?33:24),final?0xe2fcff:0xcf93ff,FLARE,(.41+beat*.45)*(soft?1:.5),.243,.29)
   if(final)billboard(glow,field.p,12*beat+3,0x95edff,CORE,.8)
+  if(field.caught?.size)drawGrip(fx,field)
   const power=315*(d+beat*.63)
   fx.lit.add(field.p,power*1.5,final?hue.BLUE:hue.VIOLET,-power)
 }
@@ -130,6 +128,7 @@ export function drawWeapons(fx,arena,view,player,camera){
   }
   drawTools(fx,arena,view,player,camera.right)
   if(arena.shotgun)drawShells(fx.opaque,arena.shotgun.shells,arena.time,view.eye)
+  drawEmbers(fx,arena,player,muzzle)
   for(const shot of arena.projectiles){
     if(shot.kind==='auto'||shot.kind==='shell')tracer(fx,shot,view,shot.mounted||shot.heavy?null:muzzle)
     else drawShot(fx,shot)

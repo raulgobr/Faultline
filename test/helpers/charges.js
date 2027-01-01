@@ -30,7 +30,8 @@ export function demolition({perks=null,areas=false}={}){
     player.dir.subVectors(at,eye).normalize()
     live(1,null,true)
     live(Math.ceil(TOOLS[player.weapon].cooldown/dt)+1)
-    return charges.list.at(-1)
+    // The list is in the order in which they go off.
+    return charges.list.reduce((last,c)=>!last||c.n>last.n?c:last,undefined)
   }
   return {arena,charges,player,heard,live,click}
 }

@@ -17,8 +17,8 @@ function material(hit){
   return 'concrete'
 }
 
-// Metres in front of the eyes, longer with the upgrade.
-export const reachOf=(arena,tool)=>tool.reach*(arena.perks?.reach??1)
+// Metres in front of the eyes.
+export const reachOf=(arena,tool)=>tool.reach
 
 // Both the reticle and the blade stop at the first solid. A downswing
 // passes through a series of adjacent directions on the simulation clock,
@@ -103,7 +103,7 @@ function followSwing(arena,m,tool,eye,dir,previous){
   if(m.struck||m.phase<.35||previous>.61)return
   // At maximum reach, the swept gap between samples stays under 16 cm.
   const lo=clamp((previous-.35)/.26,0,1),hi=clamp((m.phase-.35)/.26,0,1)
-  const n=Math.max(1,Math.ceil((hi-lo)*24))
+  const n=Math.max(1,Math.ceil((hi-lo)*36))
   for(let i=0;i<=n;i++){
     const u=lo+(hi-lo)*i/n,t=(u-.5)*2
     const yaw=m.kind==='axe'?.064*t:(m.variant==='reverse'?1:-1)*t*.79

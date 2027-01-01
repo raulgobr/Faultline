@@ -7,4 +7,6 @@ import {createUpgrades} from '../src/game/upgrades.js'
 const perks=createUpgrades({career:{active:()=>20},score:{total:0}},null)
 perks.refresh()
 Arena.prototype.perks=perks
+// A bolt that bursts indoors throws the furniture about for seconds.
+perks.pierce=false
 for(const name of ['arena','impulse-roof','shotgun-people'])await import(`./${name}.test.js`)

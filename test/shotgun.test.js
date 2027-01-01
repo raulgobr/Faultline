@@ -5,7 +5,7 @@ import {Crowd} from '../src/game/crowd.js'
 import {Score} from '../src/game/score.js'
 import {Physics,stepSize} from '../src/game/physics.js'
 import {SHOT_OUT,MAT,TOOLS,vec} from '../src/game/common.js'
-import {energyAt,PELLETS,RANGE,SLOT} from '../src/game/shotgun.js'
+import {energyAt,LOAD,PELLETS,RANGE,SLOT} from '../src/game/shotgun.js'
 import {solidWall} from '../src/game/wall-bite.js'
 import {vehicleShapes} from '../src/game/automotive.js'
 
@@ -61,16 +61,16 @@ test('the shotgun is the ninth tool and has its own key',async()=>{
   assert.ok(!TOOLS[SLOT].reach)
 })
 
-test('nine pellets fill a cone of three degrees without leaving it',()=>{
+test('all pellets fill a cone of three degrees without leaving it',()=>{
   const {step,rays}=range()
   step(1,true)
-  assert.equal(rays.length,PELLETS)
+  assert.equal(rays.length,LOAD)
   const off=rays.map(r=>r.dir.angleTo(ahead)*180/Math.PI)
   assert.ok(off.every(a=>a<=1.5001),'the widest pellet is '+Math.max(...off).toFixed(2)+' degrees off')
   assert.ok(Math.max(...off)>1.2&&Math.min(...off)<.55)
   assert.ok(rays.every(r=>r.max===RANGE))
   // No two of them take the same way.
-  for(let i=0;i<PELLETS;i++)for(let j=0;j<i;j++)assert.ok(rays[i].dir.distanceTo(rays[j].dir)>.002)
+  for(let i=0;i<LOAD;i++)for(let j=0;j<i;j++)assert.ok(rays[i].dir.distanceTo(rays[j].dir)>.002)
 })
 
 test('energy is full up close and mostly gone at the end of the range',()=>{
@@ -158,15 +158,15 @@ test('people are hit once per shot, harder up close and with more pellets',()=>{
     if(z===18.5)assert.equal(of('contact').length,1)
     powers.push(all)
   }
-  assert.ok(powers[0]>6&&powers[0]<7.5,'close '+powers[0])
+  assert.ok(powers[0]>12&&powers[0]<15,'close '+powers[0])
   assert.ok(powers[0]>powers[1]*1.35&&powers[1]>=powers[2],powers.join(' '))
 })
 
-test('the first blast shoots the windows out, the second opens the bay',t=>{
+test('a blast from afar shoots the windows out, a close one opens the bay',t=>{
   const {arena,shoot,events}=city(t)
   let found=null
   for(const b of arena.city.towers){
-    const origin=vec(b.x+1.3,b.base+4*4+1.9,b.z+b.d*.5+5)
+    const origin=vec(b.x+1.3,b.base+4*4+1.9,b.z+b.d*.5+26)
     const hit=arena.physics.ray(origin,vec(0,0,-1),30)
     if(hit?.obj===b&&hit.tile&&hit.part?.mat>=MAT.FACADE&&hit.part.mat<MAT.ROOF){found={b,origin,hit};break}
   }
@@ -178,8 +178,8 @@ test('the first blast shoots the windows out, the second opens the bay',t=>{
   assert.ok(events.some(e=>e.kind==='shatter')&&events.some(e=>e.kind==='pierce'))
   assert.ok(arena.score.total>0)
   const load=row.load
-  shoot(origin,dir)
-  assert.ok(!tile.alive,'two close blasts open a bay')
+  shoot(origin.setZ(b.z+b.d*.5+5),dir)
+  assert.ok(!tile.alive,'a close blast opens a bay')
   assert.ok(row.load<load&&!b.failure)
 })
 
@@ -208,7 +208,7 @@ test('the wall between two windows is torn, the glass itself takes no marks',t=>
   assert.equal(marks(seen.glass,.15),0)
 })
 
-test('a column keeps standing after five blasts',t=>{
+test('a column keeps standing after two close blasts',t=>{
   const {arena,shoot}=city(t)
   let found=null
   for(const b of arena.city.towers){
@@ -221,12 +221,12 @@ test('a column keeps standing after five blasts',t=>{
     if(found)break
   }
   assert.ok(found)
-  shoot(found.origin,vec(0,0,-1),5)
+  shoot(found.origin,vec(0,0,-1),2)
   assert.ok(found.tile.alive)
   assert.ok(found.tile.parts.some(a=>a.pitting))
 })
 
-test('a car takes about five close shots, and loses its windows and a tyre on the way',t=>{
+test('a car takes three close shots, and loses its windows and a tyre on the way',t=>{
   const {arena,shoot}=city(t)
   let car,line,wheel,from,low
   for(car of arena.cars){
@@ -244,13 +244,13 @@ test('a car takes about five close shots, and loses its windows and a tyre on th
   const high=wheel.p.y,wide=wheel.s.y
   shoot(from,low)
   assert.ok(wheel.p.y<high&&wheel.s.y>wide,'the tyre is flat')
-  assert.ok(car.damage>.1&&car.damage<.3)
+  assert.ok(car.damage>.2&&car.damage<.6,'damage '+car.damage)
   shoot(line.origin,car.p.clone().add(vec(0,.35,0)).sub(line.origin).normalize())
   assert.ok(glass.param>2.2||glass.mat!==MAT.GLASS)
   assert.ok(car.fuse===undefined)
   let shots=2
   while(car.fuse===undefined&&shots<9){shoot(line.origin,car.p.clone().sub(line.origin).normalize());shots++}
-  assert.ok(shots>=4&&shots<=6,shots+' shots')
+  assert.ok(shots===3,shots+' shots')
 })
 
 test('pellets leave holes in the paint, right on the mesh that is drawn',t=>{

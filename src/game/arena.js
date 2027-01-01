@@ -106,6 +106,8 @@ export class Arena {
     this.meteors = []
     this.beam = this.held = null
     this.heat = this.overheat = 0
+    this.cutterHeat = 0             // see cutter.js
+    this.cutterHot = false
     this.cutDelay = 0
     this.cooldowns = TOOLS.map(()=>0)
     this.waitForRelease = false

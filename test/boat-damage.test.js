@@ -91,7 +91,8 @@ test('the machine gun needs many rounds for a ferry and fewer for a launch',t=>{
 test('the arc cutter burns through a hull and never frees it from its course',t=>{
   const {arena,run}=harbour(t),boat=arena.boats[FERRY]
   for(let i=0;i<120;i++){
-    const {origin,dir}=shore(boat)
+    // Its beam does not reach the fairway from the shore.
+    const origin=boat.p.clone().add(vec(20,6,-60)),dir=boat.p.clone().setY(WATER+1.4).sub(origin).normalize()
     arena.step(dt,{origin,dir,weapon:1,fire:true})
   }
   assert.ok(broken(boat)>20&&!boat.active&&boat.body.isKinematic())

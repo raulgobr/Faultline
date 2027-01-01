@@ -96,7 +96,7 @@ test('the first stroke hits one person, then the return stroke can reach the nex
 test('empty sweeps, including a vertical sight line, respect weapon reach and direction',()=>{
   const {arena,crowd,step,contact}=fixture()
   const back=crowd.add(vec(0,.02,22.64))
-  const far=crowd.add(vec(0,.02,18.64))
+  const far=crowd.add(vec(0,.02,16.9))
   for(const tool of [5,6,7]){
     assert.ok(!bladeRay(arena,eye,dir,TOOLS[tool].reach))
     step(tool,63,true)

@@ -155,6 +155,12 @@ const weapons={
     s.sweep('air',1790,185,.34,.48,.018)
     s.sweep('bass',0,0,.5,.49,.032)
   }},
+  // The beam of the cutter goes out, and the hot muzzle lets off steam.
+  cutterHiss:{...own,fade:1.1,play(s){
+    s.sweep('triangle',620,88,.13,.2)
+    s.sweep('air',7400,4300,.3,.62,0,.012,.5)
+    s.sweep('air',4200,2100,.36,1.55,.04,.05,.8)
+  }},
   // Eight rounds a second need few sources each. The street supplies the
   // rest of the report.
   auto:{...own,gate:.081,sources:2,send:.45,favour:{depth:.55,hold:.05},play(s){

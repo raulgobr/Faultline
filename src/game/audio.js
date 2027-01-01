@@ -311,7 +311,7 @@ export class AudioFX {
     this.world.hands(this,this.loops,arena,player,t)
     this.steps.step(this,arena,player,t)
     this.mix.hood(this.breath.step(this,player,t),t)
-    tools(this.loops,{t,beam,held,melee:arena?.melee})
+    tools(this.loops,{t,beam,held,melee:arena?.melee,heat:arena?.cutterHeat})
     this.music.step(this,arena,player,t)
   }
   wreckage(arena,t){

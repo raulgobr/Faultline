@@ -30,7 +30,7 @@ test('G002 cold, short and hot shot groups all fit the projected sight at differ
     return radius
   }
   const short=step()
-  for(let i=0;i<22;i++)step()
+  for(let i=0;i<44;i++)step()
   const hot=step()
   assert.ok(hot>short*2)
   a.time+=.4
