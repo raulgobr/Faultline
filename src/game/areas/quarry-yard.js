@@ -2,7 +2,7 @@ import {vec,rot,part,link,placed,ID,TAU,MAT as M} from '../common.js'
 import {HALL,clad,plainRoof,skin} from './power-buildings.js'
 import {piece,stone} from './quarry-models.js'
 import {hull,sheet,STEEL,DARK,WARN} from './quarry-plant.js'
-import {CEMENT,CRATE,FLOOR,HUT,PIT,SHELTER,WORKS} from './quarry-plan.js'
+import {CEMENT,CRATE,FLOOR,HUT,LOADED,PIT,SHELTER,WORKS} from './quarry-plan.js'
 
 // What else stands in the pit and in the works: the store of explosives behind its berm,
 // the shelter, the machines that have a break, buildings, the weighbridge, lamps, signs,
@@ -21,7 +21,7 @@ function machines(kit){
   machine(kit,'Drill rig','drill',972.5,10.02,-1590,quarter,21,170,[hull(0,1.5,.4,2.9,2.6,4.2),hull(0,5.8,-2.35,.8,11,.8)])
   // Whoever takes the dozer finds it beside the haul road, its nose to the pit.
   kit.vehicle('dozer',959,-1483,Math.PI*.16)
-  kit.vehicle('dumper',951,-1450,0)
+  for(const a of LOADED)kit.vehicle('dumper',a.x,a.z,a.yaw)
   // One silo truck fills up, the other one waits by the gate, its nose to the silos.
   const {x,z,pitch}=CEMENT.silos,half=rot(0,Math.PI)
   const truck=(id,dz,color,dx=0,q=ID)=>({id,on:[],whole:true,joint:0,mass:17,hp:150,parts:[piece('qrTanker',color,{x:dx,z:dz,q})],

@@ -7,13 +7,15 @@ import {Plumes} from './wildfire-plumes.js'
 import {harm} from './wildfire-harm.js'
 import {Town} from './wildfire-town.js'
 import {Watch} from './wildfire-watch.js'
+import {Country} from './country.js'
 
 // Fire in the open country: grass, crops and trees burn, the wind carries it on.
 // A system of systems.js: arena.wildfire. wildfire-land.js knows what can burn,
 // wildfire-front.js how the flames go from square to square, wildfire-causes.js
 // what starts them, wildfire-town.js what happens where houses begin,
 // wildfire-harm.js whom the heat reaches, and wildfire-watch.js is the answer of
-// the rangers. Without a fire nothing here costs time.
+// the rangers. Without a fire nothing here costs time. The roads of the country and the
+// power line in the wood are in country.js, which has its turn from here.
 //
 //   cells        one byte per point of the grid of terrain.js, by rows from north
 //                to south: 0 whole .. 255 burnt out. `revision` counts the changes.
@@ -46,6 +48,7 @@ export class Wildfire{
     this.plumes=new Plumes(this)
     this.town=new Town(this)
     this.watch=new Watch(this)
+    this.country=arena.country=new Country(arena)
     this.revision=0
     this.changed=false
     this.wetness=arena.weather?.rain??0
@@ -116,6 +119,8 @@ export class Wildfire{
       if(d<size&&this.random()<.55*this.dry)lit+=this.catch(m,paid)
     }
     if(!lit&&best>=0)lit=this.catch(best,paid)
+    // For whoever wants to know where the player has lit it: see operations-country.js.
+    if(lit&&paid)this.arena.emit('woodLit',at.set(p.x,0,p.z).clone(),lit)
     return lit
   }
   catch(k,paid){
@@ -210,6 +215,7 @@ export class Wildfire{
     if((this.next-=dt)<=0){
       this.next+=.5
       strays(this)
+      this.country.look(.5)
       // Wet ground dries and burnt fences fall over after the last flame as well.
       if(!this.active&&!this.plumes.list.length&&!this.watch.busy&&!this.front.pools&&!this.town.alight.length)return
       this.look(.5)
@@ -280,7 +286,7 @@ export class Wildfire{
     this.watch.dispose()
     this.front.count=this.front.glowing=this.brands.length=0
     this.plumes.list.length=0
-    this.player=null
+    this.arena.country=this.country=this.player=null
   }
 }
 export {FUELS,SOAKED}

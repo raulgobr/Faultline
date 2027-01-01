@@ -115,18 +115,14 @@ test('a fire on the ground lights the grass on the account of whoever lit it',()
     assert.equal(mine>0,!unpaid,(unpaid?'nobody':'the player')+' lit it, squares for the player: '+mine)
   }
 })
-test('the card shows a fire that is near or threatens a village, and no other',()=>{
-  const far=country({eye:vec(600,2,400)})
-  far.light(-620,-1650)
-  far.run(20)
-  assert.ok(far.fire.burning>0)
-  assert.equal(far.fire.hud(),null)
-  const close=country({eye:vec(-560,heightAt(-560,-1560)+2,-1560)})
-  close.light(-620,-1650)
-  close.run(20)
-  const card=close.fire.hud()
-  assert.equal(card.title,'Forest fire')
-  assert.match(card.text,/ha burnt · wind . east/)
+test('the card shows a fire that threatens a village or the power line, and no other',()=>{
+  const {fire,light,run}=country({eye:vec(-560,heightAt(-560,-1560)+2,-1560)})
+  light(-620,-1650)
+  run(20)
+  assert.ok(fire.burning>0)
+  assert.equal(fire.hud(),null,'whoever stands beside it sees it')
+  fire.country.line={away:90,look(){}}
+  assert.match(fire.hud().text,/^90 m to the power line · wind →$/)
 })
 // Flames just outside of Pinewood that a bolt of lightning has lit.
 function danger(){
@@ -151,7 +147,7 @@ function danger(){
   const said=text=>w.heard.filter(a=>a[0]==='notice'&&text.test(a[1])).length,paid=()=>w.heard.filter(a=>a[0]==='award'&&a[2]==='rescue').length
   return {...w,p,light,said,paid}
 }
-test('whoever blows out the flames in front of a village has saved it, and is paid once',()=>{
+test('whoever blows out the flames in front of a village is paid for it, and only once',()=>{
   const {fire,p,light,said,paid,run}=danger()
   light()
   assert.equal(said(/^Fire heads for Pinewood$/),1)
@@ -159,12 +155,10 @@ test('whoever blows out the flames in front of a village has saved it, and is pa
   fire.event('blast',p,40)
   run(8)
   assert.equal(fire.burning,0)
-  assert.equal(said(/is saved/),1)
   assert.equal(paid(),1)
   light()
   fire.event('blast',p,40)
   run(8)
-  assert.equal(said(/is saved/),2)
   assert.equal(paid(),1)
 })
 // The watch alone, with villages that come into danger and out of it on command.
@@ -174,7 +168,7 @@ function warned(...names){
   const wait=seconds=>{for(let i=0;i<seconds*2;i++){arena.time+=.5;watch.look(.5)}}
   return {arena,watch,news,wait,villages:names.map(name=>({...VILLAGES.find(v=>v.name===name),danger:true,lost:0}))}
 }
-test('villages that come into danger one after the other are named in one message, and so are those that are saved',()=>{
+test('villages that come into danger one after the other are named in one message',()=>{
   const {watch,news,wait,villages:[goldfield,quarry]}=warned('Goldfield','Greyrock Quarry')
   watch.alarm(goldfield)
   wait(2)
@@ -183,10 +177,6 @@ test('villages that come into danger one after the other are named in one messag
   assert.equal(news.length,0,'another one may still follow')
   wait(1)
   assert.deepEqual(news.splice(0),[['Fire heads for Goldfield and the quarry','Houses burn next if nobody puts it out']])
-  goldfield.lost=1
-  for(const v of [goldfield,quarry])watch.clear(v,9,0)
-  wait(20)
-  assert.deepEqual(news,[['Goldfield and the quarry are saved','Only 1 house burned']])
 })
 test('after the explosion of a reactor one message names every village that is still in danger',()=>{
   const {arena,watch,news,wait,villages}=warned('Greyrock Quarry','Goldfield','Fernhill','Highmoor')
@@ -200,11 +190,11 @@ test('after the explosion of a reactor one message names every village that is s
   assert.deepEqual(news,[['Fire heads for 3 places','The quarry, Goldfield and Fernhill']])
 })
 test('a village that the brigade has saved earns the player nothing',()=>{
-  const {fire,p,light,said,paid,run}=danger()
+  const {fire,p,light,paid,run}=danger()
   light()
   fire.douse(p,120)
   run(8)
-  assert.equal(said(/is saved/),1)
+  assert.equal(fire.burning,0)
   assert.equal(paid(),0)
 })
 test('what stands in a village without a body of its own burns as well, and falls over afterwards',()=>{

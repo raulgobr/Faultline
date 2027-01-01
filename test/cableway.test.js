@@ -153,9 +153,9 @@ test('a power cut stops the cabins on the way, and later the emergency drive bri
   assert.equal(line.halt,'power')
   assert.ok(east.v===0&&west.v===0,`${east.v} and ${west.v} m/s without power`)
   const at=east.way
-  run(6)
-  assert.equal(east.way,at)
-  run(200,()=>!(east.state==='dock'&&west.state==='dock'))
+  run(120)
+  assert.equal(east.way,at,'nobody brings them in so soon')
+  run(300,()=>!(east.state==='dock'&&west.state==='dock'))
   assert.ok(east.state==='dock'&&west.state==='dock','they still hang there')
   run(60)
   assert.ok(east.state==='dock'&&west.state==='dock','the service goes on without power')

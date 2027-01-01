@@ -5,6 +5,7 @@ import {STATIONS} from './cableway-line.js'
 import {TRAILS} from './terrain-trails.js'
 import {TAU,clamp} from './common.js'
 import {KINDS} from './forest-models.js'
+import {underLine} from './north-plan.js'
 
 // Where the trees of the open country stand. One pass over a coarse net asks the
 // land what grows there and how close together, a second one sets the trees down,
@@ -76,14 +77,14 @@ export const onPath=(x,z)=>(paths??=pathsOf())[patchOf(x,z)]===1
 
 const within=(a,x,z,m)=>x>a.left-m&&x<a.right+m&&z>a.top-m&&z<a.bottom+m
 // Nothing grows on roads and squares, on level places, in fields, under the cable,
-// in the reservoir and around its wall. With `more` metres around all of that.
+// in the reservoir and around its wall, and below the power line. With `more` metres around all of that.
 export function isKeptFree(x,z,more=0){
   for(const a of LANDS)if(within(a,x,z,FLAT+more))return true
   for(const a of OUTER_ROADS)if(within(a,x,z,ROAD+more))return true
   for(const a of FIELDS)if(within(a,x,z,EDGE+more))return true
   for(const a of PASTURES)if(a.rails&&within(a,x,z,2+more))return true
   for(const t of TERRACES)if((x-t.x)**2+(z-t.z)**2<(t.r+LEVEL+more)**2)return true
-  if(nearCable(x,z,more))return true
+  if(nearCable(x,z,more)||underLine(x,z,more))return true
   const {dam}=RESERVOIR
   if(Math.abs(x-dam.x)<dam.wide*.5+14+more&&z>dam.z-40-more&&z<dam.z+46+more)return true
   return inBasin(x,z,more-14)||inBasin(x,z,12+more)&&(more>0||heightAt(x,z)<RESERVOIR.level+2)

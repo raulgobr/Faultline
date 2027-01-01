@@ -18,7 +18,6 @@ const LEAP=10                     // metres from a chalet to a house, and back
 const MANY=3                      // members that burn before the village calls it a fire
 const AFTER=7                     // seconds that the bell goes on when all is over
 const HORN=13                     // seconds between two calls of the horn
-const NEWS=150                    // seconds between two messages
 const at=vec(),mark=vec()
 
 export function createHighmoor(arena){
@@ -45,7 +44,7 @@ export class Highmoor{
     this.gathering=new Gathering(arena)
     this.alarm=false
     this.danger=vec()                 // where it burns
-    this.until=this.look=this.call=this.horn=this.news=0
+    this.until=this.look=this.call=this.horn=0
     this.scan=0
   }
   step(dt){
@@ -86,10 +85,6 @@ export class Highmoor{
     if(from){
       this.danger.copy(from)
       this.until=now+AFTER
-      if(!this.alarm&&this.alight.length>=MANY&&now>=this.news){
-        this.news=now+NEWS
-        arena.emit('notice',from.clone(),1,null,{text:'Highmoor burns',sub:'The bell calls everybody to the square',tone:'warn'})
-      }
     }
     const before=this.alarm
     this.alarm=now<this.until
@@ -119,9 +114,5 @@ export class Highmoor{
     if(kind==='explosion'||kind==='blast'||kind==='planeCrash')this.bell?.push(this.arena,p,size)
   }
   draw(scene,view,castShadows){this.bell?.draw(scene,castShadows)}
-  marks(add){
-    const {alight}=this
-    if(alight.length>4)add(mark.copy(alight[0].p).setY(alight[0].p.y+10),'Chalets on fire','bad')
-  }
   dispose(){this.arena=null}
 }
