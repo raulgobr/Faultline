@@ -1,0 +1,137 @@
+/* The window over the game: Map, Career, Statistics and Sandbox. The map lies in #city-map
+   and every other page in the dialog #console, see window-tabs.js. Both get the same box and
+   the same head here, so that only the page changes and never the frame around it. */
+:root{
+  --win-h:min(96dvh,66rem);
+  --win-w:min(97vw,calc(var(--win-h)*1.72));
+  --win-head:clamp(42px,3.3rem,64px);
+  --win-pad:clamp(9px,.85rem,18px);
+}
+.window{
+  position:fixed;inset:0;margin:auto;width:var(--win-w);height:var(--win-h);max-width:none;max-height:none;
+  padding:0;border:1px solid var(--line);overflow:hidden;color:var(--white);
+  background:linear-gradient(120deg,#13202cfa,#09111afa);box-shadow:0 1.5em 6em #0009;
+}
+.window:not(dialog),.window[open]{display:flex;flex-direction:column}
+#city-map,#console::backdrop{background:#02080dc7;backdrop-filter:blur(7px)}
+.window-head{
+  flex:none;display:flex;align-items:center;gap:1.1em;height:var(--win-head);padding-right:.55em;
+  background:linear-gradient(90deg,#25334188,transparent);border-bottom:1px solid var(--line);
+}
+.window-tabs{display:flex;align-self:stretch;flex:1;min-width:0}
+.window-tabs button{
+  display:flex;align-items:center;gap:.6em;padding:0 1.5em;white-space:nowrap;
+  font-size:1.09rem;font-weight:800;font-variation-settings:"wdth" 87;letter-spacing:.086em;text-transform:uppercase;
+  color:#c4d4e0;border-block:3px solid transparent;
+}
+.window-tabs i{display:grid}
+.window-tabs .icon{width:1.25em;height:1.25em}
+.window-tabs button[aria-selected=true]{color:var(--amber);border-bottom-color:currentColor;background:linear-gradient(#ffa72b05,#ffa72b21)}
+.window-points{font:500 .95rem var(--mono);color:#c4d4e0;white-space:nowrap}
+.window-points b{font-weight:700;font-size:1.2em;color:var(--amber)}
+.window-head .square{width:max(32px,2.2em);background:transparent;flex:none}
+@media (hover:hover){.window-tabs button:not([aria-selected=true]):hover{color:white;background:#233e51}}
+.window-tabs button:is(:focus-visible,:focus){outline-offset:-4px!important;box-shadow:none!important}
+
+/* The map: the districts, the map itself, and what a jump needs. All of it fits without
+   scrolling, and the buttons at the end never move while the words above them change. */
+.mapping #hud{display:none!important}
+#city-map{position:fixed;inset:0;overflow:hidden}
+.map-frame{
+  --map-side:min(calc(var(--win-h) - var(--win-head) - 2*var(--win-pad) - 2px),calc(var(--win-w) - 37rem));
+  flex:1;min-height:0;display:grid;align-content:center;gap:calc(var(--win-pad)*1.1);padding:var(--win-pad);
+  grid-template-columns:minmax(0,1fr) var(--map-side) minmax(0,1.36fr);
+}
+.map-list{display:flex;flex-direction:column;gap:.18em;min-height:0;height:var(--map-side)}
+#map-count{flex:none;padding-bottom:.45em;font-size:.9em;line-height:1.25;color:#c3d2de}
+.map-list hr{flex:0 1 .4em;margin:0;border:0}
+.map-list button{
+  --state:#7f98a8;flex:1 1 0;min-height:0;display:flex;align-items:center;gap:.5em;padding:0 .5em 0 .6em;
+  font-size:min(.98em,2.05dvh);font-weight:650;font-variation-settings:"wdth" 86;line-height:1.1;text-align:left;white-space:nowrap;
+  color:#e0ebf2;background:#132331;border:1px solid #aac9db2b;border-left:4px solid var(--state);
+}
+.map-list [data-state=works]{--state:#67dbc6}
+.map-list [data-state=cut]{--state:#f5ad55;background:#2b2519}
+.map-list [data-state=down]{--state:#93a3ad;color:#a9b7c1;background:repeating-linear-gradient(135deg,#0a121a 0 6px,#1a2630 6px 8px)}
+.map-list button[aria-pressed=true]{color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
+.map-list :is(b,canvas){flex:none;margin-left:auto}
+.map-list b{font:700 .84em var(--mono);letter-spacing:.05em;text-transform:uppercase}
+.map-list canvas{height:1.4em;width:auto}
+#island-grid{position:relative;width:var(--map-side);aspect-ratio:1;border:1px solid #a2d0e858}
+#island{display:block;width:100%;height:auto;cursor:crosshair;touch-action:none}
+#island:focus-visible{outline:2px solid #ffc365;outline-offset:1px}
+.map-zoom{position:absolute;right:2.2%;bottom:2.2%;display:grid;gap:.3em}
+.map-zoom button{display:grid;place-items:center;width:2.1em;height:2.1em;font:600 1.15em/1 var(--mono);color:#e3edf2;background:#0a1a27e0;border:1px solid #aac9db59}
+.map-zoom .icon{width:1.1em;height:1.1em}
+/* On a plate like the scale: a white letter is lost on the snow of the mountains. */
+.map-north{position:absolute;top:2%;right:2%;padding:.35em .5em;background:#051523be;font:700 .88em var(--mono);display:grid;justify-items:center;gap:.24em;pointer-events:none}
+.map-north i{display:block;width:.76em;height:.97em;clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%);background:var(--amber)}
+.map-details{min-width:0;height:var(--map-side);display:flex;flex-direction:column}
+#map-zone{font-size:1.5rem;font-weight:800;line-height:1.15}
+#map-street{color:#c3d2de;line-height:1.3}
+#map-street:empty{display:none}
+#map-coords{font:500 .9em/1.5 var(--mono);color:#abbbce}
+#map-lines{display:flex;flex-wrap:wrap;gap:.35em .95em;margin-top:.75em;font-weight:650}
+#map-lines span{display:flex;align-items:center;gap:.4em}
+#map-lines canvas{width:1.65em;height:1.65em}
+#map-lines b{color:#f5ad55}
+#map-lines [data-state=dead]{color:#a9b7c1}
+#map-lines [data-state=dead] b{color:inherit}
+#map-advice{margin-top:.6em;line-height:1.35;color:#dbe6ee}
+.map-legend{display:grid;grid-template-columns:1fr 1fr;gap:.3em .6em;margin-block:auto 1.1em;padding-top:.6em;color:#bed0df}
+.map-legend span:not([hidden]){display:flex;align-items:center;gap:.4em;font-size:.86em;white-space:nowrap}
+.map-legend canvas{width:1.5em;height:1.5em;flex:none}
+.destination-type{flex:none;display:flex;border:1px solid #dae7f342;height:2.7em;background:#0e1e2b}
+.destination-type button{flex:1;font-size:.94em;font-weight:700}
+.destination-type button[aria-pressed=true]{background:#293541;box-shadow:inset 0 -2px var(--amber);color:var(--amber)}
+#altitude-row{display:flex;align-items:center;gap:.95em;margin-top:.7em}
+#altitude-row input{width:45%;flex:1;accent-color:var(--amber)}
+#map-height{font:600 .94em var(--mono);min-width:3.6em;text-align:right}
+#altitude-row.inactive{opacity:.52}
+/* Always room for two lines, so that the button stays under the mouse when the words change. */
+#adjusted,#jump-cost{min-height:2.7em;line-height:1.3;color:#9eb8cb;font-size:.86em}
+#adjusted{margin-top:.5em}
+#adjusted.fallback{color:#ffbf59;font-weight:600}
+.map-go{display:flex;gap:.5em;margin-block:.35em .5em}
+.map-go .choice{width:auto;height:clamp(40px,3.4rem,64px);transform:none}
+#jump{flex:1;min-width:0;padding:0 1em;gap:.7em}
+#map-plaza{flex:none;padding:0 1.1em}
+#jump span{display:grid}
+#jump b{font-weight:inherit}
+/* It counts down on a dark plate, where that can be read. */
+.map-go .choice:disabled{color:#cfdbe4;background:#22343f;cursor:default}
+.map-go .choice:disabled::before{display:none}
+#jump-cost.good{color:#8fe3b4}
+#jump-cost.warn{color:#ffbf59}
+#jump-cost.bad{color:#ff9a80}
+@media (hover:hover){
+  .map-list button:not([data-state=down]):hover,.map-zoom button:hover,.destination-type button:hover{background:#233e51;color:white}
+}
+/* Less room: the districts are one row that slides, and the words may scroll. */
+@media (max-width:999px),(max-height:559px){
+  .map-frame{
+    --map-side:min(calc(var(--win-h) - var(--win-head) - 2*var(--win-pad) - 3.8rem),calc(var(--win-w)*.56));
+    grid-template-columns:var(--map-side) minmax(0,1fr);align-content:start;
+  }
+  .map-list{grid-column:1/-1;flex-direction:row;gap:.3em;height:2.7rem;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}
+  .map-list button{flex:none;font-size:.94em}
+  .map-list hr,#map-count{display:none}
+  .map-details{overflow-y:auto}
+  .map-go{position:sticky;bottom:0;padding-block:.3em;background:#0d1822}
+  .window-tabs button{padding:0 .9em;font-size:1rem}
+}
+@media (max-height:480px){
+  .map-frame{--map-side:min(calc(var(--win-h) - var(--win-head) - 2*var(--win-pad) - 2px),calc(var(--win-w)*.52))}
+  .map-list,.map-legend,#map-advice{display:none}
+  .destination-type{margin-top:auto}
+}
+@media (max-width:925px) and (orientation:portrait){
+  .map-frame{--map-side:min(calc(var(--win-w) - 2*var(--win-pad) - 2px),calc(var(--win-h)*.45));grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}
+  #island-grid{justify-self:center}
+  .map-details{height:auto}
+}
+@media (max-width:600px){
+  .window-tabs button{flex:1;justify-content:center;padding:0 .4em;letter-spacing:.03em}
+  .window-tabs i,.window-points{display:none}
+}
+@media (pointer:coarse){.map-list button{min-height:0}.destination-type{height:max(2.7em,40px)}}

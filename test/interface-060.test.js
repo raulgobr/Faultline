@@ -135,7 +135,7 @@ test('G007 map previews actual fallback height and waits if a roof changes befor
   const b=tower(),a=scene(t,b),p=new Player()
   const map=Object.assign(Object.create(CityMap.prototype),{
     arena:a,player:p,visible:true,mode:'roof',height:80,x:b.x,z:b.z,
-    callbacks:{jump:target=>relocate(a,p,target)}
+    callbacks:{jump:target=>relocate(a,p,target)},list:{tell(){}}
   })
   map.refresh()
   assert.ok(map.target.mode==='roof')

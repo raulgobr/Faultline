@@ -1,9 +1,10 @@
-import {TAU} from './game/common.js'
+import {TAU,cssColor} from './game/common.js'
+import {LINES,lineOf} from './game/districts-list.js'
 import {TINT} from './hud-marks.js'
 
 // Everything small that the map draws on top of the city: places, vehicles,
-// units and broken bridges. The legend uses the same code, so it always shows
-// what is really on the map.
+// units and broken bridges. The legend uses the same code, see map-legend.js, so
+// it always shows what is really on the map.
 export const color={player:'#65ecff',target:'#ffaf32',fire:'#ff872c',enemy:'#ff515c',rescue:'#64e8b3',
   park:'#8ae2a6',hospital:'#ff9c99',housing:'#afc8ff',market:'#ffd283',civic:'#c6abff',petrol:'#e6f04f',ride:'#65ecff',
   stop:'#ffe27a',train:'#ffd23b',anchor:'#8fcdf0',crane:'#ffbe7a',box:'#ffbe7a',drop:'#ffbe7a',works:'#ffbe7a',bolt:'#ffe66b',plane:'#b5d8ff',
@@ -57,9 +58,9 @@ const glyphs={
     rect(c,0,-3.7,9,1.5,ink);rect(c,0,3.7,9,1.5,ink)
     for(const dx of [-3,0,3])rect(c,dx,0,1.5,5,ink)
   },
-  petrol(c,tint){
-    rect(c,-1.4,0,5.4,8.6,ink);rect(c,-1.4,-2,3.2,2.2,tint)
-    road(c,1.4,-1,2.4,0,1.2,ink);road(c,3.6,-3.2,0,6,1.3,ink)
+  petrol(c,tint,pen=ink){
+    rect(c,-1.4,0,5.4,8.6,pen);rect(c,-1.4,-2,3.2,2.2,tint)
+    road(c,1.4,-1,2.4,0,1.2,pen);road(c,3.6,-3.2,0,6,1.3,pen)
   },
   tank(c){rect(c,-.6,1.9,9.6,3.6,ink);rect(c,-1.2,-1.1,5,2.9,ink);road(c,.6,-1.6,5,-.7,1.3,ink)},
   boat(c){shape(c,[[-5.4,.4],[5.6,.4],[3.4,4.4],[-3.8,4.4]],ink);rect(c,-1,-1.5,4.4,3.2,ink);road(c,.8,-2.4,0,-2.6,1.2,ink)},
@@ -83,9 +84,9 @@ const glyphs={
   },
   crane(c){rect(c,-1.6,.6,1.9,9.4,ink);road(c,-5,-3.4,10.4,0,1.6,ink);road(c,3.4,-3.4,0,4.6,1,ink);rect(c,3.4,2.1,2.6,2.2,ink);rect(c,-1.6,5,5,1.2,ink)},
   box(c,tint){rect(c,0,.4,10,6.6,ink);for(const x of [-2.6,0,2.6])rect(c,x,.4,.9,4.4,tint)},
-  drop(c){shape(c,[[0,-5.6],[2.9,-.8],[-2.9,-.8]],ink);circle(c,0,1.4,3.6,ink)},
+  drop(c,tint,pen=ink){shape(c,[[0,-5.6],[2.9,-.8],[-2.9,-.8]],pen);circle(c,0,1.4,3.6,pen)},
   works(c){shape(c,[[-5.2,4.4],[-5.2,-.6],[-2,1.2],[-2,-.8],[1.2,1],[1.2,-4.8],[3.8,-4.8],[4.4,4.4]],ink)},
-  bolt(c){shape(c,[[1.6,-6],[-3.8,1],[-.5,1],[-1.6,6],[3.8,-1.2],[.6,-1.2]],ink)},
+  bolt(c,tint,pen=ink){shape(c,[[1.6,-6],[-3.8,1],[-.5,1],[-1.6,6],[3.8,-1.2],[.6,-1.2]],pen)},
   plane(c){shape(c,[[0,-6],[1.1,-2],[5.8,1.4],[5.8,2.8],[1.1,1.2],[.9,3.8],[2.4,5.4],[-2.4,5.4],[-.9,3.8],[-1.1,1.2],[-5.8,2.8],[-5.8,1.4],[-1.1,-2]],ink)},
   pad(c){for(const x of [-2.7,2.7])rect(c,x,0,1.8,9,ink);rect(c,0,0,5,1.8,ink)},
   star(c){
@@ -177,7 +178,7 @@ export const lossOf=({tower,blocked,station,heart})=>tower?(tower.rows.length?''
 export const gone=place=>!!lossOf(place)
 export function tintOf(place){
   if(gone(place))return lost
-  const picture=place.heart?color.enemy:place.kind==='gate'?null:color[place.kind]
+  const picture=place.heart?lineTint(place.heart.id):place.kind==='gate'?null:color[place.kind]
   return picture??color[pictureOf(place.kind,place.name,place.area)]??color.flag
 }
 // All labels use CSS pixels. Their hit areas use the same positions, even
@@ -204,19 +205,59 @@ export function goal(c,x,y,r,tone){
   circle(c,0,0,2.6,ink)
   c.restore()
 }
-// One of the three places that feed the hunt, in the red of everything that hunts the
-// player. The ring around it empties with what is destroyed there. A dead one is struck
-// through from the left above, since the bolt runs the other way. `r` is the disc.
-const organs={command:'mast',fuel:'drop',power:'bolt'}
+
+// The five lines that the city hangs on, with the color and the sign that they have in the
+// street and on the screen as well. `pen` draws the sign and `tint` is what lies behind it.
+const signs={
+  bolt:glyphs.bolt,drop:glyphs.drop,pump:glyphs.petrol,
+  road(c,tint,pen=ink){
+    shape(c,[[-2.5,-6],[2.5,-6],[6,6],[-6,6]],pen)
+    for(const [y,h] of [[-4.1,1.9],[-.3,2.5],[4,3]])rect(c,0,y,1.5,h,tint)
+  },
+  dish(c,tint,pen=ink){
+    c.beginPath();c.arc(1.75,-2.35,7.5,1.21,3.5);c.closePath();c.fillStyle=pen;c.fill()
+    shape(c,[[-2.5,3.4],[-4.5,6.5],[1.2,6.5],[-.2,4.3]],pen)
+    road(c,-.5,-.1,3.4,-3.4,1.2,pen);circle(c,3.6,-4.2,1.3,pen)
+  }
+}
+const tints=Object.fromEntries(LINES.map(({id,color})=>[id,cssColor(color)]))
+const signOf=id=>signs[lineOf(id)?.icon]??signs.bolt
+export const lineTint=id=>tints[id]??color.enemy
+const through=(c,r,w)=>{for(const [wide,tint] of [[2*w,ink],[w,'#eef3f5']])road(c,-r,-r,2*r,2*r,wide,tint)}
+// The lamp of one line in one district: lit while it works, empty when it is cut, and
+// struck through from the left above when it is dead, since the bolt runs the other way.
+const EMPTY='#0b1a28'
+export function lamp(c,{id,state},x,y,r){
+  const tint=state==='dead'?lost:lineTint(id),isLit=state==='on'
+  c.save();c.translate(x,y);c.scale(r/8,r/8)
+  circle(c,0,0,7.2,isLit?tint:EMPTY,tint,1.5)
+  c.save();c.scale(.7,.7)
+  signOf(id)(c,isLit?tint:EMPTY,isLit?ink:tint)
+  c.restore()
+  if(state==='dead')through(c,5.6,1.5)
+  c.restore()
+}
+// A heart of a line, in its color. The ring around it empties with what is destroyed there,
+// and a dead one is struck through. `r` is the disc.
 export function heart(c,{id,share,dead},x,y,r){
-  const tint=dead?lost:color.enemy
+  const tint=dead?lost:lineTint(id)
   c.save();c.translate(x,y);c.scale(r/8,r/8)
   circle(c,0,0,12,ink)
   circle(c,0,0,7.6,tint)
-  glyphs[organs[id]](c,tint)
+  c.save();c.scale(.9,.9);signOf(id)(c,tint);c.restore()
   circle(c,0,0,10,null,tint+'40',1.7)
-  if(dead)for(const [w,line] of [[4,ink],[2,'#eef3f5']])road(c,-8,-8,16,16,w,line)
-  else{c.beginPath();c.arc(0,0,10,-TAU/4,TAU*(.75-share));c.lineWidth=1.9;c.strokeStyle='#ffd9d4';c.stroke()}
+  if(dead)through(c,8,2)
+  else{c.beginPath();c.arc(0,0,10,-TAU/4,TAU*(.75-share));c.lineWidth=1.9;c.strokeStyle='#f4fbff';c.stroke()}
+  c.restore()
+}
+// A van that is going to repair a line, or is at it.
+export function van(c,line,x,y,r){
+  const tint=lineTint(line?.id??line)
+  c.save();c.translate(x,y);c.scale(r/8,r/8)
+  rect(c,0,.3,18,13.4,ink)
+  rect(c,-2.4,-1,10.2,7,tint)
+  shape(c,[[3.4,-2.8],[5.4,-2.8],[7.5,.2],[7.5,2.5],[3.4,2.5]],tint)
+  for(const at of [-4,4.2])circle(c,at,3.2,1.9,tint,ink,1.3)
   c.restore()
 }
 // The machine of the seventh star: larger than everything else that hunts you.
@@ -335,36 +376,4 @@ export const headingOf=({x,y,z,w})=>Math.atan2(-2*(x*z+w*y),1-2*(x*x+y*y))
 export function blaze(c,x,z,r){
   circle(c,x,z,r*2.8,'#ff630d3d')
   circle(c,x,z,r,color.fire)
-}
-
-const here={x:0,y:0,z:0},level={x:0,y:0,z:0,w:1}
-const samples={
-  you:c=>arrow(c,1),
-  police:c=>unit(c,{kind:'patrol',p:here},1),
-  army:c=>unit(c,{kind:'tank',p:here},1),
-  crew:c=>unit(c,{kind:'engine',p:here},1),
-  ambulance:c=>unit(c,{kind:'ambulance',p:here},1),
-  fire:c=>blaze(c,0,0,2.9),
-  petrol:c=>symbol(c,{kind:'petrol'},0,0,7.6),
-  ride:c=>symbol(c,{kind:'ride',ride:{kind:'tank'}},0,0,7),
-  boat:c=>landing(c,{p:here,q:level},.6),
-  bridge:c=>closed(c,0,0,7.2),
-  goal:c=>goal(c,0,0,7,'info'),
-  heart:c=>heart(c,{id:'fuel',share:.3},0,0,6.4),
-  walker:c=>walker(c,0,0,.76),
-  tornado:c=>tornado(c,0,0,.62,.4),
-  flood(c){rect(c,0,0,15,11,'#3d9fc4');for(const y of [-2,2])road(c,-5.5,y,11,0,1.5,'#c8ecf7')},
-  dark(c){rect(c,0,0,15,15,'#5d7584');rect(c,0,0,12.4,12.4,'#0a141d')},
-  plane(c){airliner(c,0,0,.7,17,17,'#ffffff','#0b2233',.8)},
-  burnt(c){rect(c,0,0,15,11,'#1b1412');for(const x of [-5,0,5])rect(c,x,-3.6,4.4,3.4,'#ff8426')},
-  reactor(c){circle(c,0,0,7.6,'#ff3b2b44',color.enemy,1.5);symbol(c,{kind:'reactor'},0,0,4.6)}
-}
-// One entry of the legend, on a canvas of 20 by 20 units.
-export function legend(c,name){
-  c.save()
-  const size=(c.canvas?.width||40)/20
-  c.scale(size,size);c.translate(10,10)
-  if(name==='boat')c.scale(.62,.62)
-  samples[name]?.(c)
-  c.restore()
 }

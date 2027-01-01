@@ -10,6 +10,7 @@ import {roads} from '../src/game/harbor.js'
 import {destination,relocate,crossings,crossingAt,blockName,canStand,clearAerial} from '../src/game/navigation.js'
 import {CENTRAL,onNorthbank,inWorld} from '../src/game/world.js'
 import {CityMap,crossingState} from '../src/map.js'
+import {openPage} from './helpers/page.js'
 
 await Physics.ready()
 
@@ -103,32 +104,21 @@ test('Falling from a vanished panel restores stable flight once, despite held de
   assert.ok(p.eye.y===14&&p.flying&&p.waterRescue===0)
 })
 
-// Exercise the same chart projections and input handlers used on desktop
-// and phone. Render operations are no-ops, with text measured in CSS px.
+// The real page with its handlers, as on a desktop and on a phone. Nothing is drawn, but
+// every sheet remembers its circles, and the radar the last sheet that it was given.
 function browser(t){
-  const nodes={},controls=[1,0,3].map(mapBridge=>({mapBridge:String(mapBridge)}))
-  const element=()=>({
-    children:[],style:{setProperty(){}},classList:{toggle(){}},setAttribute(){},focus(){},
-    append(node){this.children.push(node)},querySelector(){return this.children[0]??=element()},
-    getContext(){
-      return new Proxy({canvas:this,createRadialGradient:()=>({addColorStop(){}}),
-        arcs:[],arc(x,z,r){this.arcs.push({x,z,r})},drawImage(src){this.lastPlate=src},
-        measureText:name=>({width:name.length*6})},{get:(obj,key)=>obj[key]??(()=>{})})
-    }
-  })
-  const links=controls.map(dataset=>Object.assign(element(),{dataset}))
-  const doc={getElementById:id=>nodes[id]??=element(),createElement:element,
-    querySelectorAll:s=>s==='[data-map-bridge]'?links:[]}
-  Object.assign(doc.getElementById('map-place'),{options:[element()],replaceChildren(...nodes){this.children=nodes}})
-  const keys={}
-  for(const [id,value] of Object.entries({document:doc,window:{addEventListener:(k,fn)=>{keys[k]=fn}}})){
-    const old=Object.getOwnPropertyDescriptor(globalThis,id)
-    Object.defineProperty(globalThis,id,{configurable:true,value})
-    t.after(()=>{if(old)Object.defineProperty(globalThis,id,old);else delete globalThis[id]})
+  const page=openPage(t),keys={},make=page.createElement
+  window.addEventListener=(type,fn)=>{keys[type]=fn}
+  page.createElement=tag=>{
+    const node=make(tag),arcs=[]
+    if(tag==='canvas')Object.assign(node.getContext(),{arcs,arc:(x,z,r)=>arcs.push({x,z,r})})
+    return node
   }
-  Object.assign(doc.getElementById('island'),{width:1200,clientWidth:320})
-  doc.getElementById('radar').width=360
-  return {nodes,links,keys}
+  const nodes=new Proxy({},{get:(_,id)=>page.getElementById(id)})
+  Object.assign(nodes.island,{width:1200,clientWidth:320})
+  nodes.radar.width=360
+  nodes.radar.getContext().drawImage=function(src){this.lastPlate=src}
+  return {nodes,keys}
 }
 
 test('Double-click uses the original preview, even when a landmark moves the chart after click one',t=>{
@@ -155,7 +145,7 @@ test('Double-click uses the original preview, even when a landmark moves the cha
 })
 
 test('Chart selects a northern landmark, tracks partial bridge damage and reconfirms a lost landing',t=>{
-  const {nodes,links,keys}=browser(t)
+  const {nodes,keys}=browser(t),state=()=>nodes['map-zone'].textContent.split(' · ')[1]
   const a=scene(t,[0,1,3]),p=new Player(),site=hospital(a)
   const chart=new CityMap({jump:where=>relocate(a,p,where),close(){}})
   chart.draw(a,p,true)
@@ -168,7 +158,7 @@ test('Chart selects a northern landmark, tracks partial bridge damage and reconf
   assert.ok(onNorthbank(p.eye.x,p.eye.z)&&p.eye.z>site.z+site.tower.d*.5&&p.dir.z<-.99)
   nodes.island.clientWidth=780
   chart.draw(a,p,true)
-  links[1].onclick()
+  chart.frame('bridge0')
   chart.draw(a,p,true)
   assert.ok(chart.region==='bridge0'&&chart.target.deck)
   chart.pick(.5,.46)
@@ -178,20 +168,20 @@ test('Chart selects a northern landmark, tracks partial bridge damage and reconf
   const panel=a.bridges[0].deck.find(d=>d.start<360.32&&d.end>360.32)
   panel.condition=.68
   chart.refresh()
-  assert.ok(links[1].children[0].textContent==='Damaged')
+  assert.equal(state(),'Damaged')
   panel.standing=false
   a.physics.remove(panel)
   chart.go()
   assert.ok(onNorthbank(p.eye.x,p.eye.z)&&chart.target.mode==='air')
   assert.match(nodes.adjusted.textContent,/Deck unavailable .*Air at 14 m/)
-  assert.ok(links[1].children[0].textContent==='Closed')
+  assert.equal(state(),'Closed')
   chart.go()
   assert.ok(p.flying&&p.eye.equals(chart.target.p))
   chart.releaseRun()
   assert.ok(!chart.savedArena&&!chart.markers.length&&!chart.places.length)
 })
 
-test('Landmark menu and compact map preserve all categories across runs and screen sizes',t=>{
+test('The landmarks of Northbank are all on the compact map, across runs and screen sizes',t=>{
   const {nodes}=browser(t)
   const a=scene(t),p=new Player(),chart=new CityMap({jump(){},close(){}})
   hospital(a)
@@ -207,14 +197,11 @@ test('Landmark menu and compact map preserve all categories across runs and scre
   for(const width of [320,740]){
     nodes.island.clientWidth=width
     chart.show(a,p)
-    const menu=nodes['map-place']
-    assert.ok(menu.children.length===3&&menu.children[1].children.length===9)
-    assert.ok(menu.children[1].children.some(o=>o.textContent==='Quay Market · Supermarket'))
-    menu.onchange({target:{value:'4'}})
+    chart.place(chart.places.find(q=>q.name==='Ferry Courts'))
     chart.draw(a,p,true)
     assert.ok(chart.region==='north'&&nodes['map-zone'].textContent==='Ferry Courts')
     assert.ok(chart.target.mode==='street'&&Math.abs(chart.target.p.x-140)<.1)
-    const points=chart.markers.filter(m=>m.place)
+    const points=chart.markers.filter(m=>a.city.landmarks.includes(m.place))
     assert.ok(new Set(points.map(m=>m.place)).size===9)
     assert.ok(points.every(m=>m.x>0&&m.y>0&&m.x<width&&m.y<width))
     chart.frame('central')

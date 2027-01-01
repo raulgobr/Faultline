@@ -1,4 +1,5 @@
 import {aim} from './map-view.js'
+import {pageOf} from './window-tabs.js'
 
 // Mouse, fingers and keys of the opened map. A click picks a point, a drag or
 // the arrow keys move, the wheel and two fingers bring it closer.
@@ -40,7 +41,7 @@ export function listen(chart,canvas,$){
   }
   canvas.onpointermove=e=>{
     if(!fingers.has(e.pointerId)||!grab)return
-    // M closed the map in the middle of a drag, and the button came up over the city.
+    // Tab closed the map in the middle of a drag, and the button came up over the city.
     if(e.buttons===0)return canvas.onpointerup(e)
     const at=spot(e)
     fingers.set(e.pointerId,at)
@@ -66,18 +67,14 @@ export function listen(chart,canvas,$){
   window.addEventListener('keydown',e=>keys(chart,e,$),true)
 }
 
+// Tab belongs to the window here, with Shift as well, since whoever opens it may still be
+// running. The arrow keys move the marker, and Enter is the button for the jump.
 function keys(chart,e,$){
   if(!chart.visible||e.metaKey||e.altKey||e.ctrlKey)return
-  if(e.key==='Tab'){
-    const inputs=$('city-map').querySelectorAll('button:enabled,input:enabled,select,[tabindex="0"]')
-    const first=inputs[0],last=inputs[inputs.length-1]
-    if(e.shiftKey&&e.target===first)last.focus()
-    else if(!e.shiftKey&&e.target===last)first.focus()
-    else return
-  }else if(e.code==='Escape'||e.code==='KeyM'&&e.target!==$('map-place')){
-    if(!e.repeat)chart.callbacks.close()
-  }else if(e.target===$('map-place'))return
-  else if(e.key==='Enter'&&!(e.target instanceof HTMLButtonElement))chart.go()
+  const {callbacks}=chart,page=pageOf(e.code)
+  if(e.code==='Tab'||e.code==='Escape'||page){
+    if(!e.repeat)page&&page!=='map'?callbacks.turn?.(page):callbacks.close()
+  }else if(e.key==='Enter'&&!(e.target instanceof HTMLButtonElement))chart.go()
   else if(e.key==='+'||e.key==='=')chart.closer(.8)
   else if(e.key==='-')chart.closer(1.25)
   else if(e.key.startsWith('Arrow')&&e.target!==$('map-alt')){

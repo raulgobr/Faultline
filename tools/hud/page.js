@@ -4,7 +4,6 @@ import {createUI} from '../../src/ui.js'
 import {texts} from '../../src/hud-room.js'
 import {CityMap} from '../../src/map.js'
 import {views} from '../../src/map-view.js'
-import {Scoreboard} from '../../src/stats.js'
 import {Targets} from '../../src/game/targets.js'
 import {TOOLS,vec,rot} from '../../src/game/common.js'
 import {Score} from '../../src/game/score.js'
@@ -23,7 +22,6 @@ const nothing=()=>{}
 if(TOOLS.length<10)TOOLS.push({...TOOLS[0],name:'Demolition charges',icon:'charges',color:0xff5b3c})
 const ui=createUI({start:nothing,pause:nothing,resume:nothing,restart:nothing,next:nothing,menu:nothing,change:nothing,sound:nothing,
   size:()=>({width:innerWidth,height:innerHeight})})
-const board=new Scoreboard()
 const score=new Score('free')
 const tank=o=>({obj:{kind:'tank'},name:'Tank',speed:9.4,hp:171,maxHp:240,armed:true,reload:.4,...o})
 const boat=o=>({obj:{kind:'boat'},name:'Harbor ferry',speed:8.8,hp:100,maxHp:100,...o})
@@ -135,11 +133,8 @@ function hud(name){
   score.total=name==='start'?0:48250
   score.multiplier=(states[name]??[]).find(c=>c.series)?.series??(name==='busy'?6:1)
   score.comboTime=2
-  board.bind(score)
   ui.show('playing',score)
-  board.show('playing')
   const state=fresh(),response={level:0,label:'',hp:100,lastHurt:-99,hit:0,contact:null,incoming:Infinity,unseen:Infinity,reason:'',reasonAt:9,arena:{time:10,systems:null,cloak:null,haul:{hunted:false,worth:0,factor:1,last:null},firstTarget:{active:false,line:''}}}
-  if(board.expanded)board.toggle()
   // A clean picture takes the news of the state before away.
   ui.update({...state,response,cleanView:true})
   for(const {note,toast,banner,place,systems,cloak,haul,target1,hold,series,...change} of states[name]??[{}]){
@@ -183,12 +178,24 @@ async function city(){
   arena.garage??=[{kind:'tank',name:'Tank',p:vec(66,0,96)},{kind:'boat',name:'Freighter',p:vec(-112,0,245)},
     {kind:'car',name:'Fire engine',p:vec(-112,0,-60)},{kind:'tank',name:'Tank',p:vec(140,0,-588)}]
   if(!arena.landings?.length)arena.landings=[{p:vec(-262,-3,120),v:vec(4,0,0),q:rot(0,-1.57),hp:100,ramp:0,cargo:[{}]}]
-  chart=new CityMap({close:nothing,jump:nothing})
+  chart=new CityMap({close:nothing,jump:nothing,career:{points:12400}})
   chart.player=Object.assign(new Player(),{eye})
   if(!arena.systems)createSystems(arena,chart.player)
   arena.response.lines=new Lifelines(arena)
   arena.response.lines.step()
+  troubled(arena)
   quiet=Object.fromEntries(['power','flood','boss','disasters','train','systems'].map(k=>[k,arena[k]]))
+}
+// Districts of every kind: with lines cut, with one dead, fallen, and with a van on its way.
+function troubled(arena){
+  const {districts,score}=arena
+  for(const [id,line,dead] of [['docks','power'],['docks','roads'],['oldtown','power'],['oldtown','water'],['central','power'],
+    ['north','roads',true],['meridian','command',true],['meridian','power'],['airport','fuel'],['goldfield','water']])districts.cut(id,line,null,!!dead)
+  arena.repairs={vans:[{p:vec(28,0,112),district:'central',line:'power',state:'drive'},{p:vec(-28,0,640),district:'airport',line:'fuel',state:'work'}]}
+  Object.assign(score.counts,{tower:143,floors:1874,bridge:3,tank:21,truck:18,helicopter:9,apc:10})
+  Object.assign(score,{bestChain:19,evacuated:84,rescued:7})
+  if(arena.haul)arena.haul.most=17480
+  arena.systems.push({marks(add){add(vec(56,18,-620),'Northbank','info')}})
 }
 function breakBridge(b,from,to){
   b.roadOpen=false
@@ -217,7 +224,7 @@ async function map(name){
   chart.show(arena,chart.player)
   opened.push(Math.round((performance.now()-from)*10)/10)
   const region=name==='map-bridge'?'bridge'+bridges[0].k:name.slice(4)
-  if(document.querySelector(`[data-map-region="${region}"],[data-map-bridge="${region.slice(6)}"]`))chart.frame(region)
+  if(views[region])chart.frame(region)
   chart.draw(arena,chart.player,true)
 }
 // Milliseconds that the map took to open, each time.
@@ -244,7 +251,6 @@ async function menu(name){
   const haul={safe:name==='pause-new'?0:12400,hunted:name==='pause-hunted'||name==='pause-new',worth:4210,factor:1.75,last:null}
   const career=name==='menu-last'?{last:{points:52300,stars:4,buildings:31,districts:4},fallen:{central:2,north:1,hills:1}}:{}
   ui.show(screen,score,{haul,tour:name==='pause-hunted'?2:1,result:ended,career})
-  board.show(screen==='end'?'menu':screen)
   ui.progress(1)
   if(name==='controls'||name==='settings')document.querySelector('[data-command="'+name+'"]').click()
 }
@@ -252,16 +258,19 @@ async function menu(name){
 // and the buttons of the free sandbox, `page-sandbox`.
 async function pagesOf(name){
   await city()
-  const id=name.slice(5)
+  const id=name.slice(5).replace('-end','')
+  // The city goes on behind the map, so there is no menu under it.
+  if(id==='map')return map(name)
   arena.rules??=createRules(arena,chart.player,new Choices(null))
   arena.score.mode=name.includes('sandbox')?'sandbox':'free'
   arena.disasters??={start:nothing}
   await menu(id==='sandbox'?'pause-sandbox':'pause')
-  Object.assign(score.counts,{tower:14,floors:213,bridge:3,tank:4,truck:6,petrol:2,traffic:87})
-  Object.assign(score.fatalities,{civilian:31,trooper:12})
+  arena.score.mode=id==='sandbox'?'sandbox':'free'
   // Cards of every kind: bought, complete, and too expensive.
   const career=Object.assign(new Career(null),{points:12400,earned:30000,owned:{impulse:2,cutter:3}})
   ui.openPage(id,{career,ui,score,menu:true,close:nothing,play:nothing,arena,player:chart.player})
+  // The end of a long page.
+  if(name.endsWith('-end'))document.getElementById('console-body').scrollTop=1e5
 }
 async function radar(name){
   await city()
@@ -388,7 +397,7 @@ window.lab={
   mapCost,
   opened,
   names:[...Object.keys(states),'radar','radar-far','map','map-broken','map-down','map-trouble','map-seen','map-hearts','map-central','map-north','map-bridge','menu','menu-last','controls','settings','pause','pause-hunted','pause-new','pause-sandbox','end',
-    'page-map','page-career','page-statistics','page-sandbox'],
+    'page-map','page-career','page-career-end','page-statistics','page-sandbox'],
   async show(name){
     const kind=name.startsWith('map')?'map':['menu','menu-last','controls','settings','pause','pause-hunted','pause-new','pause-sandbox','end'].includes(name)?'menu':'hud'
     if(name.startsWith('page-'))await pagesOf(name)

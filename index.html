@@ -14,7 +14,6 @@
   </div>
   <div class="shade" aria-hidden="true"></div>
   <header id="utilities" class="corner">
-    <button id="tally-view" class="square" data-icon="report" aria-label="Run stats" title="Run stats" hidden></button>
     <button class="square" id="sound" aria-label="Mute audio"></button>
     <button class="square" id="fullscreen" aria-label="Enter fullscreen"></button>
   </header>
@@ -171,93 +170,84 @@
     <div id="touch"></div>
     <div id="stick" hidden><div id="stick-thumb"></div></div>
   </section>
-  <aside id="tally" aria-label="Run stats" hidden>
-    <div class="tally-head"><span class="slashes"></span>Run stats<button id="tally-close" data-icon="close" aria-label="Close stats"></button></div>
-    <div class="tally-columns"><span>Destroyed</span><span>This run</span><span>All time</span></div>
-    <div id="tally-board"></div>
-    <div id="tally-people" aria-label="Current conditions">
-      <span>Injured <b>0</b></span><span>Trapped <b>0</b></span><span>Displaced <b>0</b></span>
-    </div>
-    <div id="best-collapse" hidden></div>
-  </aside>
-  <section id="city-map" role="dialog" aria-modal="true" aria-label="City map and teleport" hidden>
-    <div class="map-frame">
-      <div class="map-main">
-        <div class="map-regions" role="group" aria-label="Map view">
-          <button data-map-region="overview" aria-pressed="true">Overview</button>
+  <section id="city-map" role="dialog" aria-modal="true" aria-label="Map of the city" hidden>
+    <div class="window">
+      <header class="window-head">
+        <div id="map-tabs" class="window-tabs" role="tablist" aria-label="Pages">
+          <button role="tab" data-page="map"><i data-icon="pin"></i><span>Map</span></button>
+          <button role="tab" data-page="career"><i data-icon="upgrades"></i><span>Career</span></button>
+          <button role="tab" data-page="statistics"><i data-icon="report"></i><span>Statistics</span></button>
+          <button role="tab" data-page="sandbox"><i data-icon="sandbox"></i><span>Sandbox</span></button>
+        </div>
+        <span id="map-points" class="window-points"></span>
+        <button id="map-close" class="square" data-icon="close" aria-label="Close"></button>
+      </header>
+      <div class="map-frame">
+        <div class="map-list" role="group" aria-label="Districts">
+          <p id="map-count"></p>
           <button data-map-region="central" aria-pressed="false">Breakwater</button>
           <button data-map-region="north" aria-pressed="false">Northbank</button>
-          <button data-map-region="hills" aria-pressed="false">Fernhill</button>
+          <button data-map-region="meridian" aria-pressed="false">Meridian</button>
+          <hr>
           <button data-map-region="fort" aria-pressed="false">Fort Calder</button>
           <button data-map-region="docks" aria-pressed="false">Ironside Docks</button>
           <button data-map-region="refinery" aria-pressed="false">Cinder Point</button>
+          <hr>
           <button data-map-region="power" aria-pressed="false">Dynamo Flats</button>
           <button data-map-region="oldtown" aria-pressed="false">Lantern Quarter</button>
           <button data-map-region="pier" aria-pressed="false">Brightwater Pier</button>
+          <hr>
           <button data-map-region="airport" aria-pressed="false">Breakwater Field</button>
           <button data-map-region="concourse" aria-pressed="false">Breakwater International</button>
           <button data-map-region="cargo" aria-pressed="false">Cargo City</button>
           <button data-map-region="airfield" aria-pressed="false">The Runways</button>
-          <button data-map-region="meridian" aria-pressed="false">Meridian</button>
-          <button data-map-region="highmoor" aria-pressed="false">Highmoor</button>
+          <hr>
+          <button data-map-region="hills" aria-pressed="false">Fernhill</button>
           <button data-map-region="pinewood" aria-pressed="false">Pinewood</button>
+          <button data-map-region="highmoor" aria-pressed="false">Highmoor</button>
           <button data-map-region="goldfield" aria-pressed="false">Goldfield</button>
           <button data-map-region="quarry" aria-pressed="false">Greyrock Quarry</button>
         </div>
         <div id="island-grid">
-          <canvas id="island" width="1200" height="1200" tabindex="0" aria-label="Breakwater City, its airport, the new town of Meridian and the open country in the north. Click to preview, double-click to reappear. Wheel or plus and minus to zoom, drag to look around, arrow keys to move the marker."></canvas>
+          <canvas id="island" width="1200" height="1200" tabindex="0" aria-label="The city, its airport, the new town of Meridian and the open country in the north. Click to choose a spot, double-click to jump there. Wheel or plus and minus to zoom, drag to look around, arrow keys to move the marker."></canvas>
           <span class="map-north">N <i></i></span>
-          <span class="map-zoom"><button data-map-zoom=".62" aria-label="Zoom in">+</button><button data-map-zoom="1.6" aria-label="Zoom out">&minus;</button></span>
+          <span class="map-zoom"><button data-map-zoom=".62" aria-label="Zoom in">+</button><button data-map-zoom="1.6" aria-label="Zoom out">&minus;</button><button data-map-region="overview" aria-pressed="true" data-icon="fullscreen" aria-label="Whole city" title="Whole city"></button></span>
         </div>
-        <div class="map-bridges" role="group" aria-label="Inspect bridges">
-          <button data-map-bridge="1"><span>West <em>Harbor</em></span><b>Open</b></button>
-          <button data-map-bridge="0"><span>Northbank</span><b>Open</b></button>
-          <button data-map-bridge="3"><span>East <em>Harbor</em></span><b>Open</b></button>
-          <button data-map-bridge="2"><span>South <em>Harbor</em></span><b>Open</b></button>
+        <div class="map-details">
+          <h2 id="map-zone"></h2>
+          <p id="map-street"></p>
+          <p id="map-coords"></p>
+          <div id="map-lines" role="group" aria-label="Lines of this district" hidden></div>
+          <p id="map-advice" hidden></p>
+          <div class="map-legend">
+            <span><canvas data-mark="you" width="48" height="48"></canvas>You</span>
+            <span data-when="goal" hidden><canvas data-mark="goal" width="48" height="48"></canvas>Goal</span>
+            <span data-when="heart" hidden><canvas data-mark="heart" width="48" height="48"></canvas>Heart of a line</span>
+            <span data-when="van" hidden><canvas data-mark="van" width="48" height="48"></canvas>Repair van</span>
+            <span data-when="ride" hidden><canvas data-mark="ride" width="48" height="48"></canvas>Free to drive</span>
+            <span data-when="petrol" hidden><canvas data-mark="petrol" width="48" height="48"></canvas>Petrol</span>
+            <span data-when="police" hidden><canvas data-mark="police" width="48" height="48"></canvas>Police</span>
+            <span data-when="army" hidden><canvas data-mark="army" width="48" height="48"></canvas>Army</span>
+            <span data-when="rescue" hidden><canvas data-mark="rescue" width="48" height="48"></canvas>Rescue</span>
+            <span data-when="fire" hidden><canvas data-mark="fire" width="48" height="48"></canvas>Fire</span>
+            <span data-when="bridge" hidden><canvas data-mark="bridge" width="48" height="48"></canvas>Bridge down</span>
+            <span data-when="dark" hidden><canvas data-mark="dark" width="48" height="48"></canvas>No power</span>
+            <span data-when="reactor" hidden><canvas data-mark="reactor" width="48" height="48"></canvas>Reactor</span>
+            <span data-when="walker" hidden><canvas data-mark="walker" width="48" height="48"></canvas>Goliath</span>
+          </div>
+          <div class="destination-type" role="group" aria-label="Arrival height">
+            <button data-landing="street">Street</button>
+            <button data-landing="roof">Roof</button>
+            <button data-landing="air">Air</button>
+          </div>
+          <label id="altitude-row">Altitude <input type="range" id="map-alt" min="4" max="230" step="1" value="72"><output id="map-height"></output></label>
+          <p id="adjusted"></p>
+          <div class="map-go">
+            <button id="jump" class="choice primary"><span data-icon="jump"></span><b id="jump-label">Reappear</b></button>
+            <button id="map-plaza" class="choice">Plaza</button>
+          </div>
+          <p id="jump-cost"></p>
         </div>
-      </div>
-      <div class="map-details">
-        <header><span class="slashes"></span> Breakwater City <button id="map-close" aria-label="Close map" data-icon="close"></button></header>
-        <h2>Teleport</h2>
-        <p class="map-tip">Click to preview a spot, double-click to reappear there. Wheel to zoom, drag to look around.</p>
-        <div class="map-places">
-          <span data-icon="pin"></span>
-          <select id="map-place" aria-label="Choose a vehicle or landmark"><option value="" disabled selected>Vehicles &amp; landmarks</option></select>
-          <span data-icon="next"></span>
-        </div>
-        <div class="map-location"><span data-icon="pin"></span><span id="map-zone"></span></div>
-        <div class="map-coords" id="map-coords"></div>
-        <div class="destination-type" role="group" aria-label="Arrival height">
-          <button data-landing="street">Street</button>
-          <button data-landing="roof">Roof</button>
-          <button data-landing="air">Air</button>
-        </div>
-        <label id="altitude-row">Altitude <input type="range" id="map-alt" min="4" max="230" step="1" value="72"><output id="map-height"></output></label>
-        <p id="adjusted"></p>
-        <button id="jump" class="choice primary"><span data-icon="jump"></span><b id="jump-label">Reappear</b><span data-icon="next"></span></button>
-        <p id="jump-cost"></p>
-        <div class="map-legend">
-          <span><canvas data-mark="you" width="48" height="48"></canvas>You</span>
-          <span data-when="ride" hidden><canvas data-mark="ride" width="48" height="48"></canvas>Free to drive</span>
-          <span data-when="petrol" hidden><canvas data-mark="petrol" width="48" height="48"></canvas>Petrol</span>
-          <span data-when="police" hidden><canvas data-mark="police" width="48" height="48"></canvas>Police</span>
-          <span data-when="army" hidden><canvas data-mark="army" width="48" height="48"></canvas>Army</span>
-          <span data-when="boat" hidden><canvas data-mark="boat" width="48" height="48"></canvas>Landing craft</span>
-          <span data-when="fire" hidden><canvas data-mark="fire" width="48" height="48"></canvas>Fire</span>
-          <span data-when="crew" hidden><canvas data-mark="crew" width="48" height="48"></canvas>Fire crew</span>
-          <span data-when="ambulance" hidden><canvas data-mark="ambulance" width="48" height="48"></canvas>Ambulance</span>
-          <span data-when="bridge" hidden><canvas data-mark="bridge" width="48" height="48"></canvas>Bridge down</span>
-          <span data-when="plane" hidden><canvas data-mark="plane" width="48" height="48"></canvas>Airliner</span>
-          <span data-when="goal" hidden><canvas data-mark="goal" width="48" height="48"></canvas>Goal</span>
-          <span data-when="heart" hidden><canvas data-mark="heart" width="48" height="48"></canvas>Feeds the hunt</span>
-          <span data-when="walker" hidden><canvas data-mark="walker" width="48" height="48"></canvas>Goliath</span>
-          <span data-when="tornado" hidden><canvas data-mark="tornado" width="48" height="48"></canvas>Tornado</span>
-          <span data-when="flood" hidden><canvas data-mark="flood" width="48" height="48"></canvas>Flood</span>
-          <span data-when="dark" hidden><canvas data-mark="dark" width="48" height="48"></canvas>No power</span>
-          <span data-when="burnt" hidden><canvas data-mark="burnt" width="48" height="48"></canvas>Forest fire</span>
-          <span data-when="reactor" hidden><canvas data-mark="reactor" width="48" height="48"></canvas>Reactor</span>
-        </div>
-        <footer><span><kbd>Esc</kbd> Back</span><span id="map-clock">Live</span></footer>
       </div>
     </div>
   </section>
@@ -270,14 +260,18 @@
     </header>
     <div id="panel-body"></div>
   </dialog>
-  <dialog id="console" aria-label="Missions, upgrades and sandbox">
-    <header>
-      <div id="console-tabs" role="tablist" aria-label="Pages"></div>
-      <span id="console-points"></span>
+  <dialog id="console" class="window" aria-label="Career and statistics">
+    <header class="window-head">
+      <div id="console-tabs" class="window-tabs" role="tablist" aria-label="Pages">
+        <button role="tab" id="tab-map" aria-controls="console-body" data-page="map"><i data-icon="pin"></i><span>Map</span></button>
+        <button role="tab" id="tab-career" aria-controls="console-body" data-page="career"><i data-icon="upgrades"></i><span>Career</span></button>
+        <button role="tab" id="tab-statistics" aria-controls="console-body" data-page="statistics"><i data-icon="report"></i><span>Statistics</span></button>
+        <button role="tab" id="tab-sandbox" aria-controls="console-body" data-page="sandbox"><i data-icon="sandbox"></i><span>Sandbox</span></button>
+      </div>
+      <span id="console-points" class="window-points"></span>
       <button id="console-close" class="square" data-icon="close" aria-label="Close"></button>
     </header>
     <div id="console-body" role="tabpanel"></div>
-    <footer><span><kbd data-code="Escape">Esc</kbd><span id="console-back"></span></span><span><kbd data-code="Arrows">Arrows</kbd>Choose</span><span><kbd data-code="Enter">Enter</kbd>Select</span></footer>
   </dialog>
   <script type="module" src="/src/main.js"></script>
 </body>

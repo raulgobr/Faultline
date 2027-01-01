@@ -498,14 +498,7 @@ kbd + kbd { margin-left: .3em }
   .guide li { break-inside: avoid }
   #panel-body .guide + .tip { margin-top: .6rem; border-top: 0; padding: 0 }
 }
-@media (max-height: 475px) and (orientation:landscape) {
-  body[data-screen=playing] #tally:not(.review) { max-height: calc(90vh - clamp(72px,9vw,100px)) }
-}
 @media (prefers-reduced-motion: reduce) {
   #embers, #loading .slashes { display: none }
   .choice, .choice::before, .choice::after, .switch::before, .square { transition: none }
 }
-
-#tally-board [data-stat=evacuated] { border-top:1px solid #85cbbb73;margin-top:.4em;padding-top:.45em }
-#tally-board [data-stat=evacuated].scored b { color:#87ead4 }
-#best-collapse { margin-top:.4em;color:#ffca69;font:600 .85em var(--mono);letter-spacing:.035em }

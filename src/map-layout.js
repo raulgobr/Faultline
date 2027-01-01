@@ -52,20 +52,19 @@ let known={key:''}
 // The names for a picture of `size` pixels with `px` pixels to a metre: the point
 // in metres, and how far from it the name stands in pixels. That stays the same
 // while the picture is moved. `measure` gives a text its size, `spans` are boxes
-// around a point in metres that nothing may cover, and `words` stand below the name of
-// a district.
-export function nameplates(size,px,compact,measure,spans=[],words={}){
-  const key=[size,px.toFixed(5),compact,...Object.values(words)].join()
+// around a point in metres that nothing may cover, and `lamps` tells how many stand
+// below the name of a district.
+export function nameplates(size,px,compact,measure,spans=[],lamps={}){
+  const key=[size,px.toFixed(5),compact,...Object.values(lamps)].join()
   if(known.key===key&&still(spans,known.spans,px))return known.list
   const {x:mx,z:mz,r}=views.overview,half=size*.5,u=x=>(x-mx)*px+half,v=z=>(z-mz)*px+half
   const items=banners.map(b=>{
     const text=compact?b.short:b.long
-    const more=words[b.region]
-    return {region:b.region,text,words:more,...measure(text,more),x:u(b.x),y:v(b.z),side:b.side,px:b.x,pz:b.z}
+    return {region:b.region,text,...measure(text,lamps[b.region]),x:u(b.x),y:v(b.z),side:b.side,px:b.x,pz:b.z}
   })
   const taken=[...free.map(f=>({x:u(f.x),y:v(f.z),w:f.w*px+8,h:f.d*px+16})),...spans.map(f=>({x:u(f.x),y:v(f.z),w:f.w+SLIP,h:f.h+SLIP}))]
   settle(items,taken,2*r*px<=size+1?size:Infinity)
-  const list=items.map(a=>({region:a.region,text:a.text,words:a.words,w:a.w,h:a.h,x:a.px,z:a.pz,dx:a.at.x-a.x,dy:a.at.y-a.y}))
+  const list=items.map(a=>({region:a.region,text:a.text,w:a.w,h:a.h,x:a.px,z:a.pz,dx:a.at.x-a.x,dy:a.at.y-a.y}))
   known={key,list,spans}
   return list
 }

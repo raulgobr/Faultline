@@ -1,9 +1,10 @@
 import {clamp} from './game/common.js'
 import {crossings} from './game/navigation.js'
 import {TINT,collectMarks} from './hud-marks.js'
+import {DOWN,stateOf,tintOfState} from './map-districts.js'
 import {drawHeart,heartsOf,settleHearts,wordsOf} from './map-hearts.js'
 import {nameplates} from './map-layout.js'
-import {bridgeGap,closed,goal,rect,road,stateColor,symbol,tintOf} from './map-marks.js'
+import {bridgeGap,closed,goal,lamp,rect,road,stateColor,symbol,tintOf} from './map-marks.js'
 import {OFFSHORE,bridges,crossingState,giant} from './map-layers.js'
 import {usable} from './map-places.js'
 import {WIDE,inView,pin,views} from './map-view.js'
@@ -45,15 +46,20 @@ function chip(pen,name,x,y,w,h,tint,rows=[]){
   c.font=letters(font)
 }
 
-// The names of the districts, each with a line to its place if it had to move. Below the
-// three that feed the hunt stands what they give it. Only for the dots of the old town
-// does no name make room, there are too many of them.
-function districts(pen,view,hearts,marks){
-  const {c,size,font,sx,sy,markers,px}=pen,compact=size<COMPACT,half=size*.5
-  const words=compact?{}:Object.fromEntries(hearts.map(({place})=>[place.region,rowsOf(pen,wordsOf(place))]))
-  const list=nameplates(size,px,compact,(text,rows)=>rows?plateSize(pen,text,rows):{w:Math.min(size*.27,c.measureText(text).width+13),h:font+(compact?6:8)},
+// The names of the districts, each with a line to its place if it had to move. Below a
+// name stand its lamps, unless the map is too small for them. Only for the dots of the old
+// town does no name make room, there are too many of them.
+const BETWEEN=3            // pixels between two lamps
+function districts(pen,view,hearts,marks,arena){
+  const {c,size,font,sx,sy,markers,px,bulb}=pen,compact=size<COMPACT,half=size*.5,city=arena.districts
+  const lamps=compact?{}:Object.fromEntries((city?.list??[]).map(({id,lines})=>[id,lines.length]))
+  const measure=(text,n)=>{
+    const w=c.measureText(text).width+13
+    return n?{w:Math.max(w,n*(2*bulb+BETWEEN)+10),h:font+2*bulb+11}:{w:compact?Math.min(size*.27,w):w,h:font+(compact?6:8)}
+  }
+  const list=nameplates(size,px,compact,measure,
     [...crossings.map(a=>spanOf(a,size,view)),...hearts.map(({place,dx,dy,half})=>({x:place.x+dx/px,z:place.z+dy/px,w:2*half,h:2*half})),
-      ...marks.filter(a=>a.r>DOT).map(({place:{x,z},half})=>({x,z,w:2*half,h:2*half}))],words)
+      ...marks.filter(a=>a.r>DOT).map(({place:{x,z},half})=>({x,z,w:2*half,h:2*half}))],lamps)
   const shown=list.filter(a=>Math.abs(sx(a.x)+a.dx-half)<half+a.w*.5&&Math.abs(sy(a.z)+a.dy-half)<half+a.h*.5)
   for(const {x,z,dx,dy,w,h} of shown){
     const u=Math.abs(dx)-w*.5,v=Math.abs(dy)-h*.5
@@ -61,11 +67,23 @@ function districts(pen,view,hearts,marks){
     road(c,sx(x),sy(z),dx-Math.sign(dx)*Math.min(Math.abs(dx),w*.5),dy-Math.sign(dy)*Math.min(Math.abs(dy),h*.5),1.2,'#d7f0fa99')
     rect(c,sx(x),sy(z),4,4,'#d7f0fa')
   }
-  for(const {region,text,words,x,z,dx,dy,w,h} of shown){
+  for(const {region,text,x,z,dx,dy,w,h} of shown){
     const marker={region,x:sx(x)+dx,y:sy(z)+dy,w,h}
-    chip(pen,text,marker.x,marker.y,w,h,'#d7f0fa',words)
+    banner(pen,text,city?.of(region),lamps[region]>0,marker)
     markers.push(marker)
   }
+}
+function banner({c,font,small,bulb},text,d,lit,{x,y,w,h}){
+  const state=d&&stateOf(d),low=y+h*.5-bulb-3
+  rect(c,x,y,w,h,'#051522eb')
+  rect(c,x-w/2+1.5,y,3,h,state?tintOfState[state]:'#d7f0fa')
+  c.fillStyle=state===DOWN?'#a9b7c1':'#e3f4fb'
+  c.fillText(text,x+1.5,lit?y-h*.5+font*.5+4:y,w-9)
+  if(!lit)return
+  if(state!==DOWN)return d.lines.forEach((line,i)=>lamp(c,line,x+1.5+(i-(d.lines.length-1)/2)*(2*bulb+BETWEEN),low,bulb))
+  c.font=letters(small)
+  c.fillText('Down',x+1.5,low)
+  c.font=letters(font)
 }
 
 // From far away a bridge has no name and is only as large as it is.
@@ -208,7 +226,7 @@ function ruler(pen,view,px){
 export function annotate(c,chart,{arena,player},view,size,full){
   const px=size/(view.r*2),mid=size*.5,wide=full&&view.r>WIDE,{markers}=chart
   const radius=!full?5:wide?clamp(size*.009,4.7,7):clamp(size*.015,7,10),font=wide?clamp(size*.0158,10,14.5):clamp(size*.022,11,16)
-  const pen={c,size,font,small:Math.max(10,font*.84),radius,markers,px,eye:player.eye,driven:player.craft?.obj,
+  const pen={c,size,font,small:Math.max(10,font*.84),bulb:clamp(size*.0088,5.2,8),radius,markers,px,eye:player.eye,driven:player.craft?.obj,
     sx:x=>mid+(x-view.x)*px,sy:z=>mid+(z-view.z)*px}
   const ratio=c.canvas.width/size
   if(full)markers.length=0
@@ -217,7 +235,7 @@ export function annotate(c,chart,{arena,player},view,size,full){
   c.textAlign='center';c.textBaseline='middle'
   c.font=letters(font)
   const marks=marksOf(pen,chart,view,wide,full),fed=hearts(pen,arena,marks,full)
-  if(wide)districts(pen,view,fed,marks)
+  if(wide)districts(pen,view,fed,marks,arena)
   if(full&&(wide||view.k!=null))crossingNames(pen,view,wide,arena)
   const plain=places(pen,chart,view,wide,full,marks),named=[...drawHearts(pen,view,wide,full,fed),...plain]
   if(wide)for(const b of bridges(arena)){

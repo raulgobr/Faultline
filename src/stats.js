@@ -1,115 +1,32 @@
-import {DESTRUCTION,FATALITIES} from './game/score.js'
-
-const storage='faultline.totals.v1'
-const $=id=>document.getElementById(id)
+// The page Statistics of the window: eight numbers of this run. The page after the end of a
+// run shows the same ones, and the career keeps the best of each, see career.js. Nothing is
+// counted here, every number is looked up when somebody wants to see it.
 const fmt=new Intl.NumberFormat('en-US')
-const labels={...DESTRUCTION,...FATALITIES,evacuated:'Evacuated',rescued:'Rescued'}
-const keys=Object.keys(labels)
-// Found on the shores and late in a run. Until then they would only fill the board.
-const rare=new Set(['structure','crane','tankfarm','train','aircraft','boss'])
-const empty=()=>Object.fromEntries(keys.map(k=>[k,0]))
-function totals(){
-  const data=empty()
-  try{
-    const saved=JSON.parse(localStorage.getItem(storage))
-    for(const k of keys)if(Number.isSafeInteger(saved?.[k])&&saved[k]>=0)data[k]=saved[k]
-  }catch{return null}
-  return data
-}
+const ARMY=['tank','apc','truck','helicopter','fighter','landing']
+const ROWS=[
+  ['districts','Districts',arena=>arena.districts?.down],
+  ['buildings','Buildings',({score})=>score.counts.tower],
+  ['floors','Floors',({score})=>score.counts.floors],
+  ['chain','Longest chain',({score})=>score.bestChain],
+  ['bridges','Bridges',({score})=>score.counts.bridge],
+  ['army','Army',({score})=>ARMY.reduce((sum,kind)=>sum+(score.counts[kind]||0),0)],
+  ['out','People who got out',({score})=>score.evacuated],
+  ['best','Best haul',({haul})=>haul?.most]
+]
+// Each {id,label,value}. The districts also tell how many there are.
+export const rowsOf=arena=>ROWS.map(([id,label,read])=>({id,label,value:read(arena)||0,
+  ...id==='districts'&&{of:arena.districts?.list.length||18}}))
 
-export class Scoreboard {
-  constructor(){
-    this.saved=totals()??empty()
-    this.pending=null
-    this.live=$('tally')
-    this.button=$('tally-btn')
-    this.closed=false
-    this.board=$('tally-board')
-    this.conditions=$('tally-people').querySelectorAll('b')
-    this.view=$('tally-view')
-    this.view.onclick=()=>{
-      this.closed=!this.closed
-      this.show(this.screen)
-    }
-    $('tally-close').onclick=()=>{
-      if(this.screen==='playing')return this.toggle()
-      this.closed=true
-      this.show(this.screen)
-    }
-    this.board.innerHTML=keys.map(k=>`<div data-stat="${k}"><span>${labels[k]}</span><b>0</b><span>0</span></div>`).join('')
-    window.addEventListener('storage',e=>{
-      if(e.key!==storage||this.pending)return
-      this.saved=totals()??this.saved
-      this.refresh()
-    })
-  }
-  bind(score){
-    this.score=score
-    this.expanded=false
-    this.button?.setAttribute('aria-pressed','false')
-    this.recent=''
-    this.saved=totals()??this.saved
-    score.onEvacuated=()=>score.onDestroyed('evacuated',1)
-    score.onRescued=n=>score.onDestroyed('rescued',n)
-    score.onCasualty=score.onDestroyed=(key,count)=>{
-      if(key!=='floors'&&key in DESTRUCTION)this.recent=labels[key]+'  ×'+score.counts[key]
-      // A chain reaction can take out a whole line of cars on the same
-      // frame. Put all of those changes in a single storage write.
-      if(!this.pending){
-        this.pending=empty()
-        queueMicrotask(()=>this.flush())
-      }
-      this.pending[key]+=count
-    }
-    this.refresh()
-  }
-  flush(){
-    if(!this.pending)return
-    const updated=totals()??this.saved
-    for(const key of keys)updated[key]=Math.max(updated[key],this.saved[key])+this.pending[key]
-    this.saved=updated
-    this.pending=null
-    try{localStorage.setItem(storage,JSON.stringify(updated))}catch{}
-    this.refresh()
-  }
-  refresh(){
-    if(!this.score)return
-    this.refreshPeople()
-    for(const [i,key] of keys.entries()){
-      const row=this.board.children[i]
-      const count=this.score.counts[key]??this.score.fatalities[key]??this.score[key]??0
-      row.children[1].textContent=fmt.format(count)
-      row.children[2].textContent=fmt.format(this.saved[key])
-      row.classList.toggle('scored',count>0)
-      row.hidden=rare.has(key)&&!count&&!this.saved[key]
-    }
-    const best=$('best-collapse')
-    best.hidden=!(this.score.bestChain>=2)
-    if(!best.hidden)best.textContent='Largest chain   /   '+this.score.bestChain+' buildings'
-  }
-  // Current conditions can resolve without a scoring event. Keep them out
-  // of lifetime totals and avoid DOM writes on unchanged frames.
-  refreshPeople(){
-    if(this.live.hidden||!this.score)return
-    const {injured,trapped,displaced}=this.score
-    if(injured===this.injured&&trapped===this.trapped&&displaced===this.displaced)return
-    this.conditions[0].textContent=fmt.format(this.injured=injured)
-    this.conditions[1].textContent=fmt.format(this.trapped=trapped)
-    this.conditions[2].textContent=fmt.format(this.displaced=displaced)
-  }
-  toggle(){
-    this.expanded=!this.expanded
-    this.button?.setAttribute('aria-pressed',String(this.expanded))
-    this.show(this.screen)
-  }
-  show(screen){
-    if(screen!==this.screen)this.closed=matchMedia('(max-width:780px),(max-height:585px)').matches
-    this.screen=screen
-    const review=screen==='pause'||screen==='end'
-    this.view.hidden=!review
-    this.live.hidden=!(review?!this.closed:screen==='playing'&&this.expanded)
-    this.live.classList.toggle('review',review)
-    this.view.setAttribute('aria-pressed',String(review&&!this.closed))
-    if(review||!this.live.hidden)this.refresh()
+const line=({id,label,value,of})=>`<div data-row="${id}"><dt>${label}</dt><dd>${fmt.format(value)}${of?` <small>of ${of}</small>`:''}</dd></div>`
+const list=(rows,name)=>`<dl class="tab-numbers ${name}">${rows.map(line).join('')}</dl>`
+
+export const statsTab={id:'statistics',title:'Statistics',
+  render(root,{arena}){root.innerHTML=`<div class="run-page"><h3>This run</h3>${list(rowsOf(arena),'run')}</div>`}
+}
+// The best of all runs, at the end of the career page.
+export const recordsTab={id:'records',title:'Records',
+  render(root,{career}){
+    const best=career?.records??{}
+    root.innerHTML=`<p class="tab-note">The best of all your runs.</p>${list(ROWS.map(([id,label])=>({id,label,value:best[id]||0})),'records')}`
   }
 }

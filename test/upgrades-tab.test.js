@@ -19,7 +19,7 @@ function open(t,{disk={},city=true}={}){
   if(city)arena.perks=createUpgrades(arena,player)
   ui.show(city?'pause':'menu')
   ui.openPage('upgrades',{arena,player,career,ui,menu:true,close(){}})
-  const body=page.getElementById('console-body')
+  const body=page.querySelector('[data-part="upgrades"]')
   const at=id=>body.querySelector(`[data-id="${id}"]`)
   const card=id=>body.querySelectorAll('.tab-card').find(node=>node.querySelector('h4').textContent.trim()===UPGRADES.find(u=>u.id===id).name)
   return {page,career,arena,emitted,heard,body,at,card,
@@ -115,7 +115,7 @@ test('a purchase in another tab of the browser shows here, but nothing is drawn 
 
 test('the button that deletes a career never gets the focus by itself',async t=>{
   const {at,page,career}=open(t,{disk:{points:500,missions:{pier:{medal:3,best:9,done:2}}}})
-  assert.equal(page.activeElement.id,'tab-upgrades','there is nothing to choose yet')
+  assert.equal(page.activeElement.id,'tab-career','there is nothing to choose yet')
   at('reset').focus()
   await new Promise(done=>setTimeout(done,5))
   assert.ok(!at('reset').attributes.has('disabled'),'but it can be reached')
