@@ -349,6 +349,7 @@ function search(arena,u,target,sequence,fire,patient,seconds){
     for(const h of obstacles(arena))if(h.a!==u && h.bottom<u.s.y &&
       Math.abs(h.p.x-target.x)<reach+h.x && Math.abs(h.p.z-target.z)<reach+h.z)traffic.push(h)
     nearbyCutouts(arena.craters,target,reach,traffic)
+    arena.response?.lines?.heat?.(u,target,reach,traffic)
     return findRoute(arena,u,target,runs,sequence,fire,patient,seconds)
   }finally{clearSearch()}
 }

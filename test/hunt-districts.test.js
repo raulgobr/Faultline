@@ -1,9 +1,12 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {Arena} from '../src/game/arena.js'
 import {vec} from '../src/game/common.js'
+import {course} from '../src/game/corridor.js'
 import {difficultyOf,payOf} from '../src/game/difficulty.js'
 import {createHaul} from '../src/game/haul.js'
 import {SHARE} from '../src/game/pay.js'
+import {Physics} from '../src/game/physics.js'
 import {Player} from '../src/game/player.js'
 import {Response} from '../src/game/response.js'
 import {hurt} from '../src/game/response-fire.js'
@@ -106,6 +109,39 @@ test('without bridges the island gets one police car, without the dam nobody dri
   assert.deepEqual(shut('patrol',20),[1,1,1,1,0])
   assert.deepEqual(shut('engine',20),[0,0,0,0,0])
   assert.deepEqual(shut('patrol',3),[0,0,0,0,0])
+})
+
+test('without the dam no way leads past a burning house, and the first police car still comes',async t=>{
+  await Physics.ready()
+  const arena=new Arena('free',()=>{},false,{areas:[]}),player=new Player(),r=arena.response=new Response(arena,player)
+  t.after(()=>arena.dispose())
+  arena.step(dt,{origin:player.eye,dir:vec(0,0,-1)})
+  // How many burning houses it drives past in a street beside them, or null if nobody comes.
+  const come=(kind,p)=>{
+    const u=r.deploy(kind,p),found=new Set()
+    if(!u)return null
+    for(let d=0;d<u.route.length;d++){
+      const {x,z,fx,fz}=course(u.route,d)
+      for(const {b} of arena.blaze.fires){
+        const dx=Math.abs(x-b.x),dz=Math.abs(z-b.z)
+        if(Math.abs(fx)>.9&&dx<1&&dz<42||Math.abs(fz)>.9&&dz<1&&dx<42)found.add(b)
+      }
+    }
+    arena.remove(u)
+    r.units.splice(r.units.indexOf(u),1)
+    return found.size
+  }
+  let before=0
+  for(const [x,z] of [[56,84],[3,96],[84,56],[-84,140],[56,-56],[-112,-84]]){
+    const p=vec(x,1.7,z),fires=arena.city.towers.filter(b=>Math.hypot(b.x-x,b.z-z)<60).map(b=>({b,count:20}))
+    arena.blaze={fires}
+    arena.reservoir={broken:false}
+    before+=come('apc',p)
+    arena.reservoir.broken=true
+    assert.ok(!come('apc',p),`an armored car drives past a fire to ${x},${z}`)
+    assert.notEqual(come('patrol',p),null,`no police car comes to ${x},${z}`)
+  }
+  assert.ok(before>3,'with water in the pipes they do drive past')
 })
 
 test('the seventh star comes with the last act and not for points, and stays until Goliath has fallen',()=>{

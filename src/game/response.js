@@ -482,7 +482,7 @@ export class Response {
         (x,z)=>Math.max(target.y+17+u.band,this.clearance(x,z)+3),u.p)
       u.inbound=true
       u.q.copy(rot(0,Math.atan2(u.p.x-target.x,u.p.z-target.z)))
-    }else if(arrive(this.arena,u,target,this.convoy?.calling?this.convoy.sequence:n,fire,this.canWait(kind))===false){
+    }else if(this.drive(u,target,n,fire)===false){
       // No way through. The next attempt can use the same vehicle.
       this.spare[kind]=u
       return null
@@ -492,6 +492,12 @@ export class Response {
     this.arena.physics.attach(u,true)
     this.units.push(u)
     return u
+  }
+
+  drive(u,target,n,fire){
+    const go=()=>arrive(this.arena,u,target,this.convoy?.calling?this.convoy.sequence:n,fire,this.canWait(u.kind))
+    const sent=go()
+    return sent===false&&this.lines.dare(u)?go():sent
   }
 
   // Whether an engine was called in this step. Every call searches the streets

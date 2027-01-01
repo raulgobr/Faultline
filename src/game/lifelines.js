@@ -14,6 +14,7 @@ export const HIDDEN=2            // and in a district that has fallen
 export const DRY=120             // seconds after the refinery until the petrol stations are dry
 const RATIONED=1/1.3             // pace of the army on its way then, for 30 % more time
 const ABLAZE=12                  // bays of a house that burn, and nobody drives past it
+const HEAT=12                    // metres around the middle of the street in front of it then
 const LOOK=.5                    // seconds between two looks
 const COLLECT=3                  // seconds in which the rest of a raid joins the same line
 const ROOM=34                    // letters that fit under the stars
@@ -25,6 +26,7 @@ const ARMY={tank:{words:'tanks',most:3},truck:{words:'trucks',most:3},helicopter
 const NAMED={2:'patrol',3:'helicopter',4:'tank',5:'truck',6:'fighter'}
 const and=new Intl.ListFormat('en-GB')
 
+const HUNTERS=new Set(['patrol','apc','tank','truck'])
 const none=()=>0,half=n=>Math.floor(n/2),most=n=>Math.ceil(n/2),single=n=>Math.min(n,1)
 // `left` tells how many of a kind still come, `why` stands under the stars, and `sub` is what
 // the hunt has to do without. See below for `find`.
@@ -42,6 +44,8 @@ const WORKS={
   water:{gone:({reservoir})=>!!reservoir?.broken,sub:'Police and army cannot pass a burning house'},
   roads:{gone:({bridges})=>!!bridges?.length&&bridges.every(b=>b.roadOpen===false),sub:'Police and army come by boat, and boats sink'}
 }
+
+const flames=(x,z)=>({p:{x,z},a:{kind:'fire'},radius:HEAT,x:HEAT,z:HEAT,bottom:0})
 
 // Where each of them is, and how much of what has to go is gone, which is 1 when it is dead.
 const middle=list=>list.reduce((p,a)=>p.add(a.p),vec()).divideScalar(list.length)
@@ -71,6 +75,7 @@ export class Lifelines{
     this.dryAt=Infinity
     this.parked={}               // {all,gone} of each kind at the fort
     this.raid=null               // {kinds,until,mine}, first losses there that are not told yet
+    this.daring=null             // the police car that no fire stops, see dare()
     for(const {area,kind} of arena.city?.parked??[]){
       const as=kind==='jet'?'fighter':kind
       if(area==='fort'&&ARMY[as])(this.parked[as]??={all:0,gone:0}).all++
@@ -148,15 +153,33 @@ export class Lifelines{
     const at=this.arena.response?.lastKnown
     return !!at&&this.dead('roads')&&landAt(at.x,at.z)===CENTRAL
   }
-  // Without the dam a house that is well alight burns on, and only rescuers drive through the
-  // streets around it. Called by lookAtStreets() in street-graph.js, for each that looks for
-  // a way.
-  closeStreets({kind}){
-    if(kind==='engine'||kind==='ambulance'||!this.dead('water'))return
-    for(const {b:{x,z},count} of this.arena.blaze?.fires??[])if(count>=ABLAZE)for(const side of [0,1]){
+  // Without the dam a house that is well alight burns on, and police and army cannot drive past
+  // it. These are the houses that stop this unit.
+  walls(unit){
+    if(!HUNTERS.has(unit.kind)||unit===this.daring||!this.dead('water'))return []
+    return (this.arena.blaze?.fires??[]).filter(fire=>fire.count>=ABLAZE)
+  }
+  // For the long way, in blocks. Called by lookAtStreets() in street-graph.js.
+  closeStreets(unit){
+    for(const {b:{x,z}} of this.walls(unit))for(const side of [0,1]){
       shutBlock(blockAt(0,Math.floor(x/PITCH)+side,z))
       shutBlock(blockAt(1,Math.floor(z/PITCH)+side,x))
     }
+  }
+  // For the last street, where a vehicle may stop in front of the fire. There it is an
+  // obstacle like a crater. Called by search() in corridor.js.
+  heat(unit,near,reach,into){
+    for(const {b:{x,z}} of this.walls(unit)){
+      if(Math.abs(x-near.x)>reach+PITCH||Math.abs(z-near.z)>reach+PITCH)continue
+      for(const side of [0,1])into.push(flames((Math.floor(x/PITCH)+side)*PITCH,z),flames(x,(Math.floor(z/PITCH)+side)*PITCH))
+    }
+  }
+  // The first police car comes in any case. Where fires leave it no way, it drives past them.
+  dare(unit){
+    if(!this.walls(unit).length||unit.kind!=='patrol'||
+      this.arena.response.units.some(u=>u.kind==='patrol'&&u.hp>0&&!u.leaving))return false
+    this.daring=unit
+    return true
   }
   // Why a star brings none or fewer of the unit that it is named after, or ''. Those who
   // are in the street already count, or the line would deny what everybody sees.
