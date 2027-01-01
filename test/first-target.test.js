@@ -115,8 +115,8 @@ test('stars for the first hole in the tower do not take the mark away',()=>{
   assert.ok(target.active)
 })
 
-test('Time attack, a mission, another gravity and a city without the tower have none',()=>{
-  assert.ok(gone(plain({score:{mode:'rush',counts:{tower:0}}})))
+test('the free sandbox, a mission, another gravity and a city without the tower have none',()=>{
+  assert.ok(gone(plain({score:{mode:'sandbox',counts:{tower:0}}})))
   assert.ok(gone(plain({missions:{run:{}}})))
   assert.ok(gone(plain({rules:{gravity:1/6}})))
   assert.ok(gone(plain({rules:{gravity:1,disasters:true}})),'an earthquake would spoil it')

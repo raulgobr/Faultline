@@ -1,18 +1,12 @@
 import {AUTO,choices,looks} from './game/looks.js'
-import { TOOLS, cssColor, seeded, clamp } from './game/common.js'
-import { armorStatus, coneRadius, projectSight } from './game/sighting.js'
-import { CONE, SLOT as SHOTGUN } from './game/shotgun.js'
+import { seeded } from './game/common.js'
 import {defaults,prefsKey,restore} from './game/settings.js'
-import {makeCraftHUD} from './hud-craft.js'
 import {controlsPage} from './help.js'
-import {makeRoom} from './hud-room.js'
+import {makeHUD,touchControls} from './hud.js'
 import {icon} from './hud-icons.js'
 import {makeConsole,pageOf} from './console.js'
-import {makeCards} from './hud-cards.js'
 import {makeNews} from './hud-news.js'
-import {lineOf,makeHaul} from './hud-haul.js'
-import {makeCloak} from './hud-cloak.js'
-import {keyName,renameKeys} from './hud-keys.js'
+import {keyName} from './hud-keys.js'
 import {showFocus,steer} from './hud-focus.js'
 import {lists,offerStarts,pauseLines,settingsPage,titleLine,windowName} from './pages.js'
 import {resultPage} from './result.js'
@@ -21,16 +15,6 @@ const $ = id => document.getElementById(id)
 const write = (node,text) => { if(node.textContent!==text) node.textContent=text }
 // A line without words takes no room.
 const tell = (node,text) => { node.hidden=!text; if(text)write(node,text) }
-
-const STARS = 7
-const touchControls = [
-  ['Fire','fire','Fire / strike'],['KeyE','grab','Grab / throw'],['KeyQ','grapple','Hold to grapple'],
-  ['Space','up','Rise'],['KeyC','down','Descend'],['KeyT','clock','Slow motion'],['KeyV','vanish','Vanish / reappear'],
-  ['KeyN','mask','Mask on / off'],['KeyZ','wheel','Get in / out of a vehicle']
-]
-const unitNames={helicopter:'Helicopter',apc:'Armored carrier',patrol:'Patrol',tank:'Tank',engine:'Fire engine',fighter:'F-16',boss:'Goliath',
-  truck:'Army truck',ambulance:'Ambulance',landing:'Landing craft',boat:'Boat',petrol:'Petrol station'}
-const unitName=kind=>unitNames[kind]??kind[0].toUpperCase()+kind.slice(1)
 const load = key => {
   try { return JSON.parse(localStorage.getItem(key)) } catch { return null }
 }
@@ -51,236 +35,8 @@ function menus() {
   }
 }
 
-function placeMark(el,p,view,atEdge=false){
-  const spot=p&&projectSight(p,view,atEdge)
-  el.hidden=!spot
-  if(spot){
-    el.style.left=spot.x+'%'
-    el.style.top=spot.y+'%'
-  }
-  return spot
-}
-// The marker of the meteor is a ring of 27 pixels, and its text stands 13 above.
-const RING=13.5,ABOVE=26.5
-function impactHUD(state,room){
-  const {weapon,spread,view,meteor,strikes,simTime}=state
-  // With something in hand or at the gun of a tank, none of the tools can be fired.
-  const stowed=state.holding||state.craft?.armed
-  const gun=weapon===4&&!stowed,pellets=weapon===SHOTGUN&&!stowed
-  const ring=$('dispersion')
-  ring.hidden=!pellets&&(!gun||spread<.0004)
-  // Where nine pellets go, whatever the lens of the player.
-  if(pellets)ring.style.width=2*coneRadius(CONE,view.fov,innerHeight)+'px'
-  $('reticle').classList.toggle('cannon',gun)
-  if(gun){
-    const radius=coneRadius(spread,view.fov,innerHeight)
-    ring.style.width=2*radius+'px'
-    $('reticle').style.setProperty('--spread',radius+'px')
-  }
-  const markers=$('impacts').children
-  for(let i=0;i<markers.length;i++){
-    const strike=strikes[i],el=markers[i]
-    if(!placeMark(el,strike?.p,view))continue
-    el.classList.toggle('direct',strike.direct)
-    el.style.opacity=clamp((strike.time+.36-simTime)/.23,0,1)
-  }
-  const guide=$('meteor-mark')
-  const spot=placeMark(guide,stowed?null:meteor?.p,view,true)
-  if(spot){
-    guide.classList.toggle('early',meteor.early)
-    const side=spot.x>65?-1:spot.x<35?1:0
-    guide.classList.toggle('left',side<0)
-    guide.classList.toggle('right',side>0)
-    const title=meteor.early?'Intercept':meteor.live?'Inbound':'Impact'
-    const label=guide.firstElementChild
-    write(label, title+'  '+Math.round(meteor.distance)+' m')
-    const free=room(label,spot.x*innerWidth/100-side*RING,spot.y*innerHeight/100-ABOVE,side,state.time)
-    if(label.style.visibility!==(free?'':'hidden'))label.style.visibility=free?'':'hidden'
-  }
-}
-
-// The condition of what was hit. Rubble falls on things all over the city, so it
-// takes a place in the picture, or a shot of the player that landed there just now.
-const SIGHT=350,SPLASH=12
-const inPicture=(p,view)=>p.distanceTo(view.eye)<SIGHT&&!!projectSight(p,view)
-function makeContactText(){
-  let latest=null,shown=null,own=false
-  return ({response:r,view,strikes})=>{
-    const contact=r?.contact
-    if(contact!==latest){
-      latest=contact
-      const shot=!!contact&&strikes.some(s=>s.p.distanceTo(contact.p)<SPLASH)
-      // A hit that nobody sees leaves the one that is being shown alone.
-      if(!contact||shot||inPicture(contact.p,view)){shown=contact;own=shot}
-    }
-    if(!shown||shown.until<=r.arena.time||!own&&!inPicture(shown.p,view))return ''
-    const {kind,hp,maxHp,failing}=shown
-    return unitName(kind)+(hp<=0?'  /  Destroyed':failing?'  /  Losing control':'  /  '+Math.ceil(100*hp/maxHp)+'%')
-  }
-}
-
-// Keep reach separate from contact. Passing the reticle over a nearby
-// surface can close the brackets, but only a real strike flashes the hit.
-const surfaces={person:'Hit',metal:'Metal hit',wood:'Wood hit',glass:'Glass hit',concrete:'Concrete hit'}
-function bladeHUD(state,tool){
-  const sight=$('reticle'),label=$('tool-reach')
-  const armed=!!tool.reach&&!state.holding&&!state.craft
-  sight.classList.toggle('blade',armed)
-  label.hidden=!armed
-  if(!armed)return ''
-  const melee=state.melee?.kind===tool.icon?state.melee:null
-  const impact=clamp(melee?.contact||0,0,1)
-  const reach=state.reach||tool.reach
-  const close=Number.isFinite(state.targetDistance)&&state.targetDistance<=reach
-  const sawing=tool.icon==='chainsaw'&&!!melee?.running
-  const phase=melee?.phase
-  const swing=phase!=null||sawing
-  sight.classList.toggle('reaching',close||impact>0)
-  sight.classList.toggle('swing',swing)
-  sight.classList.toggle('reverse',melee?.variant==='slash')
-  sight.classList.toggle('sawing',sawing)
-  sight.classList.toggle('heavy',melee?.variant==='heavy')
-  if(swing){
-    // Both swing directions pass the top of the sight at contact.
-    const at=phase==null?0:phase<.48?phase/.96:.5+(phase-.48)/1.04
-    const offset=sawing?-(state.simTime*100%12.5):11-Math.round(100*at)
-    $('blade-pass').setAttribute('stroke-dashoffset',offset)
-  }
-  label.classList.toggle('near',close)
-  write(label,close?'In reach':+reach.toFixed(2)+' m reach')
-  $('hit').style.opacity=clamp(impact*2,0,1)
-  return impact>.07?surfaces[melee.material]||'Hit':''
-}
-
-// Hits follow each other quickly. That is told for as long as they do.
-function scoreHUD(score){
-  const series=score.multiplier>1
-  $('series').hidden=!series
-  if(series)write($('series').firstElementChild,'Series ×'+score.multiplier)
-  $('series-left').style.transform=`scaleX(${clamp(score.comboTime/3.5,0,1)})`
-}
-
-function makeHUD(){
-  $('stars').innerHTML=icon('star').repeat(STARS)
-  $('touch').innerHTML=touchControls.map(([code,image,label])=>
-    `<button class="touch-control" data-key="${code}" aria-label="${label}">${icon(image)}</button>`).join('')
-  // The key right of the 9 is the 0, and it stands for the tenth tool.
-  $('tools').innerHTML=TOOLS.map((tool,i)=>({...tool,key:(i+1)%10})).map(({name,key,reach,color,icon:image})=>
-    `<button class="slot${reach?' sharp':''}" data-key="Digit${key}" aria-label="${name}" aria-keyshortcuts="${key}" title="${key} · ${name}" style="--power:${cssColor(color)}">
-      <span class="recharge"></span><span class="key">${key}</span>${icon(image)}<span class="cool"></span>
-    </button>`).join('')
-  $('loadout').style.setProperty('--slots',TOOLS.length)
-  const slots=[...$('tools').children]
-  const trigger=$('touch').firstElementChild
-  const [maskButton,rideButton]=[...$('touch').children].slice(-2)
-  const vehicle=makeCraftHUD(),contactText=makeContactText(),room=makeRoom(),cards=makeCards(),haul=makeHaul(),cloak=makeCloak()
-  const satchel=TOOLS.findIndex(tool=>tool.icon==='charges')
-  let lastWeapon=-1, lastStars=-1, lastTrigger, lastMask=false, lastGrip='E'
-  return (state,touch)=>{
-    // The gamepad was picked up or put down: its buttons have other names.
-    const key=state.label??keyName
-    if(key('KeyE')!==lastGrip){
-      lastGrip=key('KeyE')
-      renameKeys(key)
-    }
-    cards(state.response?.arena,state.time)
-    const {view,score,weapon,cooldowns,holding,slow,flying,tether,hit,height,firing,time,target,locked,craft,mask} = state
-    const r=state.response, level=r?.level||0
-    if(level!==lastStars){
-      lastStars=level
-      ;[...$('stars').children].forEach((el,i)=>el.classList.toggle('on',i<level))
-      $('response').setAttribute('aria-label','Wanted level '+level+' of '+STARS)
-      $('response').classList.toggle('high',level>=4)
-    }
-    const {hp,remaining,ratio}=armorStatus(r)
-    write($('armor-value'),(hp<100&&hp>99?hp.toFixed(1):Math.floor(hp))+'%')
-    $('life').firstElementChild.style.transform='scaleX('+hp/100+')'
-    $('repair-line').hidden=$('armor-wait').hidden=!(remaining>0)
-    if(remaining>0){
-      $('repair-line').style.transform='scaleX('+ratio+')'
-      write($('armor-wait'),'Regen '+(Math.ceil(remaining*10)/10).toFixed(1)+'s')
-    }
-    $('armor').classList.toggle('low',hp<30)
-    $('incoming').hidden=!(r?.hit>0)
-    if(r?.hit>0){
-      $('incoming').style.opacity=Math.min(1,r.hit*3)
-      $('incoming').style.transform='rotate('+(r.bearing+state.yaw)+'rad)'
-    }
-    $('phase').hidden=!state.hidden
-    const [line,tone]=state.hidden?['Invisible','']:lineOf(r)
-    write($('dispatch'),line)
-    for(const kind of ['alarm','told'])$('dispatch').classList.toggle(kind,tone===kind)
-    haul(r?.arena,time)
-    cloak(r?.arena.cloak)
-    $('fps').hidden=state.fps===null
-    if(state.fps!==null)write($('fps'),(state.fps||'–')+' FPS')
-    scoreHUD(score)
-    write($('mode-label'),[score.mode==='sandbox'?'Free sandbox':'',view.software?'CPU':''].filter(Boolean).join(' · '))
-    $('rules').hidden=!state.rules
-    if(state.rules)write($('rules'),state.rules)
-    const tool=TOOLS[weapon]
-    if(!tool.reach||holding)$('hit').style.opacity=weapon===1||weapon===2?hit||0:0
-    const bladeContact=bladeHUD(state,tool)
-    impactHUD(state,room)
-    $('reticle').classList.toggle('active',firing)
-    if(weapon!==lastWeapon){
-      $('hud').style.setProperty('--selected',cssColor(tool.color))
-      write($('tool-name'),tool.name)
-      slots.forEach((slot,i)=>slot.setAttribute('aria-pressed',String(i===weapon)))
-      lastWeapon=weapon
-    }
-    const action=holding?'grab':tool.reach?tool.icon:'fire'
-    if(action!==lastTrigger){
-      trigger.innerHTML=icon(action)
-      trigger.setAttribute('aria-label',holding?'Throw':!tool.reach?'Fire':action==='chainsaw'?'Hold to saw':'Swing '+tool.name)
-      lastTrigger=action
-    }
-    const charges=r?.arena.charges
-    slots.forEach((slot,i)=>{
-      const seconds=cooldowns[i]
-      if(i===satchel&&charges?.list){
-        write(slot.lastElementChild,String(Math.max(0,charges.limit-charges.list.length)))
-        return
-      }
-      if(i===4){
-        slot.firstElementChild.style.transform=`scaleY(${state.heat||0})`
-        write(slot.lastElementChild,state.overheat>0?state.overheat.toFixed(1):'')
-        return
-      }
-      const load=seconds>0 && TOOLS[i].cooldown ? clamp(seconds/TOOLS[i].cooldown,0,1) : 0
-      slot.firstElementChild.style.transform=`scaleY(${load})`
-      write(slot.lastElementChild,load&&TOOLS[i].cooldown>1?seconds.toFixed(1):'')
-    })
-    write($('motion'),[slow?'Slow motion':'',tether?'Grappling':'',weapon===4&&state.overheat>0?'Cooling':''].filter(Boolean).join(' • '))
-    $('barrel').hidden=weapon!==4||!!craft?.armed
-    if(weapon===4)$('barrel').firstElementChild.style.transform=`scaleX(${state.heat||0})`
-    const driving=vehicle(state,touch,key)
-    const symbol = driving?craft.wings??'wheel':flying?'flight':'ground'
-    if($('flight').dataset.icon!==symbol){
-      $('flight').dataset.icon=symbol
-      $('flight').innerHTML=icon(symbol)
-    }
-    write($('altitude'),driving||`${flying?'Flight':'Ground'}  /  ${Math.round(height)} m`)
-    if(!!mask!==lastMask){
-      lastMask=!!mask
-      $('mask-state').hidden=!mask
-      maskButton.classList.toggle('on',lastMask)
-    }
-    const seat=!!(craft||state.near)
-    if(rideButton.hidden===seat)rideButton.hidden=!seat
-    const grab=target&&!craft?(touch?'Grab ':key('KeyE')+'  •  Grab ')+target:''
-    const damaged=contactText(state)
-    const aim=state.throwState
-    const release=aim==='blocked'?'Throw blocked':aim==='pulling'?'Pulling in':touch?'Tap grab to throw':key('KeyE')+'  •  Throw clear'
-    $('prompt').classList.toggle('blocked',aim==='blocked')
-    $('prompt').classList.toggle('contact',!!bladeContact&&!damaged)
-    write($('prompt'),holding?release:damaged||bladeContact||grab)
-    $('capture-hint').hidden=!(state.edgeAim&&!touch&&!locked)
-  }
-}
-
-// The key H lies right above N, the mask, and whoever slips has to find back.
-const BARE='Display off. Press H to bring it back',BARE_SHOWN=5000
+// Whoever has hidden the screen by mistake has to find back.
+const BARE='Screen hidden. Shift + K brings it back',BARE_SHOWN=5000
 
 export function createUI(actions,compatibility=false){
   menus()
@@ -411,7 +167,7 @@ export function createUI(actions,compatibility=false){
       if(news.answering===BARE)news.answer('')
     }
     if(!practising)news.step(state,touch.matches,state.label??keyName)
-    drawHUD(state,touch.matches)
+    drawHUD(state,touch.matches,news.standing)
   }
 
   function command(name){

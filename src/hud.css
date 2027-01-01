@@ -1,0 +1,260 @@
+/* The screen while somebody plays: at most ten things, see hud-count.js. Every plate is dark
+   with bright words, so it can be read before a bright sky and above a dark street. The
+   rules begin with #hud, so that they win against older ones in map.css and vehicles.css. */
+#hud {
+  --x: clamp(20px, 2.85vw, 58px);
+  --y: clamp(18px, 4.65vh, 58px);
+  --bottom: max(var(--y), env(safe-area-inset-bottom));
+  --left: max(var(--x), env(safe-area-inset-left));
+  --right: max(var(--x), env(safe-area-inset-right));
+  --top: max(var(--y), env(safe-area-inset-top));
+  --box: clamp(40px,min(3.5vw,6.2vh),66px);
+  --dia: clamp(44px,7vw,62px);
+  --selected: var(--amber);
+  --plate: #081521d6;
+  --map: clamp(118px,min(12.4vw,21vh),224px);
+  font-weight: 700;
+  text-shadow: 0 1px 5px #000b;
+  pointer-events: none;
+}
+#hud button { pointer-events: auto; touch-action: none; user-select: none }
+#hud kbd { font-size: .92em }
+.practice #hud { opacity: .003; pointer-events: none }
+.practice.unseen #game { opacity: 0 }
+#hud #targets { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+
+/* A card has a title, a clock, a sentence and a bar. Two of them exist: the goal and the
+   nearest danger. :where() counts for nothing, so that the tone wins. */
+:where(.card) { --tone: var(--amber) }
+.card[data-tone=warn] { --tone: #ffb545 }
+.card[data-tone=good] { --tone: #67dbc6 }
+.card[data-tone=bad] { --tone: #ff6b57 }
+.card {
+  contain: content; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: baseline; gap: .1em .8em;
+  padding: .5em .85em .62em; text-shadow: none; background: var(--plate); box-shadow: 0 3px 14px #01081140;
+}
+.card strong { font-size: 1em; font-weight: 800; line-height: 1.3; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.card-clock { font: 700 1em/1.3 var(--mono); color: var(--tone) }
+.card p { grid-column: 1/-1; font-size: .9em; font-weight: 500; line-height: 1.36; color: #e3ecf2; white-space: pre-line; text-wrap: balance }
+.card p:empty { display: none }
+.card-bar { grid-column: 1/-1; display: block; height: .3em; margin-top: .34em; background: #33454f }
+.card-bar i { display: block; height: 100%; transform-origin: left center; background: var(--tone); transition: transform .2s linear }
+
+/* Upper left: the frame rate, and what to do next with the lamps of that district. */
+#hud #hud-left { position: absolute; left: var(--left); top: var(--top); display: grid; justify-items: start; gap: .6rem; width: clamp(218px,19.5vw,372px) }
+#hud #fps {
+  display: block; margin: 0; padding: .2rem .42rem; font: 700 clamp(11px,.88rem,16px)/1.13 var(--mono); letter-spacing: .04em;
+  color: #e4faff; background: #091724bf; border-left: 2px solid #78dff7; text-shadow: none;
+}
+#hud #goal { width: 100%; border-left: 3px solid var(--tone) }
+#lamps { grid-column: 1/-1; grid-row: 2; display: flex; gap: .46em; margin: .34em 0 .3em }
+#lamps i {
+  position: relative; display: grid; place-items: center; width: 1.72em; height: 1.72em; border-radius: 50%; border: 1.5px solid var(--lamp);
+}
+#lamps .icon { width: 1.08em; height: 1.08em }
+#lamps [data-state=on] { --hole: var(--lamp); color: #0a131c; background: var(--lamp); box-shadow: 0 0 .5em color-mix(in srgb,var(--lamp) 62%,transparent) }
+#lamps [data-state=cut] { color: color-mix(in srgb,var(--lamp) 62%,#0a131c); border-color: color-mix(in srgb,var(--lamp) 70%,#0a131c) }
+#lamps [data-state=dead] { color: #71808c; border-color: #71808c }
+#lamps [data-state=dead]::after {
+  content: ""; position: absolute; left: -12%; right: -12%; top: calc(50% - 1.5px); height: 3px; background: #ff6b57; transform: rotate(-45deg);
+}
+#hud #rules {
+  max-width: 100%; padding: .16em .55em .2em; font-size: .78em; font-weight: 600; line-height: 1.35; text-shadow: none;
+  color: #ffd699; background: #07121dc7; border-left: 2px solid var(--amber);
+}
+/* For whoever looks into the frame times. It is switched on in the settings. */
+#hud #frame-meter {
+  position: absolute; top: 44%; left: var(--left); max-width: 90vw; padding: .63rem .85rem; white-space: pre-line; pointer-events: none;
+  font: 500 clamp(10px,1vw,13px)/1.62 var(--mono); color: #e4f6fb; background: #06111be0; border-left: 2px solid #70d4ec;
+}
+
+/* Upper right: the stars, what can be lost, and the nearest danger below them. */
+#hud #hud-right { position: absolute; right: var(--right); top: var(--top); display: grid; grid-template-columns: minmax(0,1fr); justify-items: end; gap: .5rem; width: clamp(196px,16.4vw,312px) }
+#hud #hud-mode { display: flex; gap: .7rem }
+#hud #hud-mode .square { width: max(40px,2.6rem) }
+#hud #response { position: static; width: max-content; display: grid; justify-items: end; gap: .3em }
+#hud #stars { display: flex; gap: .22rem; filter: drop-shadow(0 1px 3px #000a) }
+#hud #stars .icon { width: 1.36rem; height: 1.36rem; color: #fcf9ebae; fill: #09111c80 }
+#hud #stars .on { color: #ffb13a; fill: #ffb13a }
+#hud #response.high #stars .on { color: #ff6b41; fill: currentColor }
+#hud #dispatch:empty { display: none }
+#hud #dispatch:not(:empty) {
+  padding: .18em .6em; font-size: .86em; line-height: 1.3; letter-spacing: .01em; text-transform: none; text-shadow: none; white-space: nowrap;
+  background: var(--plate); border-right: 2px solid #aac9dba6;
+}
+#hud #dispatch.told { font: 650 .86em/1.3 var(--mono); color: #ffd699; border-right-color: #ffb13a }
+#hud #danger { width: 100%; border-right: 3px solid var(--tone) }
+/* A tone that is bad news has to be seen from the corner of the eye. */
+#hud #danger[data-tone=bad] { background: #2a0f10e6 }
+#hud #cloak { display: flex; align-items: center; gap: .5em; padding: .3em .55em; background: var(--plate); border-right: 2px solid #8fe5fa; text-shadow: none }
+#hud #cloak span { width: clamp(74px,6.4vw,118px); height: .45em; background: #33454f }
+#hud #cloak i { display: block; height: 100%; background: #82d8ef; transform-origin: left center }
+#hud #cloak b { min-width: 1.9em; font: 700 .95em/1 var(--mono); text-align: right }
+#hud #cloak b:empty { display: none }
+#hud #cloak.ending { border-right-color: #ffb13a }
+#hud #cloak.ending i { background: #ffb13a }
+
+/* Lower left: the radar, and the armor above it as long as something is missing. */
+#hud #hud-low { position: absolute; left: var(--left); bottom: var(--bottom); width: var(--map); display: grid; gap: .5rem }
+#hud #mini {
+  position: static; display: block; width: 100%; aspect-ratio: 1.1; overflow: hidden; padding: 0;
+  background: #0b152aab; border: 1px solid #ffffff63; box-shadow: 0 4px 24px #01081154;
+}
+#hud #radar { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; opacity: .93 }
+#hud #armor { position: static; display: flex; align-items: center; gap: .5em; min-width: 0; padding: .28em .5em; background: var(--plate); text-shadow: none }
+#hud #armor .icon { width: 1.3rem; height: 1.3rem; color: #8fe5fa }
+#hud #life { position: relative; flex: 1; display: block; width: auto; height: .52em; background: #33454f; box-shadow: none }
+#hud #life i { display: block; height: 100%; transform-origin: left center; background: #82d8ef }
+#hud #armor.low .icon { color: #ff654a }
+#hud #armor.low #life i { background: #ff654a }
+
+/* Lower middle: the tool in hand, and all seven for a moment after a change. */
+#hud #loadout {
+  position: absolute; left: 50%; right: auto; bottom: var(--bottom); transform: translateX(-50%); margin: 0; max-width: none;
+  display: grid; justify-items: center; gap: .55rem; white-space: nowrap;
+}
+#hud #tool {
+  position: relative; display: flex; align-items: center; gap: .55em; padding: .34em .95em .4em .7em; font-size: 1.06em; font-weight: 700; letter-spacing: .02em;
+  text-shadow: none; background: var(--plate); border-bottom: 2px solid var(--selected);
+}
+#tool-sign { color: var(--selected) }
+#tool-sign .icon { width: 1.5em; height: 1.5em }
+#tool-count { font: 700 .95em var(--mono); color: #ffd699 }
+#tool-gauge { position: absolute; left: 0; right: 0; bottom: -2px; height: 4px; background: #33454f }
+#tool-gauge i { display: block; height: 100%; transform-origin: left center; background: #8fe5fa }
+#tool-gauge[data-tone=heat] i { background: linear-gradient(90deg,#ffc361,#ff6a2c) }
+#tool-gauge[data-tone=hot] i { background: #ff3d2a }
+#hud #tools { display: grid; grid-template-columns: repeat(7,var(--box)); gap: clamp(3px,.36rem,8px) }
+#hud #tools .slot {
+  position: relative; display: grid; place-items: center; width: 100%; height: auto; min-width: 0; aspect-ratio: 1.08;
+  background: #07121ed9; border: 1px solid #e8f4ff5c; box-shadow: 0 2px 6px #0003; text-shadow: none;
+}
+#hud #tools .sign { display: block; width: 50% }
+#hud #tools .icon { width: 100%; height: auto; transform: none }
+#hud #tools .key { position: absolute; left: .34em; top: .18em; font: 600 .78em var(--mono); color: #ffffffc7 }
+#hud #tools [aria-pressed=true] { background: #151a1ff2; border-color: var(--power); color: var(--power); box-shadow: inset 0 -3px var(--power), 0 2px 8px #0005 }
+#hud #tools [aria-pressed=true] .key { color: var(--power) }
+.pips { position: absolute; right: .32em; top: .42em; display: grid; grid-template-columns: 1fr 1fr; gap: 3px }
+.pips i { width: 4px; height: 4px; background: #ffffff59 }
+.pips .on { background: currentColor }
+
+/* In the middle: the crosshair, the ring of slow motion and one line. */
+#hud #reticle, #hud #slow { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) }
+#reticle { width: 44px; height: 44px; transition: width .1s, height .1s }
+#reticle svg, #slow svg { display: block }
+#hit { stroke: var(--selected); stroke-width: 3; opacity: 0 }
+#reticle.active { width: 48px; height: 48px }
+#blade-sight, #blade-sweep, #reticle.blade #range-sight { display: none }
+#reticle.blade #blade-sight, #reticle.blade.swing #blade-sweep { display: inline }
+#reticle.blade { width: 48px; height: 48px; color: #ffffffdc }
+#blade-grip { transform-origin: 25px 25px; transition: transform 92ms ease-out }
+#reticle.blade.reaching { color: var(--selected) }
+#reticle.blade.reaching #blade-grip { transform: scale(.71) }
+#blade-sweep { transform-origin: 25px 25px; color: var(--selected) }
+#reticle.reverse #blade-sweep { transform: scaleX(-1) }
+#reticle.heavy #blade-pass { stroke-width: 3.8 }
+#reticle.sawing #blade-pass { stroke-dasharray: 5 7.5 }
+#reticle.blade #hit { stroke: white; filter: drop-shadow(0 0 2px var(--selected)) }
+#reticle.cannon { width: calc(30px + var(--spread,0px) * 2); height: auto; aspect-ratio: 1; transition: none }
+#slow { width: 76px; height: 76px; fill: none; stroke-width: 4.5 }
+#slow circle { stroke: #04111f8c; stroke-width: 7 }
+#slow path { stroke: #8fe5fa }
+#slow.ending path { stroke: #ffb13a }
+#hud #prompts { position: absolute; left: 50%; top: calc(50% + 46px); transform: translateX(-50%); max-width: 92vw; white-space: nowrap }
+#hud #prompt {
+  display: flex; align-items: center; gap: .55em; min-height: 0; padding: .24em .75em .28em; font-size: 1em; letter-spacing: .02em; text-shadow: none; background: #07121dd1;
+}
+#prompt-key { color: #10161c; background: #f4f7f4; border-color: #f4f7f4; font-weight: 800 }
+#hud #prompt.blocked { color: #ffb18b; background: #200d05d9 }
+#dispersion, #meteor-mark, #impacts i {
+  position: absolute; aspect-ratio: 1; transform: translate(-50%,-50%); pointer-events: none; filter: drop-shadow(0 1px 2px #01101c);
+}
+#dispersion { top: 50%; left: 50%; border: 1px solid #ffce75; border-radius: 50%; box-shadow: 0 0 0 1px #0418278c }
+#impacts i { width: 12px; border: 1.75px solid #e6f4fa; border-radius: 50%; box-shadow: 0 0 0 1px #01111faa }
+#impacts i.direct { width: 29px; border: 0; box-shadow: none }
+#impacts .direct::after, #impacts .direct::before {
+  content: ""; position: absolute; inset: calc(50% - 1.5px) 0 auto; height: 3px; transform: rotate(45deg);
+  background: linear-gradient(to right,#ffca69 32%,transparent 32% 68%,#ffca69 68%);
+}
+#impacts .direct::after { transform: rotate(-45deg) }
+#meteor-mark { --beam: #ffdd97; width: 27px; border: 1.5px dashed var(--beam); border-radius: 50%; color: var(--beam) }
+#meteor-mark.early { --beam: #ff9465 }
+#meteor-mark::before {
+  content: ""; position: absolute; left: 50%; top: -10px; width: 7px; height: 7px; transform: translateX(-50%) rotate(45deg);
+  border: solid currentColor; border-width: 0 3px 3px 0;
+}
+#meteor-mark span {
+  position: absolute; bottom: calc(100% + 13px); left: 50%; transform: translateX(-50%); padding: .35em .6em; white-space: nowrap; letter-spacing: .035em;
+  font: 650 clamp(10px,.8rem,15px)/1.24 var(--mono); background: #061523da;
+}
+#meteor-mark.left span { right: 0; left: auto; transform: none }
+#meteor-mark.right span { left: 0; transform: none }
+
+/* Lower right: what the player drives, see vehicles.css and hud-news.css. */
+#hud #craft { right: var(--right); bottom: var(--bottom); letter-spacing: .03em }
+
+/* Touch. */
+#touch { display: none }
+.touch-control {
+  display: grid; place-items: center; position: absolute; width: var(--dia); height: var(--dia); border-radius: 50%; border: 1px solid #fff9;
+  background: #05101dab; color: #fff; right: var(--right); bottom: calc(var(--bottom) + var(--dia) * .3);
+}
+.touch-control:active, .touch-control.pressed { color: var(--amber); border-color: currentColor; background: #09101aee }
+.touch-control .icon { width: 55%; height: auto }
+.touch-control[data-key=Fire] { width: calc(var(--dia) * 1.4); height: calc(var(--dia) * 1.4); border: 2px solid var(--selected); background: #05101db8 }
+.touch-control[data-key=KeyE] { bottom: calc(var(--bottom) + var(--dia) * 1.93); right: calc(var(--right) + var(--dia) * .25) }
+.touch-control[data-key=KeyT] { bottom: calc(var(--bottom) + var(--dia) * .15); right: calc(var(--right) + var(--dia) * 1.65) }
+.touch-control[data-key=Second] { bottom: calc(var(--bottom) + var(--dia) * 1.48); right: calc(var(--right) + var(--dia) * 1.46) }
+.touch-control:is([data-key=Space],[data-key=KeyC]) { left: var(--left); right: auto; bottom: var(--bottom) }
+.touch-control[data-key=KeyC] { left: calc(var(--left) + var(--dia) * 1.24) }
+#stick {
+  position: fixed; pointer-events: none; width: 115px; height: 115px; transform: translate(-50%,-50%);
+  border: 1px solid #fff8; border-radius: 50%; background: #00102054;
+}
+#stick-thumb { position: absolute; top: calc(50% - 21px); left: calc(50% - 21px); width: 42px; height: 42px; border-radius: 50%; border: 1px solid #fffa; background: #ffffff52 }
+
+@media (pointer:coarse) {
+  #touch { display: block }
+  #hud { --x: 2.45vw; --y: 3.8vh; --box: clamp(38px,5.6vw,60px); --map: clamp(74px,12vw,118px) }
+  #hud #tools .slot { aspect-ratio: 1 }
+  #hud #tools .key { display: none }
+  #hud #tools .sign { width: 56% }
+  /* The thumbs need the lower corners. */
+  #hud #hud-low { bottom: calc(var(--bottom) + var(--dia) + .8rem) }
+  #hud #craft { right: auto; bottom: auto; left: 50%; top: calc(var(--top) + 3.4rem); transform: translateX(-50%) }
+  #hud #hud-left { width: clamp(180px,24vw,300px) }
+  #hud #frame-meter { left: calc(var(--left) + var(--map) + .8rem) }
+}
+@media (max-width:900px), (max-height:570px) {
+  #hud #hud-left { width: clamp(168px,27vw,240px); gap: .4rem }
+  #hud #hud-right { width: clamp(150px,23vw,220px); gap: .35rem }
+  #hud #stars .icon { width: 1.12rem; height: 1.12rem }
+  .card { padding: .36em .65em .44em }
+  /* Little room: the lamps say where it stands, and two lines say what to do. */
+  .card p { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .84em }
+  #meteor-mark { width: 23px }
+  #slow { width: 66px; height: 66px }
+}
+@media (max-width:720px) and (orientation:portrait) {
+  #hud { --x: 4vw; --y: 3.1vh; --box: clamp(34px,11vw,54px) }
+  .touch-control { --dia: clamp(45px,13vw,60px) }
+  #hud #hud-left { width: 45vw }
+  #hud #hud-right { width: 41vw }
+  #hud #goal p { -webkit-line-clamp: 3 }
+  #hud #dispatch:not(:empty) { max-width: 41vw; text-align: right; white-space: normal }
+  #hud #frame-meter { left: var(--left) }
+  #hud #craft { left: var(--left); top: max(24%,12.6rem); transform: none }
+  #hud #prompt { white-space: normal; text-wrap: balance }
+  #reticle { width: 36px; height: 36px }
+  #reticle.blade { width: 42px; height: 42px }
+  /* The thumbs stand above the seven slots. */
+  #touch { position: absolute; inset: 0 0 calc(var(--box) + 3.2rem) }
+  #hud #hud-low { bottom: calc(var(--bottom) + var(--box) + var(--dia) + 4.4rem) }
+}
+@media (max-width:685px) and (orientation:landscape) {
+  #hud { --box: 34px; --x: 1.8vw; --y: 3vh; --dia: clamp(30px,7.3vw,39px) }
+}
+@media (prefers-reduced-motion:reduce) {
+  #reticle, #blade-grip, .card-bar i { transition: none }
+  #reticle.blade #blade-pass { stroke-dasharray: none }
+}

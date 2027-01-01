@@ -36,7 +36,8 @@ import Band from './game/audio-music-workshop.js?worker&inline'
 import {TOOLS,vec} from './game/common.js'
 import {relocate} from './game/navigation.js'
 import {dispersion,meteorSight,throwState} from './game/sighting.js'
-import {drive,look,nearest} from './game/pilot.js'
+import {drive,look} from './game/pilot.js'
+import {promptOf} from './game/prompt.js'
 import {hearSystems,pressSystems} from './game/systems.js'
 import {Career} from './game/career.js'
 import {spare} from './game/spare.js'
@@ -53,7 +54,7 @@ const budget=new FrameBudget()
 const meter=new FrameMeter()
 const motion=new CollapseMotion()
 const faults=new Faults()
-const guide=new Guide(nearest)
+const guide=new Guide()
 const career=new Career()
 // Keys that stop the game and open a page of the console.
 const pages={KeyO:'missions',KeyI:'upgrades',KeyU:'sandbox'}
@@ -623,12 +624,10 @@ function overlay({arena,player,fx},view){
   if(!targetCanvas.hidden)targets.draw(arena,view,player,marks,enemies)
   const tool=TOOLS[player.weapon]
   const solid=arena.held||player.cleanView?null:player.craft?player.craft.aim:arena.physics.ray(player.eye,player.dir,175,null,true)
-  const target=solid?.obj
   const aim=tool.reach&&!arena.held&&!player.cleanView&&!player.vanished&&!player.craft?
     bladeRay(arena,player.eye,player.dir,reachOf(arena,tool),solid):solid
   // From the seat of a car a meteor goes to what is under the crosshair, see command() in pilot.js.
   const sight=player.craft?toward.subVectors(player.craft.aim.p,player.eye).normalize():player.dir
-  const label=target?.vehicle?'vehicle':['desk','chair'].includes(target?.kind)?target.kind:''
   const news=guide.look(arena,player,elapsed)
   if(news)ui.notify(news,4200)
   ui.update({
@@ -636,14 +635,15 @@ function overlay({arena,player,fx},view){
     throwState:arena.held&&!player.cleanView?throwState(arena,player.eye,player.dir):null,
     meteor:player.weapon===3&&!arena.held&&!player.craft?.armed&&!player.cleanView&&!player.vanished?meteorSight(arena,player.eye,sight):null,
     edgeAim:input.edgeAim,
-    fps:ui.settings.fps?budget.fps:null,score:arena.score,weapon:player.weapon,cooldowns:arena.cooldowns,heat:arena.heat,overheat:arena.overheat,
-    flying:player.flying,slow:player.slow,holding:!!arena.held,tether:!!player.tether,
+    fps:ui.settings.fps?budget.fps:null,score:arena.score,weapon:player.weapon,cooldowns:arena.cooldowns,
+    heat:arena.heat,overheat:arena.overheat,cutterHeat:arena.cutterHeat,cutterHot:arena.cutterHot,
+    slow:player.slow,slowLeft:player.slowLeft,slowMost:player.slowMost,holding:!!arena.held,
+    prompt:player.cleanView?null:promptOf(arena,player,solid),
     melee:arena.melee,targetDistance:aim?.dist??Infinity,reach:tool.reach&&reachOf(arena,tool),
-    target:label,cleanView:player.cleanView,hidden:player.vanished,arrival:player.arrival,response:arena.response,
-    hit:fx.hit,yaw:player.yaw,height:player.eye.y,speed:player.velocity.length(),time:elapsed,
+    cleanView:player.cleanView,hidden:player.vanished,response:arena.response,
+    hit:fx.hit,yaw:player.yaw,height:player.eye.y,time:elapsed,
     locked:input.locked||input.padded,firing:input.held('Fire')||input.held('Enter'),
-    craft:player.craft,near:guide.near,mask:player.mask,tip:guide.tip,
-    rules:arena.rules?.print??'',label:inputLabel
+    craft:player.craft,rules:arena.rules?.print??'',label:inputLabel
   })
 }
 function loop(now) {

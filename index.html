@@ -89,35 +89,35 @@
 
   <section id="hud" hidden aria-label="Game information">
     <canvas id="targets" aria-hidden="true"></canvas>
-    <div id="hud-score">
-      <div id="readings">
-        <span id="fps" aria-label="Frames per second">– FPS</span>
-        <button id="tally-btn" data-key="KeyB" title="Run stats (B)" aria-label="Toggle run stats" aria-pressed="false"><kbd data-code="KeyB">B</kbd><span id="tally-last">Stats</span></button>
+    <div id="phase" hidden></div>
+    <div id="hud-left">
+      <span id="fps" aria-label="Frames per second">– FPS</span>
+      <div id="goal" class="card" role="group" aria-label="Goal" hidden>
+        <strong></strong><span class="card-clock" hidden></span><p></p><span class="card-bar" hidden><i></i></span><span id="lamps" role="img" hidden></span>
       </div>
-      <div id="series" hidden><span></span><i id="series-left"></i></div>
+      <span id="rules" hidden></span>
     </div>
     <div id="frame-meter" hidden></div>
-    <div id="hud-mode" class="corner">
-      <div id="mode"><span id="mode-label"></span><span id="rules" hidden></span></div>
-      <button id="capture-btn" data-key="KeyK" class="square" data-icon="camera" aria-label="Save screenshot" title="Save screenshot (K)"></button>
-      <button id="pause-btn" class="square" data-icon="pause" aria-label="Pause"></button>
-    </div>
-    <div id="response" aria-label="Wanted level">
-      <div id="stars"></div>
-      <div id="haul" role="group" aria-label="Haul, points that are not safe yet" hidden>
-        <span>Haul</span><strong id="haul-worth">0</strong><b id="haul-factor"></b>
+    <div id="hud-right">
+      <div id="hud-mode" hidden>
+        <button id="capture-btn" data-key="KeyK" class="square" data-icon="camera" aria-label="Save a picture"></button>
+        <button id="pause-btn" class="square" data-icon="pause" aria-label="Pause"></button>
       </div>
-      <span id="dispatch"></span>
-      <div id="cloak" hidden><kbd data-code="KeyV">V</kbd><span><i></i></span><b></b></div>
-      <div id="cards"></div>
+      <div id="response" aria-label="Wanted level" hidden>
+        <div id="stars" hidden></div>
+        <div id="haul" role="group" aria-label="Haul, points that are not safe yet" hidden>
+          <span>Haul</span><strong id="haul-worth">0</strong><b id="haul-factor"></b>
+        </div>
+        <span id="dispatch"></span>
+        <div id="cloak" aria-label="Time out of sight" hidden><span><i></i></span><b></b></div>
+      </div>
+      <div id="danger" class="card" hidden><strong></strong><span class="card-clock" hidden></span><p></p><span class="card-bar" hidden><i></i></span></div>
     </div>
     <div id="incoming" hidden></div>
-    <div id="armor"><span data-icon="armor"></span><strong id="armor-value">100%</strong><span id="life"><i></i><b id="repair-line" hidden></b></span><span id="armor-wait" hidden></span></div>
-    <button id="mini" data-key="KeyM" aria-label="Open teleport map" title="Teleport map (M)">
-      <canvas id="radar" width="360" height="360"></canvas>
-      <span><kbd data-code="KeyM">M</kbd> Map</span>
-    </button>
-    <div id="phase" hidden></div>
+    <div id="hud-low">
+      <div id="armor" aria-label="Armor" hidden><span data-icon="armor"></span><span id="life"><i></i></span></div>
+      <button id="mini" data-key="KeyM" aria-label="Open the map"><canvas id="radar" width="360" height="360"></canvas></button>
+    </div>
     <div id="impacts" aria-hidden="true"><i hidden></i><i hidden></i><i hidden></i></div>
     <div id="meteor-mark" hidden><span></span></div>
     <div id="reticle" aria-hidden="true">
@@ -147,21 +147,14 @@
         </g>
       </svg>
     </div>
-    <div id="prompts">
-      <div id="prompt"></div>
-      <div id="ride-prompt" hidden></div>
-      <div id="also" hidden></div>
-      <div id="capture-hint" hidden><kbd>L</kbd> Recapture mouse</div>
+    <div id="slow" aria-hidden="true" hidden>
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><path id="slow-arc" d="M50 4A46 46 0 1 1 49.99 4" pathLength="100"/></svg>
     </div>
-    <div id="player-state">
-      <span id="motion"></span>
-      <div>
-        <span id="flight" data-icon="flight"></span><span id="altitude"></span>
-        <span id="mask-state" hidden><span data-icon="mask"></span>Mask on</span>
-      </div>
+    <div id="prompts" hidden>
+      <div id="prompt"><kbd id="prompt-key" hidden></kbd><span id="prompt-text"></span></div>
     </div>
     <div id="craft" aria-label="Vehicle" hidden>
-      <div class="craft-row"><strong id="craft-name"></strong><span id="craft-exit"><kbd data-code="KeyZ">Z</kbd> Get out</span></div>
+      <strong id="craft-name"></strong>
       <span id="craft-life"><i></i></span>
       <div class="craft-row">
         <span id="craft-speed"></span>
@@ -172,9 +165,8 @@
       <div id="craft-warning" hidden></div>
     </div>
     <div id="loadout">
-      <div id="barrel" hidden><div></div></div>
-      <div id="tool-caption"><span id="tool-name"></span><span id="tool-reach" hidden></span></div>
-      <div id="tools" role="group" aria-label="Weapons and powers"></div>
+      <div id="tools" role="group" aria-label="Tools" hidden></div>
+      <div id="tool"><span id="tool-sign"></span><span id="tool-name"></span><b id="tool-count" hidden></b><span id="tool-gauge" hidden><i></i></span></div>
     </div>
     <div id="touch"></div>
     <div id="stick" hidden><div id="stick-thumb"></div></div>

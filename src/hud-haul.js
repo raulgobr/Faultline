@@ -11,7 +11,7 @@ const fmt=new Intl.NumberFormat('en-US')
 const OUTCOME=2.5         // seconds that the number stays after the hunt
 const PULSE=.12           // seconds that a change stands out before it eases back
 const BEAT=.045,PART=.35  // seconds between two numbers on the way, and how far each goes
-const TOLD=7              // seconds that the reason for a star is on the screen
+const TOLD=7              // seconds for the reason of a star, and as many for the answer of the city
 
 // The next number between the two. It is a whole one, and the last one always arrives.
 const toward=(from,to)=>from+Math.sign(to-from)*Math.ceil(Math.abs(to-from)*PART)
@@ -25,14 +25,14 @@ export function makeHaul(){
     write(number,'0')
   }
   // `time` is the clock of the run in seconds. The page is written to only when one of
-  // the values has changed.
+  // the values has changed. Returns whether there is something to show.
   return (arena,time)=>{
     const haul=arena?.haul,last=haul?.last,since=last?arena.time-last.at:Infinity
     const over=!haul?.hunted&&since>=0&&since<OUTCOME
     const on=over||!!haul?.hunted
     show(box,on)
     if(time<wrote||!on&&factor)leave()
-    if(!on)return
+    if(!on)return false
     // The factor ends with the hunt, but it still belongs to the number that stays.
     if(!over&&haul.factor!==factor){
       if(factor&&haul.factor>factor)until=time+PULSE
@@ -48,19 +48,19 @@ export function makeHaul(){
     }
     if((time<until)!==raised)box.classList.toggle('raised',raised=!raised)
     const to=over?last.points:haul.worth
-    if(shown===to||time-wrote<BEAT)return
+    if(shown===to||time-wrote<BEAT)return true
     wrote=time
     write(number,fmt.format(shown=toward(shown,to)))
+    return true
   }
 }
 
-// One line under the haul, as [text,tone]. Something in the air comes before everything.
-// While nobody sees the player, it matters most how long that has to go on. A new star
-// first says why it came, and after that what the city sends.
+// One line under the haul, as [text,tone]. While nobody sees the player, it matters most how
+// long that has to go on. A new star says why it came, then whom the city sends, and after
+// that it is quiet. A missile has a card of its own.
 export function lineOf(response){
-  if(!response)return ['','']
-  const {label='',incoming,unseen,reason,reasonAt,arena}=response
-  if(incoming<Infinity)return [label,'alarm']
-  if(unseen<Infinity)return [(label==='Searching'?'Unseen':label)+' · safe in '+clockText(unseen),'told']
-  return reason&&arena.time-reasonAt<TOLD?[reason,'told']:[label,'']
+  if(!response?.level)return ['','']
+  const {label='',incoming,unseen,reason,reasonAt,arena}=response,since=arena.time-reasonAt,sends=incoming<Infinity?'':label
+  if(unseen<Infinity)return [(!sends||sends==='Searching'?'Unseen':sends)+' · safe in '+clockText(unseen),'told']
+  return reason&&since<TOLD?[reason,'told']:since<2*TOLD?[sends,'']:['','']
 }

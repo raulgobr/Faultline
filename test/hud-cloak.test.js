@@ -24,7 +24,7 @@ function hunt({level=3,watched=true,mode='free'}={}){
 
 test('the bar is there only while the charge runs or refills, and the seconds only while they run',t=>{
   const page=openPage(t),$=id=>page.getElementById(id),{cloak,player,hide,wait}=hunt(),draw=makeCloak()
-  const number=()=>$('cloak').children[2].textContent,bar=()=>$('cloak').children[1].firstElementChild.style.transform
+  const number=()=>$('cloak').children[1].textContent,bar=()=>$('cloak').children[0].firstElementChild.style.transform
   const frame=()=>draw(cloak),shown=()=>!$('cloak').hidden
   frame()
   assert.ok(!shown(),'the charge is full')
@@ -84,17 +84,16 @@ test('the display of the game draws it, and the word above it stays alone',t=>{
   const ui=createUI({start:nothing,pause:nothing,resume:nothing,restart:nothing,menu:nothing,change:nothing,sound:nothing,size:()=>({width:1879,height:922})})
   const score=new Score('free')
   const response={level:3,hp:100,label:'',hit:0,contact:null,lastHurt:-Infinity,incoming:Infinity,reason:'',reasonAt:-Infinity,unseen:Infinity,
-    arena:{...arena,cloak,systems:[],haul:null,firstTarget:{active:false,line:''}}}
+    arena:{...arena,cloak,systems:[],haul:null}}
   ui.show('playing',score)
   hide()
   wait(1.1)
   ui.update({view:{eye:vec(0,60,0),q:rot(),fov:72,aspect:2},simTime:10,strikes:[],spread:0,throwState:null,meteor:null,edgeAim:false,fps:60,
-    score,weapon:0,cooldowns:TOOLS.map(()=>0),heat:0,overheat:0,flying:true,slow:false,holding:false,tether:false,melee:null,
-    targetDistance:Infinity,target:'',cleanView:false,hidden:true,arrival:0,response,hit:0,yaw:0,height:66,speed:0,time:20,
-    locked:true,firing:false,craft:null,near:null,mask:false,tip:false})
+    score,weapon:0,cooldowns:TOOLS.map(()=>0),heat:0,overheat:0,slow:false,holding:false,prompt:null,melee:null,
+    targetDistance:Infinity,cleanView:false,hidden:true,response,hit:0,yaw:0,height:66,time:20,locked:true,firing:false,craft:null})
   assert.ok($('cloak').shown&&$('phase').shown)
   assert.equal($('dispatch').textContent,'Invisible')
-  assert.equal($('cloak').textContent.trim(),'V7 s')
+  assert.equal($('cloak').textContent.trim(),'7 s')
 })
 
 test('the words on the map: free, paid, and not yet',()=>{

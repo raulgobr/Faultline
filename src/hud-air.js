@@ -23,7 +23,9 @@ export function gauge(node){
 
 const ROWS=4              // three weapons and the flares
 // The third weapon of the jet leaves with the first trigger as soon as it has a target.
-const triggers=['Fire','KeyE','Fire'],FLARES='KeyF'
+const triggers=['Fire','Second','Fire'],FLARES='KeyF'
+// The list is narrow: "Right click" is "Right" there.
+const short=name=>name.replace(' click','')
 
 export function makeAirPanel(){
   const height=$('craft-height'),list=$('craft-weapons'),warning=$('craft-warning')
@@ -36,7 +38,7 @@ export function makeAirPanel(){
   function line(row,code,name,part,key){
     show(row.node,!!part)
     if(!part)return
-    write(row.key,key(code))
+    write(row.key,short(key(code)))
     write(row.name,name)
     const left=Number.isFinite(part.left)?String(part.left):''
     write(row.left,left)

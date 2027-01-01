@@ -1,8 +1,7 @@
 // Where the words of the HUD are, for texts that move over the screen and have to
 // stay off them. Reading the layout of a page is slow, so it happens when one of
 // them has changed its size, and once a second in case one has moved.
-export const texts=['hud-score','hud-mode','response','mini','armor','player-state','loadout','craft',
-  'prompts','news','tally','frame-meter']
+export const texts=['hud-left','hud-right','hud-low','loadout','craft','prompts','news','frame-meter']
 const LASTS=1             // seconds
 
 export function makeRoom(){
