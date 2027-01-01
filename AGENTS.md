@@ -1,6 +1,6 @@
 # Faultline · shared rules
 
-Follow the latest request. Start with `git status -sb` and [SESSION_NOTES.md](SESSION_NOTES.md). That is the whole default reading list. **Lifelines step 3 waits for the owner's word.**
+Follow the latest request. Start with `git status -sb` and [SESSION_NOTES.md](SESSION_NOTES.md). That is the whole default reading list.
 
 ## Keep each task small
 

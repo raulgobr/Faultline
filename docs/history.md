@@ -4,6 +4,7 @@ Use the [current handoff](../SESSION_NOTES.md) for active work and the [handbook
 
 | Version | Changes since | Lessons | Measurements |
 | --- | --- | --- | --- |
+| 0.17.0 | [0.16.0](#what-changed-since-0160) | — | [Results](#results-of-0170) |
 | 0.16.0 | [0.15.0](#what-changed-since-0150) | [Step 2](#learned-in-step-2) | [Results](#results-of-0160) |
 | 0.15.0 | [0.14.0](#what-changed-since-0140) | [Step 1](#learned-in-step-1) | [Results](#results-of-0150) |
 | 0.14.0 | [0.13.0](#what-changed-since-0130) | [Lessons](#lessons-of-0140) | [Results](#results-of-0140) |
@@ -17,6 +18,46 @@ Use the [current handoff](../SESSION_NOTES.md) for active work and the [handbook
 | 0.8.0 | [0.7.5](#what-changed-since-075) | — | — |
 
 The [release table](handbook.md#release-and-backup) records the one change in 0.15.1.
+
+## What changed since 0.16.0
+
+Steps 3, 4 and 5 of the order of 1 January 2027, built together. Physics, armor, the thresholds of the stars and the limits of the difficulty are those of 0.16.0. The [player guide](player.md) has the rules, the [area guide](areas.md) the files. This section has what the next developer needs to know about how the parts talk to each other.
+
+- **Districts** (`districts.js`). `districts-list.js` says which lines each of the 18 has, `districts-causes.js` what cuts them (`CAUSES`, by the names of structures), `districts-lines.js` what follows in the whole world (`Watch`). To add a cause, add a row to `CAUSES`. A line is `works`, `cut` or `dead`. Only a cut one is ever mended.
+- **Repairs** (`repairs.js`, `repairs-crew.js`, `repairs-van.js`). The posts with lamps (`district-lamps.js`), the people who leave (`district-exodus.js`) and the cars without fuel (`dry-cars.js`) are parts of the same system.
+- **The hunt reads the city.** `lifelines.js` has five hearts now. `command.js` knows the radio, the jets, the supply posts and the towers that guide aircraft. `response-stars.js` decides when the next star may come, `response-sight.js` who sees the player.
+- **The open country** (`country.js`, `north-line.js`, `pylon-line.js`) has the roads and the power line outside the town. Whoever closes a road says so there, with `shut` for good or `block` for a while.
+- **One goal** (`goal.js`, `src/hud-goal.js`). The card shows one thing: the last act, then a running operation, the first target, a district that has just fallen, the nearest district. Nothing else on the screen asks the player to do something.
+- **One rule for the screen** (`src/hud-count.js`). `ORDER` ranks everything that wants to be seen, and at most `MOST` (10) things are. A new element needs a place in that order.
+- **One action key** (`prompt.js`). Whatever **E** can do is a row in `promptOf()`. The line under the crosshair and the key read the same answer, so they cannot differ.
+- **Seven places for ten tools** (`slots.js`). `player.weapon` is still a number in the ten `TOOLS` of `common.js`. Only the keys and the row on the screen think in seven places.
+- **The window** (`src/window-tabs.js`). Map, career, statistics and sandbox are pages of one window. Title, pause and the end of a run are in `src/pages.js` and `src/result.js`.
+- **Upgrades** (`upgrades.js`, `deeds.js`, `refund.js`). Seven with three steps. Everybody has the best of the old ones that are gone (`FREE`). `refund.js` pays back once what somebody had spent.
+- **Operations** (`missions.js`, `missions-offers.js`, `missions-medals.js`). They run inside the hunt: nobody is moved, no stars are set or forgiven, no tool is taken away. Those of the outer districts are in `operations-airport.js`, `operations-country.js` and `operations-quarter.js`.
+- **The end** (`ending.js`, `boss-blows.js`, `difficulty.js`). `score.ended` stops the count. Later cities of a tour are harder and pay more.
+- **Gone.** Time attack, the list of missions, the grapple, the gates of the flying course, the bridge buttons and the list of vehicles beside the map, the choice of light during a run, and the reports of the single cut when something larger has happened at the same moment.
+
+| Name | What it offers |
+| --- | --- |
+| `arena.districts` | `list` of `{id,name,lines,needs,heart,weak,operation,box,floors,fallen,down,at,why}`, where each line is `{id,state,p,since}` and `why` is `lines`, `heart` or `floors`. `down` counts the fallen ones. `of(id)`, `at(x,z)`, `near(x,z)`, `hides(p)`, `dry(p)`, `left(d)`, `cut(id,line,p,dead)`, `mend(id,line)`, `revision` |
+| Events `lineCut`, `lineBack` | `{district,line}`, at the place, with size 1 |
+| Event `districtDown` | The district, at its middle, with size 1 |
+| `arena.repairs` | `vans` of `{p,district,line,state}` with `driving`, `working` or `leaving` |
+| `arena.gifts` | `has(id)` and `start(id)`. What falls now gives its gift from the next run on |
+| `arena.deeds` | Watches the run and calls `career.deed(id)` |
+| `arena.ending` | `state` is `city`, `act` or `over`. `goliath`, `reactor`, `factor`, and `result` with `how,factor,points,districts,buildings,floors,chain,bridges,army,out,best,seconds,city` |
+| `arena.goal` | `card` with `title,text,lamps,bar,timer,tone`, `about`, and `marks(add)` for the place |
+| `promptOf(arena,player,hit)` | `{text,act}` or null |
+| `SLOTS`, `slotOf(weapon)`, `toolOf(slot,weapon,last)` | The seven places, in `slots.js` |
+| `arena.missions` | `offer`, the operation that **E** would start here |
+| `arena.country` | `road(id)`, `shut`, `block`, `line`, and the event `roadShut` |
+| `arena.response.lines` | `dead(id)` for all five hearts, `loss(id)`, `walls()`, `haste(p)` and what it had before |
+| `arena.response.command` | `radio`, `jets`, `keen`, `late()` and `launch()` |
+| `arena.haul` | `add(points)` for a reward, `finish(factor)` at the end, `most` |
+| `career` | `deeds`, `fallen`, `records`, `fell(id)`, `record(result)` |
+| `difficultyOf(id,tour)`, `payOf(id,tour)` | In `difficulty.js`, with `arena.tour` as the number of the city |
+
+**Where the words of a loss come from.** Several things often break at once, and the player gets one line. `districts-news.js` collects for two seconds and tells only the largest: a dead heart, a quarter of the city without power, a fallen district, a single cut, a repaired line. The second sentence of a dead heart is `loss(id)` in `lifelines.js`. What stands under the stars is `cause()` in the same file. The control tower, the Needle, the mast, the runways and the supply posts speak for themselves in `command.js`, vans in `repairs.js`, gifts in `gifts.js` and deeds in `deeds.js`.
 
 ## Maintenance check after 0.16.0
 
@@ -336,6 +377,19 @@ The owner asked for four things: "people should panic when they see the smoke", 
 - **Collapse.** A tower breaks where it is hit. The part above leans, shatters into irregular blocks and crushes the storeys below bay by bay (`collapse.js`, `front.js`, `crush-front.js`, `block.js`, `snap.js`, `crumple.js`). What is crushed becomes loose slabs and a pile that grows with the masonry in it and buries what lies there (`spoil.js`, `debris.js`, `burial.js`, `ruins.js`).
 - **Loading and recovery** (`startup.js`, `graphics.js`, `capture.js`). The city is built in small steps behind the menu. A lost graphics context is rebuilt during play. **K** saves a screenshot without pausing.
 - **Settings.** **Quality** (Auto, High, Medium, Low), **Render scale** and **Sharpen image**.
+
+## Results of 0.17.0
+
+Checked on 1 January 2027 on a Ryzen 5 7600 and Radeon RX 7800 XT, on four of the six cores.
+
+| | Result |
+| --- | --- |
+| Game tests, `npm run check -- --all` | @@TESTS@@ |
+| Play test of the finished page in Firefox | @@PLAY@@ |
+| Stars, simulated new player, before and after | @@STARS@@ |
+| Points, simulated new player, before and after | @@POINTS@@ |
+| FPS in Firefox, before and after | @@FPS@@ |
+| SHA-256 of `Faultline.html` | `@@SHA@@` |
 
 ## Results of 0.16.0
 
