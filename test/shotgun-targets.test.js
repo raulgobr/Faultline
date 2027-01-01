@@ -36,24 +36,24 @@ function city(t){
 const holes=u=>u.full.filter(a=>a.mat===MAT.WOUND).length
 const street=vec(1.9,0,128)
 
-test('a patrol car is holed, loses a quarter of its strength and counts once when it is gone',t=>{
+test('a patrol car is holed, loses half of its strength and counts once when it is gone',t=>{
   const s=city(t),{arena,shoot}=s,u=s.stand('patrol',street),{origin,dir}=approach(arena,u,4)
   assert.equal(shoot(origin,dir).length,1)
-  assert.ok(u.hp<=75-14&&u.hp>=75-25,`${u.hp} left`)
+  assert.ok(u.hp<=75-28&&u.hp>=75-50,`${u.hp} left`)
   assert.ok(holes(u)>3&&s.of('pierce').length&&s.of('spark').length)
   for(let i=0;i<8;i++)shoot(origin,dir)
   assert.ok(u.wrecked&&!u.military)
   assert.equal(arena.score.counts.patrol,1)
 })
 
-test('an armoured carrier is scratched and takes a whole magazine and more',t=>{
+test('an armoured carrier is scratched and takes a whole magazine',t=>{
   const s=city(t),{arena,shoot}=s,u=s.stand('apc',street),{origin,dir}=approach(arena,u,4)
   assert.equal(shoot(origin,dir).length,1)
-  assert.ok(u.hp<160&&u.hp>=150,`${u.hp} left`)
+  assert.ok(u.hp<160&&u.hp>=140,`${u.hp} left`)
   assert.ok(s.of('spark').length&&s.of('pierce').length)
   let shots=1
   while(u.hp>0&&shots<60){shoot(origin,dir);shots++}
-  assert.ok(shots>16&&shots<60,`gone after ${shots} shots`)
+  assert.ok(shots>8&&shots<40,`gone after ${shots} shots`)
   assert.equal(arena.score.counts.apc,1)
 })
 
@@ -103,6 +103,8 @@ test('a landing craft counts one blast once, also where hull and ramp meet',t=>{
   const [craft]=arena.landings,at=(x,y,z)=>vec(x,y,z).applyQuaternion(craft.q).add(craft.p)
   let both=0
   for(let x=6;x<20;x+=.25){
+    // It must not sink under so many of them, which pays as well.
+    craft.hp=craft.maxHp
     const target=at(x,2.6,0),origin=at(x+2,4,16),{hp}=craft
     const paid=shoot(origin,target.sub(origin).normalize())
     if(craft.hp===hp)continue

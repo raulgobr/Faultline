@@ -11,6 +11,7 @@ import { gravity } from './gravity.js'
 
 const slot=4
 const flightSpeed=371
+const WARMTH=.01675     // of one round: sixty of them make the barrel too hot
 
 export function coolBarrel(arena,dt) {
   if(arena.overheat>0) {
@@ -27,7 +28,7 @@ export function fireRound(arena,origin,dir){
   const spread=dispersion(arena)
   const v=dir.clone().add(arena.scatter(spread)).normalize().multiplyScalar(flightSpeed)
   arena.projectiles.push({kind:'auto',p:origin.clone(),v,life:1.26})
-  arena.heat=Math.min(1,arena.heat+.0335*(arena.perks?.heat??1))
+  arena.heat=Math.min(1,arena.heat+WARMTH)
   arena.lastRound=arena.time
   if(arena.heat===1)arena.overheat=2.12
   arena.cooldowns[slot]=arena.overheat||TOOLS[slot].cooldown

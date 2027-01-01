@@ -1,4 +1,4 @@
-import {clamp,vec,quat} from './common.js'
+import {H,clamp,vec,quat} from './common.js'
 import {WATER,onLand} from './world.js'
 import {gravity} from './gravity.js'
 import {displayed} from './motion.js'
@@ -9,13 +9,15 @@ import {Demolition} from './charges-clean.js'
 import {forecast,heading} from './charges-plan.js'
 import {Hint} from './charges-hint.js'
 import {placedParts} from './charges-model.js'
-import {inputLabel} from './input-names.js'
+import {inputLabel,padShown} from './input-names.js'
 
-// Demolition charges, the tenth tool. A click sticks one on whatever is under
-// the crosshair within reach, or throws it. Y sets them off in the order they
-// were laid, and holding Y sets off all of them at once. What they stick to is
-// in charges-hold.js, what they do in charges-cut.js, and what will become of
-// a house in charges-plan.js.
+// Demolition charges. A click sticks one on whatever is under the crosshair within
+// reach, or throws it. A right click sets them off from the bottom up, or in the order
+// they were laid once the last upgrade is there, and holding it sets off all of them at
+// once. What they stick to is in charges-hold.js, what they do in charges-cut.js, and
+// what will become of a house in charges-plan.js.
+//   .trigger(held)   what the right button and the old Y do. False if none is out.
+//   .held            whether the button is still down, see simulate() in main.js
 export const SLOT=9
 export const LIMIT=6
 const REACH=4.5                 // metres of an arm and a step
@@ -39,8 +41,8 @@ export class Charges{
     this.list=[]
     this.run=null
     this.pending=[]        // demolitions that have not settled yet, see charges-clean.js
-    // Whether Y is still down, see simulate in main.js.
     this.held=false
+    this.laid=0            // numbers them in the order of setting
     this.ticks=0
     this.plan=null
     this.aimed=null
@@ -62,7 +64,7 @@ export class Charges{
       this.refusedAt=arena.time
       return
     }
-    const c={p:origin.clone(),q:quat(),v:vec(),hold:null,born:arena.time,due:Infinity,counted:false}
+    const c={p:origin.clone(),q:quat(),v:vec(),hold:null,born:arena.time,due:Infinity,counted:false,n:this.laid++}
     list.push(c)
     this.stale=true
     if(hit){
@@ -113,17 +115,28 @@ export class Charges{
 
   action(key,player,ui){
     if(key!=='KeyY')return false
-    if(!this.list.length)ui?.notify?.('No charges placed')
-    else if(!this.run)this.fire()
+    if(!this.trigger())ui?.notify?.('No charges placed')
+    return true
+  }
+  trigger(held=false){
+    if(!this.list.length)return false
+    if(!this.run)this.fire()
+    this.held=held
     return true
   }
   fire(){
     const {arena}=this
     this.pressedAt=arena.time
     this.held=false
+    this.arrange()
     const work=this.demolition()
     this.run={at:arena.time+GAP,beeped:false,opening:true,gap:GAP,shot:0,all:this.list.length,work,chain:work.chain}
     this.beep(this.list[0])
+  }
+  // Bottom up. Whoever may choose gets the order in which he laid them.
+  arrange(){
+    const chosen=!!this.arena.perks?.order
+    this.list.sort((a,b)=>(chosen?0:storey(a)-storey(b))||a.n-b.n)
   }
   demolition(){
     const {arena}=this,work=new Demolition(arena,arena.score.beginChain(!!arena.unpaid,'charge'))
@@ -148,6 +161,8 @@ export class Charges{
     if(this.pending.length)this.judge()
     if(!this.stale)return
     this.stale=false
+    // The numbers on them show the order. It does not change any more once it has begun.
+    if(!this.run)this.arrange()
     this.plan=this.outlook()
   }
   advance(c,i){
@@ -248,16 +263,19 @@ export class Charges{
     return best
   }
 
-  // The card says all that he has to know: where, what will happen, which key.
+  // The card says all that he has to know: where, what will happen, which button.
   hud(){
     const {list,limit,run,arena}=this,n=list.length
     if(run)return {id:'charges',title:`Charge ${Math.min(run.shot+1,run.all)} of ${run.all}`,text:'Stand clear',bar:run.shot/run.all,tone:'warn'}
     if(!n&&!this.inHand)return null
-    const key=inputLabel('KeyY'),click=inputLabel('Fire'),title=`Charges ${n}/${limit}`
+    // The right button of the mouse, and on a gamepad what stands for it.
+    const key=padShown()?inputLabel('Second'):'Right click',click=inputLabel('Fire'),title=`Charges ${n}/${limit}`
     if(!n)return {id:'charges',title,text:`${click} on a column. Red ones carry the most.`,tone:'info'}
-    if(arena.time-this.refusedAt<1.2)return {id:'charges',title,text:`All are out. ${key} to set off.`,tone:'bad'}
-    const how=this.inHand&&list.includes(this.aimed)?`${key} to set off. ${click} takes this one back.`:
-      n>1?`${key} to set off in order, hold ${key} for all at once.`:`${key} to set off.`
+    // The right button does this only while they are in hand.
+    if(!this.inHand)return this.outcome({id:'charges',title,text:`Take the charges in hand. ${key} sets them off.`,tone:'warn'})
+    if(arena.time-this.refusedAt<1.2)return {id:'charges',title,text:`All are out. ${key} sets them off.`,tone:'bad'}
+    const how=list.includes(this.aimed)?`${key} sets them off. ${click} takes this one back.`:n<2?`${key} sets it off.`:
+      `${key} sets them off ${arena.perks?.order?'in your order':'from the bottom up'}. Hold it for all at once.`
     return this.outcome({id:'charges',title,text:how,tone:'warn'})
   }
   outcome(card){
@@ -300,6 +318,8 @@ export class Charges{
     this.hint.dispose()
   }
 }
+// Two that hang side by side are on the same level, whichever is a little higher.
+const storey=c=>Math.floor((c.p.y-.2)/H)
 // Cars on the rails are drawn where they were a moment ago, see `draw` in
 // train.js. Forward is -z.
 function trail(car,view,at){

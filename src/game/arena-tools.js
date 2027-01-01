@@ -11,7 +11,8 @@ import { DEEDS } from './pay.js'
 import { follow, RAM_SPEED } from './held-impact.js'
 import { bridgeBlast } from './bridge-damage.js'
 import { boatBlast } from './boat-damage.js'
-import { fireRound, advanceRound, coolBarrel } from './autocannon.js'
+import { fireRound, advanceRound, coolBarrel, bore } from './autocannon.js'
+import { SLOT as CUTTER, fireCutter, coolCutter } from './cutter.js'
 import { SLOT as SHOTGUN, fireShell, advanceShotgun } from './shotgun.js'
 import { SLOT as CHARGES } from './charges.js'
 import { intercept } from './missiles.js'
@@ -19,6 +20,7 @@ import { advanceShell } from './tank-gun.js'
 import { launchVector, leadPath, markStrike } from './sighting.js'
 
 const IMPULSE_RADIUS = 9.65
+const METEOR = 1.3        // size of the rocks
 const maxReach = 420
 
 // Pull the closest visible piece loose. A grab may pick up a single
@@ -131,6 +133,7 @@ export function trigger(arena,origin,dir,weapon,fire,dt=stepSize){
   }
   if (weapon===SHOTGUN) return fireShell(arena,origin,dir)
   arena.cooldowns[weapon] = TOOLS[weapon].cooldown
+  if (weapon===CUTTER) return fireCutter(arena,origin,dir)
   if (weapon===CHARGES) {
     arena.charges?.use(origin,dir)
     arena.waitForRelease = true
@@ -143,21 +146,6 @@ export function trigger(arena,origin,dir,weapon,fire,dt=stepSize){
   }
   const hit = arena.physics.ray(origin,dir,maxReach,null,true)
   const surface=waterPoint(origin,dir,hit?.dist??maxReach)
-  if (weapon===1) {
-    const contact=arena.crowd?.personRay?.(origin,dir,hit?.dist??maxReach)
-    arena.beam = contact?.p || surface || hit?.p || origin.clone().addScaledVector(dir,maxReach)
-    if ((contact||hit||surface) && arena.cutDelay<=0) {
-      arena.cutDelay = .066
-      arena.response?.event('cutterPulse',origin,1)
-      if(contact){
-        resolveContact(arena.crowd,contact,dir,1.45,'cutter')
-        arena.emit('contact',contact.p)
-      }
-      else if(surface)arena.emit('splash',surface,.57)
-      else arena.cut(hit,dir)
-    }
-    return
-  }
   const target = surface||hit?.p || origin.clone().addScaledVector(dir,63)
   if (weapon===2) {
     if (hit&&!surface) target.addScaledVector(hit.normal,3.8)
@@ -182,8 +170,32 @@ export function trigger(arena,origin,dir,weapon,fire,dt=stepSize){
   }
 }
 
+// The last upgrade of the bolt: its first wall only gets a hole, and it bursts behind
+// that, at the next thing in its way or after a few metres. Roofs and floors stop it: up
+// there it does more harm outside.
+const FUSE=6.5,PUNCH=9     // metres, and more rounds than any bay withstands
+function pierces(arena,shot,hit,dir){
+  const wall=hit.obj?.kind==='tower'&&!hit.roof&&Math.abs(hit.normal.y)<.5&&(hit.tile?.alive||hit.fitting)
+  if(!wall||!arena.perks?.pierce||shot.kind!=='impulse'||shot.fuse!==undefined)return false
+  shot.fuse=FUSE
+  markStrike(arena,hit.p,hit.obj)
+  arena.emit('pierce',hit.p.clone(),2,hit.normal)
+  bore(arena,hit,dir,PUNCH)
+  shot.p.copy(hit.p).addScaledVector(dir,.1)
+  return true
+}
+// Behind the wall it sweeps aside what it has knocked loose. True once it has burst.
+function bursts(arena,shot,dir,reach,radius){
+  shot.p.addScaledVector(dir,reach)
+  shot.fuse-=reach
+  if(shot.fuse>0)return false
+  arena.blast(shot.p.clone(),radius,dir,null,null,shot)
+  return true
+}
+
 export function advanceShots(arena,dt){
   coolBarrel(arena,dt)
+  coolCutter(arena,dt)
   while(arena.strikes.length&&arena.time-arena.strikes[0].time>.36)arena.strikes.shift()
   while (arena.meteors.length && arena.meteors[0].at<=arena.time) {
     const {destination,first} = arena.meteors.shift()
@@ -212,8 +224,8 @@ export function advanceShots(arena,dt){
     const surface=waterPoint(shot.p,dir,hit?.dist??reach)
     const contact=shot.kind==='impulse'&&arena.crowd?.personRay?.(shot.p,dir,hit?.dist??reach)
     const missile=shot.kind==='impulse'&&intercept(arena,shot.p,dir,hit?.dist??reach,dt)
-    // Upgrades make a bolt or a rock larger, see upgrades.js.
-    const grown=(shot.kind==='impulse'?arena.perks?.blast:arena.perks?.meteor)??1
+    // Upgrades make a bolt larger, see upgrades.js.
+    const grown=shot.kind==='impulse'?arena.perks?.blast??1:METEOR
     shot.life -= dt
     if (missile) arena.blast(missile,IMPULSE_RADIUS*grown,dir)
     else if (contact) {
@@ -228,7 +240,10 @@ export function advanceShots(arena,dt){
       bridgeBlast(arena,surface,r*.82)
       boatBlast(arena,surface,r*.82)
       arena.structures?.blast(surface,r*.82)
-    } else if (hit) {
+    } else if (shot.fuse!==undefined&&(!hit||hit.obj?.rubble)) {
+      if(!bursts(arena,shot,dir,reach,IMPULSE_RADIUS*grown))continue
+    } else if (hit&&pierces(arena,shot,hit,dir)) continue
+    else if (hit) {
       if(shot.kind==='impulse'||shot.first)markStrike(arena,hit.p,hit.obj)
       const radius = (shot.kind==='impulse' ? IMPULSE_RADIUS : shot.first ? 17 : 13)*grown
       arena.blast(hit.p,radius,dir,hit,null,shot)

@@ -40,7 +40,7 @@ Paths start at the project root. Find a symptom with `rg -i 'radar' docs/areas.m
 | --- | --- | --- |
 | Frame timing or system update order | `src/game/clock.js`, `src/game/arena.js`, `src/game/systems.js` | `test/clock.test.js`, `test/arena.test.js` |
 | Ironside Docks west wall or district limits | `src/game/world.js` (`ROOMS`, `AREAS`), `src/game/areas/index.js` | `test/map-world.test.js`, `test/area-docks.test.js` |
-| Weapons, structural cuts and blasts | `src/game/arena-tools.js`, `src/game/arena-blast.js` | `test/demolition-score.test.js` |
+| Weapons, structural cuts and blasts | `src/game/arena-tools.js`, `src/game/arena-blast.js`, `src/game/cutter.js` | `test/tools-seven.test.js`, `test/demolition-score.test.js` |
 | Shots miss columns or rooftop equipment | `src/game/column-impact.js`, `src/game/meteor-roof.js` | `test/column-impact.test.js`, `test/meteor-roof.test.js` |
 | Falling floors and debris in craters | `src/game/physics.js`, `src/game/collapse.js`, `src/game/craters.js` | `test/collapse.test.js`, `test/excavated-debris.test.js` |
 | Traffic after road or bridge damage | `src/game/traffic.js`, `src/game/bridge-collapse.js` | `test/crater-routing.test.js`, `test/links-bridges.test.js` |

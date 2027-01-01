@@ -104,11 +104,12 @@ test('six can be out at once, or as many as the upgrades allow',()=>{
   run.arena.dispose()
 })
 
-test('Y sets them off in the order they were placed, a third of a second apart',()=>{
+test('on one level they go off in the order they were placed, a third of a second apart',()=>{
   const run=demolition(),{arena,charges,click,live,heard}=run,eye=vec(0,1.67,33)
+  assert.equal(charges.trigger(),false,'nothing is out yet')
   const order=[vec(1.6,0,31),vec(-1.6,0,31),vec(0,0,30)].map(at=>click(eye,at).p.clone())
   const pressed=arena.time
-  assert.equal(charges.action('KeyY',run.player,{}),true)
+  assert.equal(charges.trigger(),true)
   live(80)
   const went=blows(heard)
   assert.equal(went.length,3)
@@ -123,11 +124,11 @@ test('Y sets them off in the order they were placed, a third of a second apart',
   run.arena.dispose()
 })
 
-test('whoever holds Y sets off all of them at once',()=>{
+test('whoever holds the button sets off all of them at once',()=>{
   const run=demolition(),{charges,click,live,heard}=run,eye=vec(0,1.67,33)
   for(const x of [1.6,0,-1.6])click(eye,vec(x,0,31))
-  charges.action('KeyY',run.player,{})
-  live(40,()=>{charges.held=true})
+  charges.trigger()
+  live(40,()=>{charges.trigger(true)})
   const went=blows(heard)
   assert.equal(went.length,3)
   assert.ok(went[2].at-went[0].at<.05)

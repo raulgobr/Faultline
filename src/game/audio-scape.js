@@ -89,11 +89,13 @@ function hazards(loops,sources){
   loops.set('shards',{texture:'grit',hz:4200,q:.7,level:.5,smooth:.05,from:glass})
 }
 
-export function tools(loops,{t,beam,held,melee}){
+// `heat` of the cutter: its beam rises in pitch and stutters before it goes out.
+export function tools(loops,{t,beam,held,melee,heat=0}){
   const saw=melee?.kind==='chainsaw'?melee:null
   if(beam||loops.live.has('beam')){
-    loops.set('beam',{texture:'air',hz:2300+Math.sin(79*t)*430,q:1.8,level:beam?.23:0,smooth:.018})
-    loops.set('beam core',{texture:'air',hz:476,level:beam?.21:0,smooth:.029})
+    const power=beam?1-.5*limit(heat*5-4,0,1)*Math.max(0,Math.sin(61*t)):0
+    loops.set('beam',{texture:'air',hz:2300+1500*heat*heat+Math.sin(79*t)*430,q:1.8,level:.23*power,smooth:.018})
+    loops.set('beam core',{texture:'air',hz:476+210*heat,level:.21*power,smooth:.029})
   }
   if(held||loops.live.has('field'))loops.set('field',{texture:'bass',hz:136+Math.sin(11*t)*18,level:held?.32:0,smooth:.055})
   if(!saw&&!loops.live.has('saw'))return

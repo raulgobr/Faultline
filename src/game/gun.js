@@ -4,6 +4,13 @@ const iron=0x363c42, black=0x191d22, titanium=0x899296, satin=0x64696a
 const tan=0x978264, olive=0x64634e, brass=0xb48b51, soot=0x101419
 const axial=rot(Math.PI/2),wide=rot(0,0,Math.PI/2)
 
+// Steel that gets hot: dark, straw-coloured, red, orange. Parts with the finish 3 glow in it,
+// see materials/device.js.
+export function hotSteel(heat){
+  const t=clamp((heat-.12)*1.2,0,1)
+  return ((48+204*t)<<16)|((49+20*t)<<8)|(51-34*t)
+}
+
 // Distinct rotary model. The shroud, feed block and sight stay in the
 // operator's hands while the inner cage and the barrels spool up independently.
 export class RotaryGun {
@@ -91,7 +98,6 @@ export class RotaryGun {
   }
   fire(){this.kick=1; this.speed=Math.max(this.speed,14); this.feed=1}
   draw(batch,origin,q,dt,arena){
-    const hot=arena.heat
     const firing=arena.time-arena.lastRound<.15
     this.speed=damp(this.speed,firing?21:0,3.8,dt)
     this.phase=(this.phase+this.speed*dt)%TAU
@@ -109,9 +115,7 @@ export class RotaryGun {
     }
     render(this.body,q,vec())
     render(this.rotor,driveQ,vec(0,0,.056*this.kick))
-    const t=clamp((hot-.12)*1.2,0,1)
-    const temp=((48+204*t)<<16)|((49+20*t)<<8)|(51-34*t)
-    render(this.heat,driveQ,vec(0,0,.056*this.kick),temp)
+    render(this.heat,driveQ,vec(0,0,.056*this.kick),hotSteel(arena.heat))
     render(this.belt,q,vec(.022*this.feed,.005*this.feed,0))
   }
 }

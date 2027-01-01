@@ -178,7 +178,8 @@ test('the same hole pays half if a meteor made it, and the city hears it just as
   for(const shot of [{kind:'impulse'},{kind:'meteor'}]){
     const {arena,heard}=city(t),{dir,hit}=frontOf(arena,arena.city.towers.find(b=>b.rows.length>9),4)
     arena.projectiles.push({...shot,p:hit.p.clone().addScaledVector(dir,-1),v:dir.clone().multiplyScalar(150),life:1,first:false})
-    arena.perks={blast:13/9.65,meteor:1}
+    // As large as a rock, see METEOR in arena-tools.js.
+    arena.perks={blast:13*1.3/9.65}
     arena.advanceShots(dt)
     totals.push(arena.score.total)
     sizes.push(heard.filter(a=>a.kind==='hit').reduce((n,a)=>n+a.size,0))
