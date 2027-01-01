@@ -5,7 +5,6 @@ import {breakWindows,dropCornice,dropTank,giveWay,sideTowards,soundness,stripRoo
 import {Catch} from './tornado-catch.js'
 import {axisAt,gale,radiusAt} from './tornado-wind.js'
 import {unroof} from './timber.js'
-import {inputLabel} from './input-names.js'
 
 // A tornado. It forms far out, if possible over the water, walks towards the
 // player at 10 to 16 metres a second, passes beside them after half a minute
@@ -103,7 +102,7 @@ export class Tornado{
   begin(){
     const {arena,eye}=this
     arena.emit('tornadoStart',this.p.clone(),this.r)
-    this.tell('TORNADO',`It comes from the ${quarter(eye,this.p)}: hold on with ${inputLabel('KeyQ')}`,'bad')
+    this.tell('TORNADO',`It comes from the ${quarter(eye,this.p)}: get into a building`,'bad')
   }
   stop(){
     this.catch.letGo()
@@ -248,8 +247,8 @@ export class Tornado{
     a.due=0
     a.v.lerp(wish,.055)
   }
-  // The player is pulled in and thrown out again. The grapple holds, walls
-  // give shelter, and nobody is hurt by the wind itself.
+  // The player is pulled in and thrown out again. Walls give shelter, and nobody is
+  // hurt by the wind itself.
   pull(dt){
     const {player,arena,drift,p,r,v}=this,eye=player?.eye
     if(!eye||arena.indoors?.ride?.holding)return
@@ -259,7 +258,6 @@ export class Tornado{
     const dx=eye.x-axis.x,dz=eye.z-axis.z,d=Math.max(.5,Math.hypot(dx,dz)),edge=Math.max(r,radiusAt(this,eye.y-p.y))
     this.free=Math.max(0,this.free-dt)
     if(!this.free&&eye.y-p.y<HIGHEST+30)blow=this.power*(1-smooth(edge*1.05,edge+32,d))
-    if(player.tether)blow*=.14
     if(arena.inside)blow*=.12
     if(craft)return this.shove(craft,dx/d,dz/d,blow,dt)
     const x=dx/d,z=dz/d

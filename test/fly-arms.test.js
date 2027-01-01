@@ -58,7 +58,7 @@ test('the gun under the nose follows the crosshair on the second trigger and get
   const run=flightRun(t),u=run.find('helicopter',[28,93.4]),target=foe(run,'patrol',vec(4,.9,120),75)
   const craft=run.launch(u,vec(0,40,190),0)
   run.step(1,()=>towards(run,target.p))
-  run.hold('KeyE')
+  run.hold('Second')
   run.step(1.4,()=>towards(run,target.p))
   assert.ok(target.hp<=0,`${target.hp} left`)
   let hot=false
@@ -83,7 +83,7 @@ test('a missile of the jet locks what X marks and brings a helicopter down',t=>{
 
 test('bombs fall with the way of the jet and leave a crater',t=>{
   const run=flightRun(t,{parked:[spot]}),u=run.find('jet'),craft=run.launch(u,vec(0,110,226),0,120)
-  run.hold('KeyE')
+  run.hold('Second')
   run.step(.1)
   run.hold()
   assert.equal(craft.weapons[1].left,3)

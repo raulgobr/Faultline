@@ -16,6 +16,7 @@ import {Input} from './game/input.js'
 import {Pad,inputLabel} from './game/gamepad.js'
 import {Rumble} from './game/pad-rumble.js'
 import {toolWheel} from './pad-wheel.js'
+import {renameKeys} from './hud-keys.js'
 import {mapControls} from './pad-map.js'
 import {steer} from './hud-focus.js'
 import {FrameMeter,renderSize} from './game/viewport.js'
@@ -24,6 +25,8 @@ import {StepClock} from './game/clock.js'
 import {FrameBudget,tiers} from './game/performance.js'
 import {CollapseMotion} from './game/motion.js'
 import {bladeRay,reachOf} from './game/melee.js'
+import {slotOf} from './game/slots.js'
+import {mindMask} from './game/mask.js'
 import {Faults} from './faults.js'
 import {Guide} from './guide.js'
 import {stepSize} from './game/physics.js'
@@ -97,7 +100,8 @@ audio.configure(ui.settings)
 input=new Input(graphics.canvas,{
   pause,
   action:key=>{
-    if(key==='ControlLeft'||key==='ControlRight')return ui.notify('Use C to descend while moving')
+    // The light belongs to the city. Only the free sandbox lets him turn it.
+    if(key==='KeyG'&&arena.score.mode!=='sandbox')return
     if(key==='KeyG')return ui.cycleLighting()
     if(key==='KeyJ'){
       performanceInfo=!performanceInfo
@@ -107,8 +111,10 @@ input=new Input(graphics.canvas,{
       return
     }
     if(key==='KeyK'){
+      if(hides())return
       input.captureUntil=performance.now()+3000
-      return capture.request(input.held('ShiftLeft')||input.held('ShiftRight'))
+      // While the screen is hidden the weapon stays out of the picture as well.
+      return capture.request(player.cleanView)
     }
     if(key==='KeyM')return openMap()
     if(key==='KeyB')return stats.toggle()
@@ -125,18 +131,32 @@ input=new Input(graphics.canvas,{
     }
     if(key==='KeyV'){
       // Nothing left to vanish with. Whoever sits in a vehicle stays there.
-      const wait=arena.cloak?.refusal(inputLabel('KeyV'),arena.cloak.readyIn)
+      const wait=arena.cloak?.refusal('vanishing',arena.cloak.readyIn)
       if(wait)return ui.notify(wait)
       player.dismount(arena)
       return vanish(!player.vanished)
     }
     if(pages[key])return openPage(pages[key])
     if(player.vanished&&['Fire','Enter','KeyE','KeyZ'].includes(key))vanish(false)
+    if(key==='Second'){
+      if(player.vanished)vanish(false)
+      // With charges in hand the right button sets them off, like the old Y.
+      if(igniting())key='KeyY'
+    }
     if(pressSystems(arena,key,player,ui,audio))return
     player.action(key,arena,ui,audio)
   },
-  cycle:inc=>player.action('Digit'+((player.weapon+inc+TOOLS.length)%TOOLS.length+1),arena,ui,audio)
+  cycle:way=>player.cycle(way,arena,audio)
 })
+renameKeys(inputLabel)
+const igniting=()=>!!arena.charges?.inHand&&!arena.held
+// Shift + K hides the screen and brings it back. Only the Shift of the keyboard counts: a
+// gamepad holds it for a boost.
+function hides(){
+  if(!input.keys.has('ShiftLeft')&&!input.keys.has('ShiftRight'))return false
+  player.cleanView=!player.cleanView
+  return true
+}
 
 let stance=null
 const map=new CityMap({
@@ -157,7 +177,7 @@ const pad=new Pad(input,{
     for(const id of ['console-body','panel-body'])document.getElementById(id).scrollTop+=dy
   },
   map:mapControls(map,steer),
-  wheel:toolWheel(()=>player.weapon),
+  wheel:toolWheel(()=>slotOf(player.weapon)),
   seated:()=>!!player.craft,
   winged:()=>!!player.craft?.wings,
   marked:()=>!!targets.lock
@@ -175,7 +195,6 @@ function vanish(on){
       arena.held.body.enableCcd(false)
       arena.held=null
     }
-    player.tether=null
     player.flying=true
     player.velocity.set(0,0,0)
     input.release('Fire');input.release('Enter');input.tap=false
@@ -327,6 +346,7 @@ function emit(run,kind,p,size=1,dir=null,obj=null){
   if(arena?.listeners)hearSystems(arena,kind,p,size,dir,obj)
   if(kind==='shoot'||kind==='throw'||kind==='meteor'||kind==='well'||kind==='auto')device.fire(kind)
   if(!live)return
+  if(kind==='collapse')player.fillSlow()
   rumble.feel(kind,p,size,obj,player)
   audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj,dir)
 }
@@ -529,6 +549,9 @@ function pace(age,now){
 function simulate(steps,dt){
   arena.daytime.follow(ui.settings.look)
   if(arena.charges)arena.charges.held=input.held('KeyY')
+  if(input.held('Second')&&igniting())arena.charges.held=true
+  if(player.runSlow(dt,arena))audio.play('slow')
+  mindMask(player,arena,dt,ui.settings.mask!==false)
   player.look(dt,input,ui.settings)
   // Mouse look and flight remain responsive during time dilation. The rigid
   // body solver and every weapon share a fixed 60 Hz simulation clock.
@@ -572,7 +595,7 @@ function paint({arena,player,fx,device},view,dt){
   view.people=graphics.people
   arena.crowd.build(view)
   const weapon=device.update(dt,elapsed,view.aspect,player,arena)
-  // H takes the display away, never the weapon: that looks like a fault of the game.
+  // Shift + K takes the display away, never the weapon: that looks like a fault of the game.
   const visibleWeapon=capture.clean||player.vanished||player.craft?null:weapon
   const effects=fx.build(arena,view,player)
   return graphics.draw(arena,view,effects,visibleWeapon)

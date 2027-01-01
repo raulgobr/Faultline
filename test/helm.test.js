@@ -43,7 +43,7 @@ test('nobody at the wheel, nothing changes',t=>{
   assert.ok(arena.boats.every(b=>!b.helm&&!b.free&&!b.loose))
 })
 
-test('Z takes the wheel of a boat within reach and of no other',t=>{
+test('E takes the wheel of a boat within reach and of no other',t=>{
   const {arena,player,board}=harbour(t),cutter=arena.boats[CUTTER]
   player.eye.set(cutter.p.x-40,2,cutter.p.z)
   let said=''

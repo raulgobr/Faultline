@@ -16,7 +16,7 @@ const takes=['crack','fireball','thump','roll','debris','slam','knock','rupture'
 // One of everything, two seconds apart, for balancing one against another.
 // The number after a name is its size.
 export const roll=[['hover'],['click'],['equip'],['slow'],['hit'],['alert'],['armor'],['dispatchWarning'],['reacquire'],
-  ['shoot'],['auto'],['throw'],['grapple'],['grab'],['slash'],['axeSwing'],['metalCut'],['woodCut'],['glassCut'],['concreteCut'],
+  ['shoot'],['auto'],['throw'],['grab'],['slash'],['axeSwing'],['metalCut'],['woodCut'],['glassCut'],['concreteCut'],
   ['pierce',2.8,20],['spark',1,8],['enemyShot',1,40],['cannon',4,60],['turretSettle',1,30],['horn',1,25],['panic',1,20],['splash',9,30],
   ['fire',2,12],['snap',4,30],['shatter',5,15],['shatter',12,30],['crumple',1,10],['crumple',6,15],['creak',4,30],['creak',9,30],
   ['impact',1.5,8],['impact',4,20],['impact',8,25],['impact',24,60],['clack',6,8],['tinkle',6,8],['well',5,30],['meteor',14,30],['vanish'],['arrival'],['disabled']]

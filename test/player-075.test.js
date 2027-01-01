@@ -128,7 +128,7 @@ for(const pitch of [.09,-.09])test('PLA-01 a braking SUV keeps the player on a t
   assert.ok(p.eye.x>x+1&&car.velocity<.02&&!p.flying)
 })
 
-test('PLA-01 a push from the seawall onto a lost panel allows one rescue and a new grapple',t=>{
+test('PLA-01 a push from the seawall onto a lost panel allows one rescue',t=>{
   const {a,b,p,tick,cars}=crossing(t,0),d=b.deck[0]
   const car=cars.find(c=>c.kind==='suv'&&c.speed&&c.sign<0&&!c.axis)
   car.p.set(b.origin.x+1.82,.845,-EDGE+3.86)
@@ -159,15 +159,8 @@ test('PLA-01 a push from the seawall onto a lost panel allows one rescue and a n
     assert.ok(p.eye.y>=.15)
   }
   assert.ok(rescues===1&&p.flying&&p.waterGuard&&p.eye.y>2.5&&canStand(a,p.eye))
-  const next=d.cells[5]
-  p.dir.copy(next.p).setY(.12).sub(p.eye).normalize()
-  p.action('KeyQ',a,{notify(){}},{play(){}})
-  assert.ok(p.anchor?.tile===next)
-  const distance=p.eye.distanceTo(p.tether)
-  tick(car,{...still,held:k=>k==='KeyQ'})
-  assert.ok(p.tether&&p.eye.distanceTo(p.tether)<distance&&!p.waterGuard)
   tick(car)
-  assert.ok(!p.tether&&p.flying)
+  assert.ok(!p.waterGuard&&p.flying)
 })
 
 test('PLA-02 grabbing a mast leaves no duplicate physical shaft and still releases other fittings',t=>{

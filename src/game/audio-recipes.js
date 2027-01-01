@@ -142,7 +142,6 @@ function launch(from){return s=>{
 }}
 
 const weapons={
-  grapple:{...own,gate:.145,play:launch(810)},
   throw:{...own,play:launch(240)},
   grab:{...own,sources:2,play(s){
     s.sweep('sine',58,344,.12,.28)

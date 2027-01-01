@@ -11,7 +11,6 @@ import {boatShot} from '../src/game/boat-damage.js'
 import {ram} from '../src/game/held-impact.js'
 import {DESTRUCTION} from '../src/game/score.js'
 import {DustFeed} from '../src/game/dust-feed.js'
-import {attachGrapple,followGrapple} from '../src/game/grapple.js'
 
 await Physics.ready()
 
@@ -207,7 +206,7 @@ test('boats react to an explosion but keep to their course',t=>{
   assert.equal(other.way,calm)
 })
 
-test('a thrown car dents a boat, and a grapple holds on to it',t=>{
+test('a thrown car dents a boat',t=>{
   const {arena,run}=harbour(t),boat=arena.boats[FERRY]
   const car=arena.cars.find(c=>!c.speed&&c.kind!=='tanker')
   arena.activate(car)
@@ -215,11 +214,9 @@ test('a thrown car dents a boat, and a grapple holds on to it',t=>{
   car.body.setTranslation(from,true)
   car.body.setLinvel(boat.p.clone().setY(WATER+2).sub(from).setLength(80),true)
   car.thrown=3
-  const hook=attachGrapple({p:boat.p.clone().add(vec(3,2,-5)),obj:boat}),before=hook.p.clone()
   run(1)
   assert.ok(broken(boat)>3&&boat.afloat,'lost '+broken(boat))
   assert.ok(car.damage>.3&&!boat.active)
-  assert.ok(followGrapple(hook)&&hook.p.distanceTo(before)>2)
 })
 
 test('survivors of a sunken launch gather at a raft on open water',t=>{

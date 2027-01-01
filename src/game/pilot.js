@@ -29,6 +29,7 @@ import {wings} from './pilot-air.js'
 // The core keeps in it:
 //   strike    (amount,p,dir): damage that the handler finds by itself, like a crash
 //   eye       the camera of the last picture
+//   boarded   when he got in
 //   aim       {p,dist,obj}: the point under the crosshair and what is there
 //   boom      where that camera is from the eyes of the player, seen along the view
 //   mark      the point that X aims at, until the next picture. Else null
@@ -44,7 +45,7 @@ export const handlers=[
 
 const RANGE=420
 // Seconds between two searches for the prompt.
-const GLANCE=.2
+const GLANCE=.25
 // Hits of the city's forces, in points of the vehicle. A missile brings its power.
 const LIGHT=3.4,HEAVY=58,MISSILE=22
 const SHIELD=3.2          // seconds of protection for somebody who was thrown out
@@ -62,8 +63,8 @@ function search(arena,player){
   }
   return best
 }
-// What Z would enter: {obj,name,dist,handler} or null. Cheap enough for every
-// picture, since it only looks a few times a second.
+// What E would enter: {obj,name,dist,handler} or null. Cheap enough for every
+// picture, since it only looks four times a second.
 export function nearest(arena,player){
   if(player.craft||player.vanished||arena.held)return null
   const seek=player.seek??={at:-Infinity,found:null}
@@ -81,7 +82,6 @@ function letGo(arena,player){
     arena.held=null
   }
   arena.melee=null
-  player.tether=null
 }
 // Returns whether the player sits in a vehicle now.
 export function board(arena,player){
@@ -92,7 +92,7 @@ export function board(arena,player){
   const craft=handler.enter(arena,player,obj)
   if(!craft)return false
   letGo(arena,player)
-  player.craft=Object.assign(craft,{handler,obj,name,eye:player.eye.clone(),boom:vec(),mark:null,
+  player.craft=Object.assign(craft,{handler,obj,name,boarded:arena.time,eye:player.eye.clone(),boom:vec(),mark:null,
     strike:(amount,p,dir)=>strikeCraft(arena,player,amount,p,dir),
     aim:{p:player.eye.clone().addScaledVector(player.dir,60),dist:60,obj:null}})
   craft.throttle??=0
@@ -177,7 +177,7 @@ function read(input){
   controls.rise=held('Space')-held('KeyC')
   controls.boost=!!(held('ShiftLeft')||held('ShiftRight'))
   controls.fire=input.consumeFire()
-  controls.second=!!held('KeyE')
+  controls.second=!!held('Second')
   return controls
 }
 // The crosshair is the middle of the picture. Look along it from the camera, but

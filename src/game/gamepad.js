@@ -23,13 +23,11 @@ const COUNT=16
 const RAW={buttons:[A,B,X,Y,LB,RB,BACK,START,-1,LS,RS],sticks:[0,1,3,4],triggers:[2,5],cross:[6,7]}
 
 // What each button does in the city, as the key that does the same. The missing
-// ones have a part of their own in play().
+// ones have a part of their own in play(). Left and right on the cross belong to the
+// old keys: nothing names them any more, and they go together with those.
 const KEYS=[]
-KEYS[A]='Space';KEYS[B]='KeyC';KEYS[X]='KeyZ';KEYS[RT]='Fire';KEYS[LT]='KeyE';KEYS[BACK]='KeyM'
-KEYS[UP]='KeyT';KEYS[LEFT]='KeyN';KEYS[RIGHT]='KeyG';KEYS[DOWN]='KeyY'
-// The cross while the tool wheel is open.
-const MORE=[]
-MORE[UP]='KeyV';MORE[LEFT]='KeyQ';MORE[RIGHT]='KeyK';MORE[DOWN]='KeyB'
+KEYS[A]='Space';KEYS[B]='KeyC';KEYS[X]='KeyE';KEYS[RT]='Fire';KEYS[LT]='Second';KEYS[BACK]='Tab'
+KEYS[UP]='KeyT';KEYS[DOWN]='KeyK';KEYS[LEFT]='KeyN';KEYS[RIGHT]='KeyG'
 
 const PULLED=.4,LET=.28   // a trigger counts from here on, until it is let go
 const CALM=.35            // an axis counts once it has been this close to its middle
@@ -119,7 +117,7 @@ export class Pad{
   //   start()        the start button in a menu
   //   scroll(dy)     a long page moves by so many pixels
   //   map            {move(x,y) the marker, for so many seconds, go(), close(), region(step), steer(way)}
-  //   wheel          the tool wheel: open(), point(x,y), and close(), which returns a number or -1
+  //   wheel          the tool wheel: open(), point(x,y), and close(), which returns the slot or -1
   //   seated()       the player sits in a vehicle
   //   winged()       and that one flies
   //   marked()       X has a target
@@ -256,7 +254,7 @@ export class Pad{
         input.release(this.codes[i],input.padKeys)
         this.codes[i]=null
       }else if(fresh>>i&1){
-        const code=this.wheeling&&MORE[i]||KEYS[i]
+        const code=KEYS[i]
         if(!code)continue
         this.codes[i]=code
         input.press(code,input.padKeys)
@@ -272,7 +270,7 @@ export class Pad{
       input.lookY+=this.sweep.pitch*dt/RADIANS
     }
   }
-  // Y takes the next tool. Held, it opens the wheel, and the right stick chooses.
+  // Y takes the next slot. Held, it opens the wheel, and the right stick chooses.
   // In an aircraft the tools rest, there the shoulder buttons throw flares.
   tools(s,fresh,gone,now){
     const {input,host}=this,turn=(fresh>>RB&1)-(fresh>>LB&1)
@@ -285,7 +283,7 @@ export class Pad{
     if(!(gone>>Y&1))return
     if(this.wheeling){
       const choice=host.wheel.close()
-      if(choice>=0)input.actions.action('Digit'+(choice+1)%10)
+      if(choice>=0)input.actions.action('Digit'+(choice+1))
     }else if(this.wheelAt<Infinity)input.actions.cycle(1)
     this.wheeling=false
     this.wheelAt=Infinity

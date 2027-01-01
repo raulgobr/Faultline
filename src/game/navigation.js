@@ -329,7 +329,6 @@ export function relocate(arena,player,target){
   arena.indoors?.ride.reset()
   player.eye.copy(target.p)
   player.velocity.set(0,0,0)
-  player.tether=null
   player.flying=target.mode==='air'
   player.gliding=false
   player.grounded=!player.flying

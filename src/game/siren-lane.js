@@ -55,7 +55,7 @@ export class SirenLane{
     list.push(stretch)
   }
   // Called once per step, before anyone decides. `driven` is a vehicle that the
-  // player drives with its siren on.
+  // player drives and that has just sounded its horn, or has its siren on.
   update(units,grid,driven=null){
     for(const list of this.used)list.length=0
     this.used.length=this.count=0

@@ -117,7 +117,8 @@ const checks={
     await page.waitForTimeout(800)
     await capture(page,'screenshot at the native size')
     // A running chainsaw must not keep droning while nothing is drawn.
-    await page.keyboard.press('Digit7')
+    await page.keyboard.press('Digit6')
+    await page.keyboard.press('Digit6')
     await page.keyboard.down('Enter')
     await page.waitForTimeout(1500)
     const loud=await page.evaluate(()=>window.__loudness())

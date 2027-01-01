@@ -14,6 +14,8 @@ import {Targets} from '../../src/game/targets.js'
 import {Career} from '../../src/game/career.js'
 import {stockGarage} from '../../src/game/garage.js'
 import {createSystems,hearSystems,pressSystems} from '../../src/game/systems.js'
+import {promptOf} from '../../src/game/prompt.js'
+import {mindMask} from '../../src/game/mask.js'
 import {drive,look,nearest} from '../../src/game/pilot.js'
 import {Guide} from '../../src/guide.js'
 import {collectMarks} from '../../src/hud-marks.js'
@@ -104,6 +106,7 @@ export class Game{
     this.heard(kind,p,size,obj)
     if(kind==='notice')return void audio.play('notice',null,1,obj)
     if(kind==='excavate')fx.craters=arena.craters
+    if(kind==='collapse'&&this.live)player.fillSlow()
     if(kind==='slabLand'){
       device.landing(size,p,player)
       if(this.live)audio.landing(p,size,player.eye)
@@ -122,6 +125,7 @@ export class Game{
     if(kind==='shoot'||kind==='throw'||kind==='meteor'||kind==='well'||kind==='auto')device.fire(kind)
     if(this.live)audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj,dir)
   }
+  igniting(){return !!this.arena.charges?.inHand&&!this.arena.held}
   // One press of a key, as in main.js.
   press(key){
     const {arena,player,ui,sound:{audio}}=this
@@ -134,7 +138,8 @@ export class Game{
       player.dismount(arena)
       return this.vanish(!player.vanished)
     }
-    if(player.vanished&&['Fire','KeyE','KeyZ'].includes(key))this.vanish(false)
+    if(player.vanished&&['Fire','Second','KeyE','KeyZ'].includes(key))this.vanish(false)
+    if(key==='Second'&&this.igniting())key='KeyY'
     if(pressSystems(arena,key,player,ui,audio))return
     player.action(key,arena,ui,audio)
   }
@@ -150,7 +155,6 @@ export class Game{
         arena.held.body.enableCcd(false)
         arena.held=null
       }
-      player.tether=null
       player.flying=true
       player.velocity.set(0,0,0)
       this.keys.down.delete('Fire')
@@ -184,7 +188,9 @@ export class Game{
     const {arena,player,keys,targets}=this,picture=this.steps%PICTURE===0
     this.steps++
     arena.look=this.look
-    if(arena.charges)arena.charges.held=keys.held('KeyY')
+    if(arena.charges)arena.charges.held=keys.held('KeyY')||keys.held('Second')&&this.igniting()
+    player.runSlow(dt,arena)
+    mindMask(player,arena,dt)
     player.look(dt,keys,this.settings)
     if(!this.mapOpen&&!player.craft)player.move(dt,keys,arena)
     if(!this.mapOpen&&targets.follows(arena,keys.held('KeyX')))player.focus(targets.focus(arena,player),dt,targets.steady)
@@ -207,6 +213,7 @@ export class Game{
     arena.indoors.ride.view(view)
     look(arena,player,view,dt*PICTURE)
     arena.crowd.build(view)
+    promptOf(arena,player)
     const weapon=this.device.update(dt,arena.time,view.aspect,player,arena),effects=fx.build(arena,view,player)
     if(this.steps%PAINT<PICTURE)this.paint(view,effects,player.vanished||player.craft?null:weapon)
     audio.update(player.eye,player.dir,player.velocity.length(),player.slow,!!arena.beam,!!arena.held,arena,fx)

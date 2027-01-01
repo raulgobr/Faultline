@@ -17,7 +17,7 @@ const WINGS={helicopter:'helicopter',fighter:'jet'}
 // About seven times what the same machine takes in the hands of its crew. A missile
 // that goes off right behind it costs a third of that.
 const ARMOR={helicopter:900,fighter:820}
-const REACH=5               // metres from the hull within which Z works
+const REACH=5               // metres from the hull within which E works
 const SEAT={helicopter:vec(0,.55,-2.9),fighter:vec(0,.62,-4.6)}
 const SEES=900              // metres that the crosshair reaches from the air
 const SMOKES=.4             // of its strength, below which it trails smoke

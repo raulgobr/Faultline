@@ -11,7 +11,7 @@ import {leaveTrails} from './car-show.js'
 // ones at the army posts are free to take. A crew is thrown out first.
 // About four times what the same vehicle takes in the hands of a crew.
 const ARMOR={tank:960,apc:560}
-const REACH=5             // metres from the hull within which Z works
+const REACH=5             // metres from the hull within which E works
 const cameras={
   tank:{height:2.15,back:11,lift:1.15,reach:5.6},
   apc:{height:2.2,back:10.5,lift:1.1,reach:5.4}

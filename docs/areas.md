@@ -12,6 +12,7 @@ Paths start at the project root. Find a symptom with `rg -i 'radar' docs/areas.m
 | First target or mission completion | `src/game/first-target.js`, `src/game/missions-goals.js` | `test/first-target.test.js`, `test/missions-goals.test.js` |
 | M map destinations and landing | `src/map-places.js`, `src/game/navigation.js` | `test/map-travel.test.js` |
 | Take a parked vehicle or lift off | `src/game/garage.js`, `src/game/hangar.js`, `src/game/pilot-air.js` | `test/garage-shores.test.js`, `test/fly-liftoff.test.js` |
+| What E does, the line under the crosshair, mask or slow motion | `src/game/prompt.js`, `src/game/player.js`, `src/game/mask.js` | `test/keys.test.js`, `test/mask.test.js` |
 | Points earned and haul at risk | `src/game/pay.js`, `src/game/score.js`, `src/game/haul.js` | `test/pay.test.js`, `test/haul.test.js` |
 | Settings or upgrades lost on reload | `src/game/settings.js`, `src/game/career.js` | `test/settings.test.js`, `test/upgrades-career.test.js` |
 
