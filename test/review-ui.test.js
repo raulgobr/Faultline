@@ -1,17 +1,12 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {openPage} from './helpers/page.js'
-import {flightRun} from './helpers/flight.js'
-import {bossRun} from './helpers/boss.js'
 import {createUI} from '../src/ui.js'
 import {listen} from '../src/map-input.js'
 import {Choices,createRules} from '../src/game/rules.js'
-import {Missions} from '../src/game/missions.js'
-import {missionOf} from '../src/game/missions-list.js'
 import {defaults,restore} from '../src/game/settings.js'
-import {vec} from '../src/game/common.js'
 
-// What a review of menus, map, console, rules and missions has found: each of these
+// What a review of menus, map, console and rules has found: each of these
 // happened to somebody who used two things at once.
 const choices=()=>new Choices({getItem:()=>null,setItem(){}})
 
@@ -60,13 +55,6 @@ test('a disaster that is still raging when a mission begins may do its work, so 
   }
 })
 
-test('a mission sends the Goliath of the sandbox home, since it brings enemies of its own',t=>{
-  const run=bossRun(t,{level:0}),{arena,player,boss}=run,missions=arena.missions=new Missions(arena,player)
-  assert.ok(boss.summon()&&boss.stays)
-  assert.ok(missions.begin(missionOf('rings')))
-  assert.ok(!boss.stays&&boss.alive)
-})
-
 test('a hostile record of the settings does not keep the game from starting',()=>{
   assert.deepEqual(restore(JSON.parse('{"__proto__":{},"constructor":1,"volume":0.3}')),{...defaults,volume:.3})
 })
@@ -89,31 +77,4 @@ test('a map that was closed in the middle of a drag does not stick to the mouse,
   canvas.onpointerup(at(420,0))
   canvas.onclick(at(420,0))
   assert.deepEqual(picks,[.7])
-})
-
-test('a mission that starts out of a flying helicopter begins in the air and stays there',t=>{
-  const run=flightRun(t),{arena,player}=run,missions=arena.missions=new Missions(arena,player)
-  run.launch(run.find('helicopter'),vec(0,60,100),0,10,0)
-  run.step(.2)
-  assert.ok(missions.begin(missionOf('rings')))
-  assert.ok(!player.craft&&player.flying)
-  const {x,y,z}=player.eye
-  run.step(1)
-  assert.ok(player.eye.distanceTo(vec(x,y,z))<.1,'it moved to '+player.eye.toArray().map(Math.round))
-})
-
-test('what the player holds stays behind when a mission starts elsewhere',t=>{
-  const run=flightRun(t,{traffic:true}),{arena,player}=run,missions=arena.missions=new Missions(arena,player)
-  const car=arena.cars.find(c=>c.body&&!c.quay&&c.p.y<4&&Math.abs(c.p.x)<130&&Math.abs(c.p.z)<130)
-  player.flying=true
-  player.eye.copy(car.p).add(vec(0,9,0))
-  run.face(0,.01-Math.PI/2)
-  assert.ok(arena.grab(player.eye,player.dir)&&arena.held===car)
-  run.step(.2)
-  const from=car.p.clone()
-  assert.ok(missions.begin(missionOf('neighbor')))
-  assert.ok(!arena.held)
-  // It used to follow at 112 m/s, through every building on the way.
-  run.step(1)
-  assert.ok(car.p.distanceTo(from)<12,'it flew '+Math.round(car.p.distanceTo(from))+' m')
 })

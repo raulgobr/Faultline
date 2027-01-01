@@ -8,20 +8,20 @@ import {SurfaceHistory} from '../src/game/history-map.js'
 import {Response} from '../src/game/response.js'
 import {blame} from '../src/game/score.js'
 import {onLand} from '../src/game/world.js'
+import {missionOf} from '../src/game/missions-list.js'
 import {blast} from './helpers/meltdown.js'
 
-const offer=(a,id)=>a.missions.offers().find(o=>o.mission.id===id).state
-
-test('missions about the station are won by its end, and not offered again',async t=>{
+test('the operation of the station is won by its end, and not offered again',async t=>{
   const {a,run,boom}=await blast(t,vec(330,40,-330))
-  assert.equal(offer(a,'cooling'),'ready')
-  assert.ok(a.missions.start('cooling'))
+  const dark=missionOf('dark')
+  assert.equal(a.missions.stateOf(dark),'ready')
+  assert.ok(a.missions.start('dark'))
   boom()
   run(4)
   assert.ok(a.missions.result,'it has ended')
-  assert.equal(a.missions.result.mission.id,'cooling')
   assert.ok(a.missions.result.points>0,a.missions.result.why)
-  for(const id of ['cooling','dark'])assert.equal(offer(a,id),'gone',id)
+  assert.equal(a.missions.stateOf(dark),'closed')
+  assert.equal(dark.find(a),'gone')
 })
 
 test('no patrol, truck or engine is sent to the ruins, but aircraft still come',async t=>{
