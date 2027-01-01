@@ -45,7 +45,14 @@ const icons = {
   upgrades: '<path d="M4.5 12L12 4.5L19.5 12M4.5 19.5L12 12L19.5 19.5" stroke-width="2.7"/>',
   sandbox: '<path d="M5 2.5V9.2M5 15.8V21.5M12 2.5V4.7M12 11.3V21.5M19 2.5V12.2M19 18.8V21.5"/><circle cx="5" cy="12.5" r="2.9"/><circle cx="12" cy="8" r="2.9"/><circle cx="19" cy="15.5" r="2.9"/>',
   helicopter: '<path d="M4.5 3.6H21.5M13 3.6V7.2"/><path d="M9.8 7.2H14.6Q20.4 7.8 21 13.2Q21 15.8 18 15.8H11.6Q8.6 15.6 7.6 11.6L1.8 9.4V6.4L4 8.6L9.8 7.2Z" fill="currentColor" stroke-width="1.2"/><path d="M11.6 15.8V19.3M17.4 15.8V19.3M8.6 19.3H20.6"/>',
-  jet: '<path d="M12 1.2L13.7 7.4V10.4L22 16.6V18.8L13.7 16.4V19.4L16.6 21.8V22.8H7.4V21.8L10.3 19.4V16.4L2 18.8V16.6L10.3 10.4V7.4Z" fill="currentColor" stroke-width=".9"/>'
+  jet: '<path d="M12 1.2L13.7 7.4V10.4L22 16.6V18.8L13.7 16.4V19.4L16.6 21.8V22.8H7.4V21.8L10.3 19.4V16.4L2 18.8V16.6L10.3 10.4V7.4Z" fill="currentColor" stroke-width=".9"/>',
+  // The five lines on which the city hangs, see LINES in districts-list.js. They are filled,
+  // so that they can be told apart at the size of a lamp.
+  bolt: '<path d="M14 1.5L4.5 13.6H11L9.6 22.5L19.5 9.9H12.7Z" fill="currentColor" stroke-width="1.1"/>',
+  drop: '<path d="M12 1.8C14.6 6.3 18.9 10.3 18.9 15A6.9 6.9 0 0 1 5.1 15C5.1 10.3 9.4 6.3 12 1.8Z" fill="currentColor" stroke-width="1.1"/>',
+  pump: '<path d="M4 21.5V4Q4 2.5 5.5 2.5H12Q13.5 2.5 13.5 4V21.5Z" fill="currentColor" stroke-width="1.1"/><path d="M2.5 21.5H15M13.5 12H15.4Q16.8 12 16.8 13.4V17.2A1.9 1.9 0 0 0 20.6 17.2V8.2L17 4.6"/><path d="M6.6 5.6H10.9V9.4H6.6Z" stroke="none" style="fill:var(--hole,#0b131f)"/>',
+  road: '<path d="M8.3 2.5H15.7L21.5 21.5H2.5Z" fill="currentColor" stroke-width="1.1"/><path d="M12 4.6V7.6M12 10.3V13.7M12 16.6V20.6" stroke-width="2" stroke-linecap="butt" style="stroke:var(--hole,#0b131f)"/>',
+  dish: '<path d="M4 4.5A11.3 11.3 0 0 0 18.6 19.1Z" fill="currentColor" stroke-width="1.1"/><path d="M11.3 11.8L16.4 6.7M8.2 17.6L5.6 21.8H13.4L11.6 18.9"/><circle cx="17.4" cy="5.7" r="1.9" fill="currentColor" stroke="none"/>'
 }
 // Another name for the same thing must never leave a hole on the screen.
 const other={charge:'charges',demolition:'charges',mission:'missions',upgrade:'upgrades',fighter:'jet'}

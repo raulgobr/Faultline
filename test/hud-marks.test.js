@@ -86,12 +86,14 @@ test('a ring stays on its spot, also under the crosshair, and its words stand ab
   assert.equal(plates.length,1,'the words are there when the aim is right')
 })
 
-test('the number of a charge stands on its spot only, and ten marks are enough',()=>{
+test('the number of a charge stands on its spot only, and four names are enough',()=>{
   const {draw,rings}=stage()
   assert.deepEqual(draw(collectMarks(systems([vec(3,10,-20),'1'],[vec(4,10,20),'2']))),['1'])
   assert.equal(rings.length,1)
-  const many=Array.from({length:30},(_,i)=>[vec(i-15,10,-20-i),String(i)])
-  assert.equal(draw(collectMarks(systems(...many))).length,10)
+  // The ring of the goal and what is bad news go first, then whatever is nearest.
+  const many=Array.from({length:12},(_,i)=>[vec(i*9-50,10+i,-60-i*9),'Place '+String.fromCharCode(65+i),i===11?'bad':'info'])
+  const names=draw(collectMarks(systems(...many))).filter(text=>/^Place/.test(text))
+  assert.ok(names.length===4&&names.includes('Place L')&&!names.includes('Place K'),names.join())
 })
 
 test('the width of a text is asked for once, not in every picture',()=>{

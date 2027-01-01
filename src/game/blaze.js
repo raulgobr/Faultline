@@ -21,6 +21,7 @@ const MANY=6              // bays that one cause can light
 const SPARKS=.034         // chance per second right next to it
 const TALL=9              // storeys that make a tower of a house
 const APART=9             // seconds between two warnings that one will fall
+const HEARD=60            // metres to the house within which the player is warned
 const at=vec()
 
 export class Blaze{
@@ -137,14 +138,16 @@ export class Blaze{
     inspect(this,fire,seconds)
     this.warn(fire)
   }
-  // Everybody sees that it burns. That its frame gives way in a moment nobody sees.
+  // Everybody sees that it burns. That its frame gives way in a moment nobody sees. There is
+  // a mark on it, and whoever stands close by is told as well.
   warn(fire){
-    const {arena}=this
+    const {arena}=this,{b}=fire,eye=arena.viewer
     if(!fire.doomed||fire.warned||arena.time<this.warnAt)return
+    if(eye&&Math.hypot(eye.x-b.x,eye.z-b.z)-Math.min(b.w,b.d)*.5>HEARD)return
     fire.warned=true
     this.warnAt=arena.time+APART
     arena.emit('notice',fire.eye.clone(),1,null,
-      {text:(fire.b.levels>=TALL?'Tower':'House')+' about to fall',sub:'Its frame is burnt out. Keep your distance',tone:'bad'})
+      {text:(b.levels>=TALL?'Tower':'House')+' about to fall',sub:'Its frame is burnt out. Keep your distance',tone:'bad'})
   }
   // The highest window that burns, where everybody looks.
   watch(fire){

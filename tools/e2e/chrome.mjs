@@ -118,8 +118,8 @@ function controls(page){
     async moveTo(x,y){mouse.x=x;mouse.y=y;await point('mouseMoved')},
     // Chrome reports the distance between two events, even far outside the window.
     async nudge(dx,dy){mouse.x+=dx;mouse.y+=dy;await point('mouseMoved')},
-    async mouseDown(){mouse.buttons=1;await point('mousePressed','left')},
-    async mouseUp(){mouse.buttons=0;await point('mouseReleased','left')},
+    async mouseDown(button='left'){mouse.buttons|=button==='right'?2:1;await point('mousePressed',button)},
+    async mouseUp(button='left'){mouse.buttons&=button==='right'?1:2;await point('mouseReleased',button)},
     async screenshot(){
       const {data}=await page('Page.captureScreenshot',{format:'png',optimizeForSpeed:true})
       return Buffer.from(data,'base64')

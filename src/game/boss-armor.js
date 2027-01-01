@@ -1,8 +1,10 @@
-import {vec,clamp,UP} from './common.js'
+import {vec,clamp} from './common.js'
+import {buries,giveWay} from './boss-blows.js'
 
-// Where Goliath can be hurt. Its plates are thick: the rounds of a machine gun hardly
-// count, explosions do, and what weighs tonnes does most of all. The knees can be shot
-// off one by one, and while the great gun winds up the radiators stand open.
+// Where the weapons hurt Goliath. His plates are thick: the rounds of a machine gun hardly
+// count, explosions do, and what weighs tonnes does most of all. The knees can be shot off
+// one by one, and while the great gun winds up the radiators stand open. What the city does
+// to him is worth far more, see boss-blows.js.
 export const TOUGH=14000,KNEE=1500
 const LIGHT=60,HEAVY=200          // damage of one hit as the weapons hand it out
 const MOST=1500                   // of a single hit, whatever it was
@@ -42,31 +44,25 @@ function meets(boss,p,far){
   return spot
 }
 
-// The knee gives way. One makes it limp, two make it kneel.
+// The player has shot off a knee.
 function lame(boss,i,p){
-  const {arena,model}=boss,leg=model.legs[i]
-  leg.broken=true
-  leg.hp=0
-  boss.broken++
-  const bonus=LAME[Math.min(3,boss.broken-1)]
-  boss.hp=Math.max(1,boss.hp-bonus)
-  arena.emit('crumple',leg.knee.clone(),7,UP,model.hull)
-  arena.emit('steelBreak',leg.knee.clone(),4,null,leg.shin)
+  const {arena,model}=boss,leg=model.legs[i],kneels=giveWay(boss,i)
+  boss.hp=Math.max(1,boss.hp-LAME[Math.min(3,boss.broken-1)])
   boss.paid(()=>arena.award(leg.knee,1500,'boss'))
-  const kneels=boss.broken>1&&!boss.walk.kneeling
-  if(kneels)boss.kneel()
-  arena.emit('notice',leg.knee.clone(),1,null,{text:kneels?'Goliath is on its knees':'Goliath has a broken knee',
-    sub:kneels?'It cannot walk, but its guns still fire':'It limps at half speed: one more and it kneels',tone:'good'})
+  arena.emit('notice',leg.knee.clone(),1,null,{text:kneels?'Goliath is on his knees':'Goliath has a broken knee',
+    sub:kneels?'He cannot walk, but his guns still fire':'He limps at half speed: one more and he kneels',tone:'good'})
 }
 
 // Every kind of damage ends up here, see damage() in response-losses.js. One explosion
 // reaches many of its eighteen bodies, but counts only once. Returns what it did.
 export function struck(boss,o,p,amount,dir,forced=false){
   const {arena}=boss,t=arena.time
-  if(!boss.alive||!(amount>0))return 0
+  if(!boss.alive||!(amount>0)||boss.busy&&!forced)return 0
+  const buried=forced?null:buries(boss,p,amount,dir)
+  if(buried!==null)return buried
   amount=Math.min(amount,MOST)
-  // Its own fire does not hurt it. What that brings down on its head does.
-  if(!forced&&arena.unpaid&&amount<=HEAVY||boss.busy&&!forced)return 0
+  // His own fire does not hurt him. What that brings down on his head does.
+  if(!forced&&arena.unpaid&&amount<=HEAVY)return 0
   const blast=boss.blast.at===t&&boss.blast.p.distanceToSquared(p)<.01
   if(blast&&amount<=HEAVY)amount*=clamp(boss.blast.size/9.6,.75,1.9)
   const {zone,leg,vent}=meets(boss,p,blast||amount>HEAVY)

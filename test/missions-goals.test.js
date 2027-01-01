@@ -1,9 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vec} from '../src/game/common.js'
-import {blackout,board,chain,charges,craftOf,destroy,happens,harmless,hunt,kills,last,reach,spare,stars,unbroken} from '../src/game/missions-goals.js'
+import {blackout,board,charges,craftOf,destroy,either,kills,reach,spare} from '../src/game/missions-goals.js'
 import {GONE,MISSING,boat,bridges,building,crowded,openBridge,parked,standing,structures,tanks,towerTarget} from '../src/game/missions-targets.js'
-import {pass,rings} from '../src/game/missions-gates.js'
 import {cityOf,tower} from './helpers/mission-city.js'
 
 test('a building is down when a quarter of its storeys is left, whatever felled it',()=>{
@@ -31,6 +30,17 @@ test('of several targets some are enough, and only what stands is marked',()=>{
   assert.equal(goal.progress,1)
 })
 
+test('one of two goals is enough, whatever has become of the other',()=>{
+  const towers=[tower(0,0,8),tower(50,0,8)],[a,b]=towers.map((t,i)=>destroy([towerTarget(t)],'Fell tower '+(i+1))),goal=either(a,b)
+  assert.equal(goal.text,'Fell tower 1, or fell tower 2')
+  a.failed='It is gone'
+  goal.look()
+  assert.deepEqual([goal.progress,goal.failed,goal.targets.length],[0,'',2])
+  towers[1].rows.length=0
+  goal.look()
+  assert.equal(goal.progress,1)
+})
+
 test('a building to spare is lost by one floor, unless a missile of the F-16s took it',()=>{
   const b=tower(0,0,8),goal=spare([towerTarget(b,'The hospital')],'Spare it')
   goal.look()
@@ -44,7 +54,7 @@ test('a building to spare is lost by one floor, unless a missile of the F-16s to
   assert.equal(goal.failed,'The hospital was hit')
 })
 
-test('counters begin with the mission and leave out what the army destroys',()=>{
+test('counters begin with the operation and leave out what the army destroys',()=>{
   const {arena}=cityOf(),{score}=arena
   score.counts.fighter=3
   const goal=kills(arena,'fighter',2,'F-16s')
@@ -55,52 +65,6 @@ test('counters begin with the mission and leave out what the army destroys',()=>
   assert.equal(goal.text,'F-16s  1 / 2')
   score.counts.fighter=5
   goal.look()
-  assert.equal(goal.progress,1)
-})
-
-test('a chain counts from the start of the mission and keeps its best',()=>{
-  const {arena}=cityOf(),{score}=arena
-  score.chain={id:++score.sequence,buildings:5}
-  const goal=chain(arena,3,'Chain')
-  goal.look()
-  assert.equal(goal.progress,0,'one from before does not count')
-  score.chain={id:++score.sequence,buildings:2}
-  goal.look()
-  score.chain=null
-  goal.look()
-  assert.equal(goal.text,'Chain  2 / 3')
-  score.chain={id:++score.sequence,buildings:3}
-  goal.look()
-  assert.equal(goal.progress,1)
-})
-
-test('hiding stops the clock of somebody who has to survive',()=>{
-  const player={vanished:false},goal=last(player,10,'Stay alive')
-  for(let i=0;i<50;i++)goal.look(.1)
-  player.vanished=true
-  for(let i=0;i<50;i++)goal.look(.1)
-  assert.ok(Math.abs(goal.left()-5)<.01)
-  player.vanished=false
-  for(let i=0;i<51;i++)goal.look(.1)
-  assert.equal(goal.progress,1)
-  const armor=unbroken()
-  armor.hear('blast')
-  assert.equal(armor.failed,'')
-  armor.hear('disabled')
-  assert.equal(armor.failed,'Your armor broke')
-})
-
-test('stars have to be held without a break',()=>{
-  const response={level:0},goal=stars(response,5,20,'Stars')
-  const wait=s=>{for(let i=0;i<s*10;i++)goal.look(.1)}
-  response.level=5
-  wait(15)
-  response.level=4
-  wait(1)
-  response.level=5
-  wait(15)
-  assert.ok(goal.progress<1)
-  wait(6)
   assert.equal(goal.progress,1)
 })
 
@@ -117,40 +81,6 @@ test('charges are counted, one that is taken back is free again, one too many lo
   assert.equal(goal.failed,'You set more than 2 charges')
 })
 
-test('only civilians under the blade of the player count, everybody once',()=>{
-  const goal=harmless(1),hit=(person,kind='bladeHit')=>goal.hear(kind,vec(),2,null,{kind:'katana',person})
-  const [first,second]=[{role:'civilian'},{role:'civilian'}]
-  hit(null)
-  hit({role:'civilian',occupation:'patrol'})
-  hit(first)
-  hit(first)
-  assert.deepEqual([goal.text,goal.failed],['Civilians cut: 1, at most 1',''])
-  hit(second,'casualty')
-  assert.equal(goal.failed,'','a wreck is nobody\'s blade')
-  hit(second)
-  assert.equal(goal.failed,'You cut 2 civilians')
-})
-
-test('the walker is called at once, and again when it has gone home',()=>{
-  const {arena}=cityOf(),boss={title:'Goliath',state:'away',hp:0,maxHp:100,called:0,summon(){this.called++;Object.assign(this,{state:'rising',hp:100})}}
-  const goal=hunt(arena,boss)
-  goal.look()
-  goal.look()
-  assert.deepEqual([boss.called,goal.progress],[1,0])
-  boss.hp=25
-  goal.look()
-  assert.equal(goal.progress,.75)
-  Object.assign(boss,{state:'away',hp:0})
-  arena.time=60
-  goal.look()
-  assert.equal(boss.called,2)
-  goal.hear('bossFall')
-  boss.state='away'
-  arena.time=120
-  goal.look()
-  assert.deepEqual([boss.called,goal.progress],[2,1],'one that lies there is not called again')
-})
-
 test('a place counts only in the right vehicle',()=>{
   const player={eye:vec(0,20,0),craft:null},flying=craftOf('helicopter')
   const seat=board(player,flying,'Get in'),there=reach(player,{name:'Field',x:0,z:616},'Fly',{radius:90,ride:flying})
@@ -161,21 +91,6 @@ test('a place counts only in the right vehicle',()=>{
   seat.look()
   there.look()
   assert.ok(seat.progress===1&&there.progress===1)
-})
-
-test('an event is enough, until then the goal shows how far it has come',()=>{
-  let hp=100
-  const goal=happens('bossFall','Fell it',{share:()=>1-hp/100})
-  goal.hear('bossStep')
-  hp=40
-  goal.look()
-  assert.ok(Math.abs(goal.progress-.6)<1e-9)
-  hp=0
-  goal.look()
-  assert.ok(goal.progress<1,'only the event counts')
-  goal.hear('bossFall')
-  goal.look()
-  assert.equal(goal.progress,1)
 })
 
 test('the blackout counts blocks on land and looks only when the grid has changed',()=>{
@@ -189,25 +104,6 @@ test('the blackout counts blocks on land and looks only when the grid has change
   goal.look()
   assert.equal(goal.progress,1)
   assert.match(goal.text,/100 %/)
-})
-
-test('rings count in their order and only from the inside',()=>{
-  const player={eye:vec(0,30,20),craft:null}
-  const course=rings([{x:0,y:30,z:0},{x:0,y:30,z:-40},{x:0,y:30,z:-80}],8),goal=pass(player,course,'Rings')
-  const to=(x,y,z)=>{player.eye.set(x,y,z);goal.look()}
-  to(20,30,-10)
-  assert.equal(goal.progress,0,'past the first')
-  to(0,30,10)
-  to(1,31,-10)
-  assert.equal(goal.text,'Rings  1 / 3')
-  to(0,30,-50)
-  to(0,30,-90)
-  assert.equal(goal.progress,1)
-  const jump=pass(player,course,'Rings')
-  to(0,30,-90)
-  player.eye.set(0,30,300)
-  jump.look()
-  assert.equal(jump.failed,'You left the course')
 })
 
 test('finders tell a city without the target from one where it is gone',()=>{
@@ -247,7 +143,7 @@ test('a structure is down with half of its weight, or when the city says so',()=
   for(const m of members.slice(0,3))m.standing=false
   goal.look()
   assert.ok(Math.abs(goal.progress-.75)<1e-9)
-  assert.equal(structures(arena,{area:'docks'}),GONE,'a damaged one is no target for a new mission')
+  assert.equal(structures(arena,{area:'docks'}),GONE,'a damaged one is no target for a new operation')
   s.down=true
   goal.look()
   assert.equal(goal.progress,1)

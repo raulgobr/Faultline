@@ -30,24 +30,16 @@ test('the seventh star waits for a machine that is ready',t=>{
   assert.equal(response.targetLevel,6)
 })
 
-test('a long sixth star brings the seventh, and with it the machine',t=>{
-  const run=bossRun(t,{level:0}),{response,boss,arena}=run
-  response.level=6
-  response.points=4500
-  response.lastKnown.copy(run.player.eye)
-  response.since=arena.time
-  response.schedule()
-  const wait=response.advance-arena.time
-  assert.ok(wait>40&&wait<=90,'waits '+wait)
-  run.step(wait-2,()=>{response.coolAt=arena.time+20})
-  assert.equal(response.level,6)
-  run.step(3,()=>{response.coolAt=arena.time+20})
-  assert.equal(response.level,7)
+test('seven stars call it in the sandbox only, a run waits for its last act',t=>{
+  const run=bossRun(t),{boss,arena}=run
+  run.step(1)
+  assert.equal(boss.state,'away')
+  arena.score.mode='sandbox'
+  run.step(1)
   assert.equal(boss.state,'rising')
-  assert.equal(response.label,'Goliath deployed')
 })
 
-test('fixed stars and a mission can call it, but there is only one',t=>{
+test('the button calls it, but there is only one',t=>{
   const run=bossRun(t,{level:0}),{boss,arena}=run
   assert.equal(boss.summon(),true)
   assert.equal(boss.summon(),false)
@@ -63,6 +55,7 @@ test('it wades to the island while every bridge lies in the water',t=>{
     const mid=vec(0,0,-110).applyQuaternion(b.q).add(b.origin)
     bridgeBlast(arena,mid.setY(2),42)
   }
+  boss.summon()
   let wet=0,low=true
   const ashore=run.until(()=>{
     if(boss.state!=='hunt')return false

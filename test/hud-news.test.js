@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {openPage} from './helpers/page.js'
-import {districtAt,makeNews,readingTime} from '../src/hud-news.js'
+import {makeNews,readingTime} from '../src/hud-news.js'
 import {Reactor,SPEED} from '../src/game/reactor.js'
 
 const PICTURE=.1          // seconds
@@ -10,11 +10,10 @@ const falls={text:'Tower about to fall',sub:'Keep your distance',tone:'bad'},FAL
 const stairs={kind:'hint',text:'The stairs lead up to the roof'}
 
 // The line on the real page, in a run in which nothing happens by itself.
-function open(t,mode='free'){
+function open(t){
   t.mock.timers.enable({apis:['setTimeout']})
   const page=openPage(t),node=page.getElementById('news'),news=makeNews()
-  const reactor={blinds:false},score={mode,chain:null,chainTime:0},firstTarget={active:false,line:''}
-  const state={time:10,view:{eye:{x:0,z:0}},tip:false,mask:false,score,response:{arena:{reactor,firstTarget}}}
+  const reactor={blinds:false},score={mode:'free',chain:null,chainTime:0},state={time:10,score,response:{arena:{reactor}}}
   const read=()=>node.shown?[...node.children].filter(n=>n.shown).map(n=>n.textContent).join(' · '):''
   // Goes on for so many seconds and returns what stood there, one after the other.
   const play=(seconds=PICTURE)=>{
@@ -28,16 +27,13 @@ function open(t,mode='free'){
   }
   const chain=(buildings,floors=buildings*9)=>Object.assign(score,buildings?{chain:{buildings,floors},chainTime:4.5}:{chain:null,chainTime:0})
   play()
-  return {page,node,news,reactor,firstTarget,score,state,read,play,chain}
+  return {page,node,news,reactor,score,state,read,play,chain}
 }
 
-test('danger comes first, then what follows from something, then hints, then the name of a district',t=>{
+test('danger comes first, then what follows from something, then hints',t=>{
   const {news,play}=open(t)
   for(const note of [stairs,fuel,falls])news.add(note)
   assert.deepEqual(play(20),[FALLS,FUEL,stairs.text])
-  news.add({kind:'place',text:'Ironside Docks'})
-  news.add(stairs)
-  assert.deepEqual(play(20),[stairs.text,'Ironside Docks'])
 })
 
 test('a danger interrupts, and what it covers comes back with all of its time, unless it has been read',t=>{
@@ -100,10 +96,10 @@ test('few things wait, nothing waits twice, and old news is no news',t=>{
   const {news,play}=open(t)
   for(const text of ['a','b','c','d','e','e'])news.add({text})
   assert.deepEqual(play(20),['c','d','e'])
-  // By the time the danger is over, nobody is in that district any more.
+  // By the time the danger is over, nobody stands at the foot of the stairs any more.
   news.add({...falls,sub:'Its frame is burnt out and it will come down at any moment, so keep your distance'})
   play()
-  news.add({kind:'place',text:'Ironside Docks'})
+  news.add(stairs)
   play(3)
   news.add(falls)
   news.add(fuel)
@@ -161,13 +157,6 @@ test('a chain that was covered until it was over is told afterwards, once and wi
   assert.deepEqual(play(20),[FALLS,'Chain of 7 buildings · triple pay'])
 })
 
-test('a time attack counts the floors of a chain',t=>{
-  const {play,read,chain}=open(t,'rush')
-  chain(3,41)
-  play()
-  assert.equal(read(),'Chain of 3 buildings · 41 floors')
-})
-
 test('the explosion of the reactor is left alone, and what happened meanwhile is told afterwards',t=>{
   const {news,play,read,reactor,chain}=open(t),dead={text:'Dynamo Flats is dead',sub:'In dark streets they lose you sooner',tone:'good'}
   news.add(falls)
@@ -196,40 +185,23 @@ test('the explosion is left alone for its first seconds only, however long the w
   assert.deepEqual([0,4,5.5,6.5,30].map(seconds=>at('blast',seconds)),[true,true,true,false,false])
 })
 
-test('the mask and the first target stand until they are done, and make room for everything else',t=>{
-  const {news,play,read,state,firstTarget,node}=open(t)
-  Object.assign(firstTarget,{active:true,line:'Two shots bring down the marked tower'})
-  play(60)
-  assert.equal(read(),'Fire · Two shots bring down the marked tower')
-  news.add({kind:'place',text:'Ironside Docks'})
+test('the display is told whether a line stands there',t=>{
+  const {news,play}=open(t)
+  assert.ok(!news.standing)
+  news.add(fuel)
   play()
-  assert.equal(read(),'Ironside Docks')
-  play(5)
-  assert.equal(read(),'Fire · Two shots bring down the marked tower')
-  state.tip=true
-  play()
-  assert.equal(read(),'N · Put on the mask')
-  state.mask=true
-  play()
-  assert.equal(read(),'Fire · Two shots bring down the marked tower')
-  firstTarget.active=false
-  play()
-  assert.ok(!node.shown)
+  assert.ok(news.standing)
+  play(20)
+  assert.ok(!news.standing)
 })
 
 test('a line that stays the same writes nothing to the page',t=>{
-  const {news,play,node,firstTarget}=open(t)
-  Object.assign(firstTarget,{active:true,line:'Two shots'})
-  play()
-  const {total}=node
-  play(10)
-  assert.equal(node.total,total)
-  firstTarget.active=false
+  const {news,play,node}=open(t)
   news.add(fuel)
   play()
-  const later=node.total
+  const {total}=node
   play(2)
-  assert.equal(node.total,later)
+  assert.equal(node.total,total)
 })
 
 test('a new run begins with an empty line, and what it has to say itself is told',t=>{
@@ -246,29 +218,3 @@ test('a new run begins with an empty line, and what it has to say itself is told
   assert.deepEqual(play(20),[stairs.text])
 })
 
-test('the name of a district appears on entering it, not at the start and not at once again',t=>{
-  const {news,state,play}=open(t)
-  const go=(x,z,seconds)=>{
-    Object.assign(state.view.eye,{x,z})
-    return play(seconds).join()
-  }
-  assert.equal(districtAt(616,0),'Lantern Quarter')
-  assert.equal(districtAt(0,0),'Breakwater')
-  assert.equal(districtAt(56,-600),'Northbank')
-  assert.equal(districtAt(-350,0),'')
-  state.time=0
-  assert.equal(go(0,0,5),'')
-  assert.equal(go(-350,0,3),'')
-  assert.equal(go(-616,0,5),'Ironside Docks')
-  assert.equal(go(-616,0,3),'')
-  // One step over the border and back is not worth a word.
-  go(-616,-200,.3)
-  assert.equal(go(-616,0,2),'')
-  assert.equal(go(-616,-300,5),'Fort Calder')
-  assert.equal(go(-616,0,2),'')
-  state.time+=35
-  assert.equal(go(-616,-300,2),'Fort Calder')
-  news.clear()
-  state.time=0
-  assert.equal(go(616,0,3),'')
-})

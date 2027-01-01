@@ -114,7 +114,8 @@ let failed=false,found
 try{
   const page=()=>found??=findPage(driver.pid)
   for(const name of options.only){
-    const stage=new Stage(driver,{name:'strain',out:options.out})
+    // The free sandbox knows every look by the key G, and nobody comes by himself.
+    const stage=new Stage(driver,{name:'strain',out:options.out,sandbox:true})
     try{
       const p=await run(stage,page,name,options)
       rows.push([name,p.fps,f(p.script),f(p.p95),f(p.p99),f(p.worst),f(p.step),f(p.script-p.step),f(p.cpu),f(loadavg()[0])])

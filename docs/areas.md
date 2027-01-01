@@ -8,8 +8,10 @@ Paths start at the project root. Find a symptom with `rg -i 'radar' docs/areas.m
 | --- | --- | --- |
 | Loading stalls or restart reuses the city | `src/startup.js`, `src/game/next-run.js` | `test/startup.test.js`, `test/next-run.test.js` |
 | Menu version or HUD | `index.html`, `src/main.js`, `src/ui.js` | `test/hud-page.test.js` |
+| Title, pause, settings and the page after the end | `src/pages.js`, `src/result.js`, `src/pages.css`, `src/main.js` (`begin`, `finish`) | `test/pages.test.js` |
+| Switches of the free sandbox | `src/game/rules.js`, `src/console-sandbox.js` | `test/pad-rules.test.js`, `test/pad-sandbox.test.js` |
 | Key bindings and screenshot shortcuts | `src/game/input.js`, `src/capture.js`, `src/help.js` | `test/interface-060.test.js` |
-| First target or mission completion | `src/game/first-target.js`, `src/game/missions-goals.js` | `test/first-target.test.js`, `test/missions-goals.test.js` |
+| First target, or an operation: offer, goals, medal | `src/game/first-target.js`, `src/game/missions*.js`, `src/game/operations-*.js` | `test/first-target.test.js`, `test/operations.test.js`, `test/missions-goals.test.js` |
 | M map destinations and landing | `src/map-places.js`, `src/game/navigation.js` | `test/map-travel.test.js` |
 | Take a parked vehicle or lift off | `src/game/garage.js`, `src/game/hangar.js`, `src/game/pilot-air.js` | `test/garage-shores.test.js`, `test/fly-liftoff.test.js` |
 | Points earned and haul at risk | `src/game/pay.js`, `src/game/score.js`, `src/game/haul.js` | `test/pay.test.js`, `test/haul.test.js` |
@@ -65,6 +67,6 @@ These relationships are easy to miss in a search for imports. Paths here start i
 - **Run cleanup**. Creation and disposal follow `game/systems.js`’s `makers` order. Keep upgrades before haul so the last payment settles. Check `upgrades.test.js` and `haul.test.js`.
 - **Supply sites**. `startup.js` creates the response before the city systems. `game/lifelines.js` discovers sites on a later step. Each new `HEARTS` ID needs an icon in `map-marks.js`’s `organs`. Keep `AERIALS` and `game/command.js`’s `POSTS` aligned with structure names and part IDs in `game/areas/fort-steel.js`.
 - **Blackouts**. Use `Power.cut` and `restore` in `game/power.js` so overlapping faults and the revision stay correct. `map-layers.js` and `render/power-bits.js` cache by revision and share the grid dimensions.
-- **Weapon order**. Moving a slot in `game/common.js`’s `TOOLS` affects `arena-tools.js`, `device.js`, `autocannon.js`, `shotgun.js`, `charges.js`, `missions-list.js` and `upgrades.js` in `game/`. Check `missions-list.test.js` and `upgrades-weapons.test.js`.
+- **Weapon order**. Moving a slot in `game/common.js`’s `TOOLS` affects `arena-tools.js`, `device.js`, `autocannon.js`, `shotgun.js`, `charges.js` and `upgrades.js` in `game/`. Check `upgrades-weapons.test.js`.
 - **Model packing**. Register new sets in `render/art.js`. The loader and `../scripts/standalone.mjs` share this list. Missing binaries can be skipped. The [renderer guide](../src/render/README.md#baked-models) documents the optional `airfield` set, which warns in Firefox and uses plain shapes. Run `models-file.test.js`.
 - **Source-based tests**. Before moving or reformatting `main.js` functions, check `vanish.test.js` and `soak-guide.test.js`. They extract function text including indentation.

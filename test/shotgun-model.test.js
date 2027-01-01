@@ -4,6 +4,8 @@ import {vec,quat,TOOLS} from '../src/game/common.js'
 import {Device} from '../src/game/device.js'
 import {geometry} from '../src/game/geometry.js'
 import {SLOT} from '../src/game/shotgun.js'
+import {SLOTS} from '../src/game/slots.js'
+import {LINES} from '../src/game/districts-list.js'
 import {MUZZLE,cycle,onScreen} from '../src/game/shotgun-model.js'
 
 const LENS=Math.tan(57*Math.PI/360),dt=1/60
@@ -75,12 +77,7 @@ test('slow motion slows the pump, a pause holds it',()=>{
   assert.ok(slide().distanceTo(start)>.04)
 })
 
-test('the tool bar has an icon and a slot for every tool',async()=>{
-  const {readFileSync}=await import('node:fs')
-  const ui=readFileSync(new URL('../src/hud-icons.js',import.meta.url),'utf8'),css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8')
-  for(const {icon} of TOOLS)assert.match(ui,new RegExp(`\\b${icon}: *'<`),icon)
-  // The page sets the number of slots itself, and has it as the value to start with.
-  const slots=`var\\(--slots,${TOOLS.length}\\)`
-  assert.match(css,new RegExp(`#hud #tools \\{[^}]*repeat\\(${slots},`))
-  assert.match(css,new RegExp(`max-width: calc\\(var\\(--box\\) \\* ${slots} \\+ var\\(--slot-gap\\) \\* \\(${slots} - 1\\)\\)`))
+test('every tool, every slot and every line of a district has a sign of its own',async()=>{
+  const {icon}=await import('../src/hud-icons.js'),none=icon('nothing')
+  for(const {icon:name} of [...TOOLS,...SLOTS,...LINES])assert.ok(icon(name)!==none,name)
 })

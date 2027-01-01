@@ -5,7 +5,7 @@ import { Arena } from '../src/game/arena.js'
 import { Physics, stepSize } from '../src/game/physics.js'
 import { Player } from '../src/game/player.js'
 import { Score } from '../src/game/score.js'
-import { H, MAT, RUN_TIME, TOOLS, rot, vec } from '../src/game/common.js'
+import { H, MAT, TOOLS, rot, vec } from '../src/game/common.js'
 
 await Physics.ready()
 
@@ -260,19 +260,16 @@ test('a missed grab and free-play clock never destroy or score anything',t=>{
   assert.ok(a.held===null)
   assert.equal(a.score.total,0)
   assert.equal(a.score.ended,false)
-  assert.equal(a.score.left,RUN_TIME)
 })
 
-test('score chain expires and Time Attack ends exactly on the real-time limit',()=>{
-  const score=new Score('rush')
+test('a series expires, and after the end of a run nothing counts',()=>{
+  const score=new Score()
   for(let i=0;i<26;i++)score.add(100)
-  assert.equal(score.multiplier,8)
+  assert.equal(score.multiplier,3)
   score.tick(3.5)
   assert.equal(score.multiplier,1)
-  assert.equal(score.peak,8)
-  for(let n=0;n<(RUN_TIME-3.5)*60;n++)score.tick(stepSize)
-  assert.equal(score.left,0)
-  assert.equal(score.ended,true)
+  assert.equal(score.peak,3)
+  score.ended=true
   const final=score.total
   score.add(1200)
   assert.equal(score.total,final)

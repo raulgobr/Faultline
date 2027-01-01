@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {openPage} from './helpers/page.js'
 import {createUI} from '../src/ui.js'
 import {Career,careerKey} from '../src/game/career.js'
-import {UPGRADES,createUpgrades,priceAt,valueAt} from '../src/game/upgrades.js'
+import {UPGRADES,createUpgrades} from '../src/game/upgrades.js'
 import {vec} from '../src/game/common.js'
 
 // The real page with the real console and its Upgrades tab open. `disk` is what the
@@ -27,85 +27,72 @@ function open(t,{disk={},city=true}={}){
     lit:id=>card(id).querySelectorAll('.on').filter(node=>node.tagName==='I').length}
 }
 const upgrade=id=>UPGRADES.find(u=>u.id===id)
-const price=(id,level=0)=>priceAt(upgrade(id),level),shown=n=>n.toLocaleString('en-US')
+const SEVEN={seven:1}     // these upgrades are the new ones, see career.js
 
-test('every upgrade has a card with an icon, its levels, the effect now and next, and its price',t=>{
-  const {body,card,balance}=open(t,{disk:{points:9000}})
-  assert.equal(balance(),'9,000 points')
-  assert.equal(body.querySelectorAll('.tab-card').length,UPGRADES.length)
+test('each of the seven cards shows three steps, what the next one brings, its price and its deed',t=>{
+  const {body,card,at,balance,lit}=open(t,{disk:{points:61000,owned:{...SEVEN,impulse:2,well:2,armor:3},deeds:{well:1}}})
+  assert.equal(balance(),'61,000 points')
+  assert.equal(body.querySelectorAll('.tab-card').length,7)
   for(const u of UPGRADES){
     const text=card(u.id).textContent
-    assert.ok(card(u.id).querySelector('svg'),u.id)
-    assert.equal(card(u.id).querySelectorAll('i').length,u.values.length)
-    for(const part of [u.effect(valueAt(u,0)),u.effect(u.values[0]),priceAt(u,0).toLocaleString('en-US')])assert.ok(text.includes(part),part)
-    assert.ok(!/undefined|NaN|null/.test(text),text)
+    assert.ok(card(u.id).querySelector('svg')&&!/undefined|NaN|null/.test(text),text)
+    assert.equal(card(u.id).querySelectorAll('i').length,3)
   }
+  const flight=card('flight').textContent
+  for(const part of ['Step 1: '+upgrade('flight').steps[0].text,'5,000','Step 3 needs a deed: '+upgrade('flight').deed])assert.ok(flight.includes(part),part)
+  // Points are not enough for a third step, and with its deed they are.
+  assert.equal(card('impulse').querySelector('.tab-button').textContent,'Deed first')
+  assert.ok(!at('buy-impulse')&&at('buy-well')&&card('well').textContent.includes('✓ Deed done'))
+  assert.deepEqual([lit('impulse'),lit('armor'),card('armor').querySelector('.tab-button').textContent],[2,3,'Complete'])
 })
 
 test('what is too expensive cannot be bought and says how many points are missing',t=>{
-  const points=price('blades')+100,{at,career,emitted}=open(t,{disk:{points}})
-  assert.equal(at('buy-impulse').textContent,shown(price('impulse')-points)+' missing')
-  assert.ok(at('buy-impulse').attributes.has('disabled'))
-  assert.ok(!at('buy-blades').attributes.has('disabled'),'it is enough for this one')
+  const {at,career,emitted}=open(t,{disk:{points:5100,owned:{...SEVEN,impulse:1}}})
+  assert.equal(at('buy-impulse').textContent.replace('\u00a0',' '),'14,900 missing')
+  assert.ok(at('buy-impulse').attributes.has('disabled')&&!at('buy-well').attributes.has('disabled'))
   // A script or a slow click may still get through to it.
   at('buy-impulse').onclick()
-  assert.deepEqual([career.points,career.owned,emitted],[points,{},[]])
+  assert.deepEqual([career.points,career.owned,emitted],[5100,{impulse:1},[]])
 })
 
-test('a purchase counts at once in the running city, is heard, and draws the card and the balance again',t=>{
-  const {at,arena,career,emitted,balance,lit,page}=open(t,{disk:{points:price('impulse')+price('impulse',1)+7}})
+test('a purchase counts at once in the running city, and pressing on never buys on another card',t=>{
+  let now=5000
+  t.mock.method(performance,'now',()=>now)
+  const {at,arena,career,emitted,balance,lit}=open(t,{disk:{points:30007}})
   arena.perks.refresh()
-  assert.equal(arena.perks.blast,1)
   at('buy-impulse').focus()
   at('buy-impulse').click()
-  assert.equal(arena.perks.blast,valueAt(upgrade('impulse'),1))
-  assert.equal(emitted.length,1)
-  assert.equal(emitted[0].type,'upgrade')
-  assert.deepEqual(emitted[0].data,{id:'impulse',level:1})
-  assert.equal(balance(),shown(price('impulse',1)+7)+' points')
-  assert.equal(lit('impulse'),1)
-  assert.ok(page.activeElement===at('buy-impulse'),'Enter buys the next level')
+  assert.deepEqual([arena.perks.blast,balance(),lit('impulse')],[1.14,'25,007 points',1])
+  assert.deepEqual([emitted.length,emitted[0].type,emitted[0].data],[1,'upgrade',{id:'impulse',level:1}])
   at('buy-impulse').click()
-  assert.deepEqual([arena.perks.blast,career.level('impulse'),career.points],[valueAt(upgrade('impulse'),2),2,7])
-  assert.deepEqual(JSON.parse(localStorage.getItem(careerKey)).owned,{impulse:2})
+  assert.deepEqual([arena.perks.blast,career.points],[1.3,5007])
+  now+=200
+  at('buy-well').click()
+  assert.equal(career.level('well'),0)
+  now+=1000
+  at('buy-well').click()
+  assert.deepEqual([career.level('well'),career.points],[1,7])
 })
 
-test('the title page sells without a city, and the next run starts with it',t=>{
-  const {at,career}=open(t,{city:false,disk:{points:price('blades')+50}})
-  at('buy-blades').click()
-  assert.deepEqual([career.points,career.level('blades')],[50,1])
-  const arena={career:new Career(localStorage),score:{total:0}}
-  arena.perks=createUpgrades(arena,null)
-  arena.perks.refresh()
-  assert.equal(arena.perks.reach,1.15)
-})
-
-test('a switch turns an upgrade off and on without selling it, and there is none before the purchase',t=>{
-  const {at,arena,career,card,lit}=open(t,{disk:{points:0,owned:{well:3}}})
-  arena.perks.refresh()
-  assert.equal(arena.perks.well,1.3)
-  assert.ok(!at('use-impulse'))
-  assert.equal(card('well').querySelector('.tab-button').textContent,'Full level')
-  const flip=on=>{const box=at('use-well');box.checked=on;box.onchange()}
-  flip(false)
-  assert.deepEqual([arena.perks.well,career.level('well'),lit('well')],[1,3,3])
-  assert.ok(card('well').textContent.includes(upgrade('well').effect(1)),'the card says what holds now')
-  assert.ok(!at('use-well').attributes.has('checked'))
-  flip(true)
-  assert.equal(arena.perks.well,1.3)
+test('the page says once what the old upgrades have brought back',t=>{
+  t.mock.method(performance,'now',()=>1e6)
+  const {body,at}=open(t,{city:false,disk:{points:10,owned:{meteor:1}}})
+  assert.ok(body.textContent.includes('The 10,000 points that you had spent are back'))
+  at('buy-flight').click()
+  assert.ok(!body.textContent.includes('are back'))
 })
 
 test('a career is deleted by a second click after a pause, never by a double click or a held key',t=>{
   let now=5000
   t.mock.method(performance,'now',()=>now)
-  const {at,career,arena,balance}=open(t,{disk:{points:700,owned:{armor:5},missions:{pier:{medal:3,best:9,done:2}}}})
+  const {at,career,arena,balance}=open(t,{disk:{points:700,owned:{...SEVEN,armor:2},missions:{pier:{medal:3,best:9,done:2}}}})
   arena.perks.refresh()
   const click=after=>{now+=after;at('reset').click()}
   click(0)
   // The keyboard repeats Enter after half a second, then 30 times a second.
   click(500)
   for(let i=0;i<90;i++)click(33)
-  assert.equal(career.level('armor'),5)
+  assert.equal(career.level('armor'),2)
   assert.ok(at('reset').textContent!=='Reset career')
   click(1200)
   assert.deepEqual([career.points,career.owned,career.missions,arena.perks.armor],[0,{},{},1])
@@ -114,9 +101,9 @@ test('a career is deleted by a second click after a pause, never by a double cli
 })
 
 test('a purchase in another tab of the browser shows here, but nothing is drawn once the console is closed',t=>{
-  const {page,career,body,lit,balance}=open(t,{disk:{points:price('impulse')+1000}})
+  const {page,career,body,lit,balance}=open(t,{disk:{points:6000}})
   const other=new Career(localStorage)
-  assert.ok(other.buy('impulse',price('impulse')))
+  assert.ok(other.buy('impulse',5000))
   career.refresh()
   assert.equal(lit('impulse'),1)
   assert.equal(balance(),'1,000 points')
@@ -126,23 +113,6 @@ test('a purchase in another tab of the browser shows here, but nothing is drawn 
   assert.equal(career.watchers.size,0)
 })
 
-test('after a purchase the focus stays on its card, and pressing on does not switch it off again',t=>{
-  let now=5000
-  t.mock.method(performance,'now',()=>now)
-  // Enough for one of the cheapest, so that every other button for one goes out with it.
-  const {at,page,career}=open(t,{disk:{points:price('blades'),owned:{armor:1}}})
-  at('buy-blades').focus()
-  at('buy-blades').click()
-  assert.ok(page.activeElement===at('use-blades'),'the focus went to '+page.activeElement?.dataset?.id)
-  const press=()=>{const box=at('use-blades');box.checked=!career.active('blades');box.onchange();return at('use-blades')}
-  now+=300
-  assert.equal(press().checked,true)
-  assert.equal(career.active('blades'),1)
-  now+=1500
-  press()
-  assert.equal(career.active('blades'),0)
-})
-
 test('the button that deletes a career never gets the focus by itself',async t=>{
   const {at,page,career}=open(t,{disk:{points:500,missions:{pier:{medal:3,best:9,done:2}}}})
   assert.equal(page.activeElement.id,'tab-career','there is nothing to choose yet')
@@ -150,7 +120,7 @@ test('the button that deletes a career never gets the focus by itself',async t=>
   await new Promise(done=>setTimeout(done,5))
   assert.ok(!at('reset').attributes.has('disabled'),'but it can be reached')
   // Somebody buys and spends in another tab, and this page is drawn again.
-  page.activeElement=at('buy-blades')
+  page.activeElement=at('buy-well')
   career.refresh()
   assert.ok(page.activeElement!==at('reset'))
 })

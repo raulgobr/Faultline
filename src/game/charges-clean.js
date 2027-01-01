@@ -33,6 +33,7 @@ export class Demolition{
     const {arena,chain}=this
     if(!this.clean||!arena.score.payAgain(chain))return
     const [b]=this.houses.keys()
+    arena.emit('cleanCut',vec(b.x,b.base,b.z),1)
     arena.emit('notice',vec(b.x,b.base+9,b.z),1,null,{text:'Clean demolition',sub:'No other building hurt: double pay',tone:'good'})
   }
 }

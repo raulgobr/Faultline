@@ -131,7 +131,7 @@ More that is missing later:
 - The radar dome of the fort and the control tower of the airport guide the aircraft. Without one of the two they come 20 seconds later and have to get closer to find you, without both 40 seconds later and closer still.
 - For a minute after the television mast in Fernhill has fallen, the search for you does not widen.
 - Meridian, Pinewood, Highmoor and the airport have police, fire or rescue stations of their own. One that is torn down sends nobody any more, and help has to come from the tunnels.
-- A large transformer that blows up within 25 m of Goliath stops it for six seconds, with its cooling vents open. The boxes at street corners are too small for that.
+- A transformer that blows up within 25 m of Goliath blinds him for six seconds and opens his cooling vents. A power box takes a quarter of him, a substation a third. So does a tower that comes down on him, and it breaks a knee.
 - A **Gravity well** pulls police cars, trucks and helicopters along.
 
 ### Getting away

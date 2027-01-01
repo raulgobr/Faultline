@@ -205,10 +205,10 @@ function burst(boss){
   boss.fall.burst=true
   boss.state='wreck'
   arena.emit('bossFall',p.clone(),3,UP,boss)
-  // See LEFT and AGAIN in boss.js. Stars that a mission or the sandbox holds come back at once.
-  const {response}=arena,calmer=response?.fixed<0&&response.level===4
-  arena.emit('notice',p.clone(),1,null,{text:'Goliath is down',
-    sub:calmer?'The army falls back to four stars':'No second one for seven minutes',tone:'good'})
+  // A run ends with him, see ending.js. In the sandbox the next one may come after AGAIN in
+  // boss.js, and stars that it holds come back at once.
+  if(arena.score.mode==='sandbox')arena.emit('notice',p.clone(),1,null,{text:'Goliath is down',
+    sub:arena.response?.fixed<0?'The army falls back to four stars':'The next one needs seven minutes',tone:'good'})
   for(const j of boss.joints)if(scene.getImpulseJoint?.(j.handle)===j)scene.removeImpulseJoint(j,true)
   boss.joints.length=0
   if(!gone){

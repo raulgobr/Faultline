@@ -140,7 +140,11 @@ function missing(built){
     firm.fill(0,cell,cell+size)
   })
 }
-export const blockMissing=id=>absent[id]===1
+// With the gift of the Lantern Quarter, see gifts.js, the heavy ones may drive through it
+// and never stop there.
+const LANES=AREAS.findIndex(a=>a.id==='oldtown'),HEAVY={tank:true,truck:true}
+let spared=false
+export const blockMissing=id=>absent[id]===1||spared&&blocks[id].area===LANES
 
 // Is there a way through these cells? One is shut where no track gets past, or
 // where two of them would have to swap over on the spot.
@@ -172,6 +176,7 @@ export function lookAtStreets(arena,list,unit){
   }
   for(const b of blocks)if(b.k>=0&&b.k<4)deckTracks(b,arena.bridges?.find(a=>a.k===b.k),width)
   missing(arena.areas)
+  spared=!!HEAVY[unit.kind]&&!!arena.gifts?.has('oldtown')
   for(let i=0;i<blocks.length;i++){
     const {cell,size}=blocks[i],open=through(free,cell,size)
     let lost=0

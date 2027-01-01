@@ -118,7 +118,7 @@ async function city(){
     errors=[]
     // One district after the other, and most cities with a tenth of the traffic: that is
     // where the time goes.
-    const areas=few>7?true:Array.from({length:few},(_,i)=>AREAS[(seed*3+cities+i*3)%8].id),ms=weigh(()=>game.open(areas))
+    const areas=few>7?true:Array.from({length:few},(_,i)=>AREAS[(seed*3+cities+i*3)%8].id),ms=weigh(()=>game.open(areas,cities%2?'sandbox':'free'))
     if(cities%4)for(const car of [...game.arena.cars])if(wild.chance(.9))game.arena.remove(car)
     timeSystems(game.arena)
     wild.reset()

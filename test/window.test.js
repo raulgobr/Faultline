@@ -59,6 +59,8 @@ test('both halves have the same head: three pages, in the free sandbox a fourth,
 
 test('Tab and Esc close the window on every page, a held key does nothing, and the old keys find their page',t=>{
   const {$,ui,map,arena,player,context,said,press}=open(t),heard=()=>said.splice(0).join()
+  // The map is only ever open while the city goes on. On a menu the letters belong to ui.js.
+  ui.show('playing',arena.score)
   map.show(arena,player)
   press('Tab',{repeat:true})
   assert.equal(heard(),'')

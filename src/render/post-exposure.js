@@ -33,6 +33,8 @@ const SWIFT=.12,MOMENT=.25
 export const MASKED={open:.11,hold:.15}
 export const approach=(dt,seconds)=>1-Math.pow(.1,dt/seconds)
 const STRENGTH=.62
+// The mask as night glass, the gift of Dynamo Flats: how much brighter the darkest night is.
+const NIGHT_GLASS=3.4
 
 // The same formula as in the shader, for the tests.
 export function exposureFor(level,meter=METERS.day){
@@ -114,9 +116,10 @@ export class Exposure{
     this.swift=visor===this.visor?Math.max(0,this.swift-dt):MOMENT
     this.visor=visor
     const {bright,dark}=this.swift>0?{bright:SWIFT,dark:SWIFT}:ADAPT
+    const glass=frame.arena?.gifts?.has('power')?1+(NIGHT_GLASS-1)*visor*(frame.look.night??0):1
     next.bind()
     this.program.use().tex('scene',small).tex('stateMap',old.texture).tex('gDepthMap',depth)
-      .set('meter',m.level,m.darker,m.brighter,m.exposure)
+      .set('meter',m.level,m.darker,m.brighter,m.exposure*glass)
       .set('rate',approach(dt,bright),approach(dt,dark))
       .set('jump',this.fresh||frame.cut?1:0)
     this.ctx.quad()

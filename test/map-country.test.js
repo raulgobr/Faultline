@@ -7,7 +7,6 @@ import {Physics} from '../src/game/physics.js'
 import {FIELD,HILLS,NATURE,SOUTH,groundAt,landAt,setLake} from '../src/game/world.js'
 import {heightAt} from '../src/game/terrain.js'
 import {blockName,destination,relocate} from '../src/game/navigation.js'
-import {districtAt} from '../src/hud-news.js'
 import {SIGHTS} from '../src/game/country-places.js'
 import {Relief} from '../src/map-relief.js'
 import {contours,stepOf} from '../src/map-country.js'
@@ -53,9 +52,6 @@ test('the open country has names: what grows there and the sight or region aroun
   assert.deepEqual(blockName(-430,-1370),{block:'Water',zone:'Larch Lake'})
   assert.equal(blockName(-1000,-900).zone,'West Woods')
   assert.equal(blockName(0,1360).zone,'The Runways')
-  // The sign that greets whoever arrives knows them too.
-  for(const [x,z,name] of [[-60,-1955,'Highmoor Summit'],[-430,-1370,'Larch Lake'],[-1000,-900,'West Woods'],[80,-1450,'Highmoor'],[0,1064,'The Runways'],[1176,0,'Meridian'],
-    [505,-1480,'Stillwater Reservoir'],[-350,-300,''],[56,-600,'Northbank']])assert.equal(districtAt(x,z),name)
   assert.match(blockName(168,-1240).zone,/ Road$/)
   // There are more columns along the runways than letters.
   assert.match(blockName(900,1300).block,/^R-A[A-J]\d$/)

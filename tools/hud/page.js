@@ -14,11 +14,13 @@ import {Lifelines} from '../../src/game/lifelines.js'
 import {Player} from '../../src/game/player.js'
 import {Career} from '../../src/game/career.js'
 import {Choices,createRules} from '../../src/game/rules.js'
+import {DISTRICTS} from '../../src/game/districts-list.js'
+import {storyOf} from '../../src/result.js'
 
 const nothing=()=>{}
 // The bar has to hold ten tools, also in a checkout that has only nine.
 if(TOOLS.length<10)TOOLS.push({...TOOLS[0],name:'Demolition charges',icon:'charges',color:0xff5b3c})
-const ui=createUI({start:nothing,pause:nothing,resume:nothing,restart:nothing,menu:nothing,change:nothing,sound:nothing,
+const ui=createUI({start:nothing,pause:nothing,resume:nothing,restart:nothing,next:nothing,menu:nothing,change:nothing,sound:nothing,
   size:()=>({width:innerWidth,height:innerHeight})})
 const score=new Score('free')
 const tank=o=>({obj:{kind:'tank'},name:'Tank',speed:9.4,hp:171,maxHp:240,armed:true,reload:.4,...o})
@@ -238,16 +240,17 @@ function trouble(on){
     boss:{name:'Goliath',p:vec(112,0,-600),hp:700,maxHp:900,state:'walk'},disasters:{active:{kind:'tornado',left:40,p:vec(-60,0,660)}},
     systems:[{marks(add){add(goal,'Magazines','warn');add(vec(300,0,504),'Convoy','bad')}}]})
 }
-// What the last page shows after Goliath has fallen in the second city of a tour, see ending.js.
-const result={how:'goliath',factor:2,points:96400,districts:11,buildings:143,floors:1874,chain:19,bridges:3,army:58,out:91,
-  best:{points:81200,districts:9},seconds:1506,city:2}
+// A run that has just ended, with everything that the last page can tell.
+const ended={how:'both',factor:3,points:412350,districts:11,buildings:143,floors:2210,chain:9,bridges:3,army:61,out:1840,best:38400,
+  seconds:2520,city:1,marks:['districts','chain','best'],story:storyOf({boss:{p:vec()},districts:{near:()=>DISTRICTS[5],
+    list:DISTRICTS.slice(0,11).map((d,at)=>({...d,at,down:true}))}},{how:'both'})}
 async function menu(name){
   closeMap()
   const screen=name.startsWith('pause')?'pause':name==='end'?'end':'menu'
   score.mode=name==='pause-sandbox'?'sandbox':'free'
-  score.total=48250
   const haul={safe:name==='pause-new'?0:12400,hunted:name==='pause-hunted'||name==='pause-new',worth:4210,factor:1.75,last:null}
-  ui.show(screen,score,{haul,result,last:name==='menu-last'?{points:12400,stars:4,buildings:9}:undefined})
+  const career=name==='menu-last'?{last:{points:52300,stars:4,buildings:31,districts:4},fallen:{central:2,north:1,hills:1}}:{}
+  ui.show(screen,score,{haul,tour:name==='pause-hunted'?2:1,result:ended,career})
   ui.progress(1)
   if(name==='controls'||name==='settings')document.querySelector('[data-command="'+name+'"]').click()
 }
@@ -259,6 +262,7 @@ async function pagesOf(name){
   // The city goes on behind the map, so there is no menu under it.
   if(id==='map')return map(name)
   arena.rules??=createRules(arena,chart.player,new Choices(null))
+  arena.score.mode=name.includes('sandbox')?'sandbox':'free'
   arena.disasters??={start:nothing}
   await menu(id==='sandbox'?'pause-sandbox':'pause')
   arena.score.mode=id==='sandbox'?'sandbox':'free'

@@ -138,7 +138,7 @@
       flying:player.flying,grounded:player.grounded,arrival:player.arrival,vanished:player.vanished,slow:player.slow,
       velocity:at(player.velocity),mask:player.mask??null,visor:player.visor??null,craft:craftOf(player.craft)??null,
       inside:inside?{floor:inside.floor,x:inside.tower?.x,z:inside.tower?.z}:null,
-      level:r.level,points:r.points,alarm:tour.alarm,armor:r.hp,searching:r.searching,hidden:r.hidden,
+      cooldown:arena.cooldowns[player.weapon],level:r.level,points:r.points,alarm:tour.alarm,armor:r.hp,searching:r.searching,hidden:r.hidden,
       score:score.total,counts:{...score.counts},dead:{...score.fatalities},injured:score.injured,
       people:arena.crowd.people.length,units:r.units.length,load:arena.active.size}
   }

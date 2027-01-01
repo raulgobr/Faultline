@@ -1,7 +1,10 @@
 import './style.css'
 import './map.css'
 import './pad.css'
+import './pages.css'
 import {createUI} from './ui.js'
+import {startOf} from './pages.js'
+import {conclude} from './result.js'
 import {texts} from './hud-room.js'
 import {collectMarks} from './hud-marks.js'
 import {Graphics} from './graphics.js'
@@ -19,7 +22,7 @@ import {toolWheel} from './pad-wheel.js'
 import {mapControls} from './pad-map.js'
 import {steer} from './hud-focus.js'
 import {FrameMeter,renderSize} from './game/viewport.js'
-import {lighting} from './game/looks.js'
+import {AUTO,lighting} from './game/looks.js'
 import {StepClock} from './game/clock.js'
 import {FrameBudget,tiers} from './game/performance.js'
 import {CollapseMotion} from './game/motion.js'
@@ -33,7 +36,8 @@ import Band from './game/audio-music-workshop.js?worker&inline'
 import {TOOLS,vec} from './game/common.js'
 import {relocate} from './game/navigation.js'
 import {dispersion,meteorSight,throwState} from './game/sighting.js'
-import {drive,look,nearest} from './game/pilot.js'
+import {drive,look} from './game/pilot.js'
+import {promptOf} from './game/prompt.js'
 import {hearSystems,pressSystems} from './game/systems.js'
 import {Career} from './game/career.js'
 import {spare} from './game/spare.js'
@@ -49,15 +53,18 @@ const budget=new FrameBudget()
 const meter=new FrameMeter()
 const motion=new CollapseMotion()
 const faults=new Faults()
-const guide=new Guide(nearest)
+const guide=new Guide()
 const career=new Career()
 const meterPanel=document.getElementById('frame-meter')
 // Touch screens mostly come with small graphics cards.
 const autoStart=matchMedia('(pointer:coarse)').matches?'medium':'high'
 const jump=20              // metres in one frame that count as a camera cut
+// Seconds that the last picture of a run stands, and how fast the city goes on meanwhile.
+const FINALE=3, FINALE_RATE=.25
 let run,arena,player,fx,device,input
-let screen='menu', mode='free', elapsed=0, previous=0, frameId
-let performanceInfo=false, simulated=0, drawn=0, lastScale=1, lastEye=null
+// `tour` is the number of the city since Play, each of them paying more than the one before.
+let screen='menu', mode='free', tour=1, elapsed=0, previous=0, finale=null, frameId
+let showsTimes=false, simulated=0, drawn=0, lastScale=1, lastEye=null
 let page='map', over=false // the page of the window that was open last, and whether it lies over a menu
 
 const graphics=new Graphics(document.getElementById('game'),{
@@ -67,7 +74,7 @@ const graphics=new Graphics(document.getElementById('game'),{
   opening(){
     const {scale,quality}=budget.settings(ui.settings.quality,false,autoStart)
     graphics.resize(imageChoice(scale))
-    return {look:ui.settings.look,quality:tiers.indexOf(quality)}
+    return {look:chosenLook(),quality:tiers.indexOf(quality)}
   }
 })
 const capture=new Capture({
@@ -76,9 +83,10 @@ const capture=new Capture({
 })
 
 const ui=createUI({
-  start, pause, resume, menu, page:openPage, restart:()=>start(mode),
+  start, pause, resume, menu, page:openPage, restart:()=>start(mode), next:()=>start(mode,tour+1),
   change(settings){
     audio.configure(settings)
+    showTimes(settings.times)
     if(arena)arena.difficulty=settings.difficulty
     budget.cut()
     retune()
@@ -89,21 +97,16 @@ const ui=createUI({
     audio.play(kind)
   }
 },graphics.software)
-ui.show('menu',undefined,{last:career.last})
+ui.show('menu',undefined,{career})
 audio.configure(ui.settings)
+showTimes(ui.settings.times)
 
 input=new Input(graphics.canvas,{
   pause,
   action:key=>{
     if(key==='ControlLeft'||key==='ControlRight')return ui.notify('Use C to descend while moving')
     if(key==='KeyG')return ui.cycleLighting()
-    if(key==='KeyJ'){
-      performanceInfo=!performanceInfo
-      meter.reset()
-      meterPanel.hidden=!performanceInfo
-      meterPanel.textContent='Measuring frame times…'
-      return
-    }
+    if(key==='KeyJ')return ui.toggle('times')
     if(key==='KeyK'){
       input.captureUntil=performance.now()+3000
       return capture.request(input.held('ShiftLeft')||input.held('ShiftRight'))
@@ -230,6 +233,16 @@ function protectRun(event){
   event.returnValue=true
 }
 
+function showTimes(on){
+  if(on===showsTimes)return
+  showsTimes=on
+  meter.reset()
+  meterPanel.hidden=!on
+  meterPanel.textContent='Measuring frame times…'
+}
+// The light that the player has chosen is for the free sandbox. In a run it changes by itself.
+function chosenLook(){return mode==='sandbox'?ui.settings.look:AUTO}
+
 // What is safe of this run goes to the career, and the career goes to the storage. Whoever
 // leaves while he is hunted leaves half of the haul behind.
 function bank(leaving){
@@ -239,14 +252,17 @@ function bank(leaving){
 }
 window.addEventListener('pagehide',()=>bank(true))
 
-function changeScreen(next) {
+// `result` is what the last page shows, see result.js.
+function changeScreen(next,result) {
   cancelAnimationFrame(frameId)
   if(map.visible)leaveMap(false,false)
-  if(next!=='playing')bank(next==='menu')
+  // Once for every run: what comes after its last page has nothing more to keep.
+  if(next!=='playing'&&(screen==='playing'||screen==='pause'))bank(next!=='pause')
   screen=next
+  document.body.classList.remove('finale')
   if(next==='playing'||next==='pause')window.addEventListener('beforeunload',protectRun)
   else window.removeEventListener('beforeunload',protectRun)
-  ui.show(next,arena?.score,{haul:arena?.haul,last:career.last})
+  ui.show(next,arena?.score,{haul:arena?.haul,tour,result,career})
   if(next==='playing'){
     input.enable()
     previous=0
@@ -361,7 +377,7 @@ async function makeRun(){
   run.progress=progress
   return run
 }
-const imageKey=({look,quality,scale})=>[look,quality,scale].join()
+const imageKey=({quality,scale})=>[quality,scale].join()
 // The first frames upload the city and let the driver finish its programs.
 async function practise(run){
   tuned=imageKey(ui.settings)
@@ -393,7 +409,7 @@ async function background(){
     ui.progress(1)
   }
 }
-// Another look or size chosen in the menu is drawn there as well.
+// Another quality or size chosen in the menu is drawn there as well.
 function retune(){
   if(screen!=='menu'||!next.run||tuned===imageKey(ui.settings))return
   next.stale()
@@ -401,9 +417,11 @@ function retune(){
   tuning=setTimeout(()=>{if(screen==='menu'&&!next.ready)background()},300)
 }
 
-async function start(nextMode) {
+// A run begins in the first city of a tour, and its last page leads on to the next one.
+async function start(nextMode,city=1) {
   if(screen==='loading'||screen==='playing')return
   mode=nextMode
+  tour=city
   audio.unlock()
   input.lock()
   try{
@@ -419,11 +437,16 @@ function begin(made){
   run.live=true
   faults.reset()
   arena.score.mode=mode
+  arena.tour=tour
   arena.difficulty=ui.settings.difficulty
-  arena.career=career
+  // Nothing that happens in the free sandbox counts.
+  arena.career=mode==='sandbox'?null:career
   arena.perks?.refresh()
+  const place=startOf(career,ui.settings)
+  if(place)arena.gifts?.start?.(place)
   page='map'
   elapsed=0
+  finale=null
   changeScreen('playing')
   if(graphics.software)simple()
   audio.play('start')
@@ -478,7 +501,8 @@ function compose(player,rendering){
   const view=player.view(ui.settings),{width,height}=graphics.canvas
   view.quality=rendering.quality
   view.lod=rendering.lod
-  Object.assign(view,arena?.daytime?.follow(ui.settings.look)??{look:lighting(ui.settings.look).id})
+  Object.assign(view,arena?.daytime?.follow(chosenLook())??{look:lighting(chosenLook()).id})
+  if(arena?.score.ended)view.slow=true
   view.sharpen=ui.settings.sharpen
   view.software=graphics.software
   view.aspect=width/height
@@ -493,7 +517,7 @@ function frame(now) {
   const rendering=pace(age,now)
   const begun=performance.now()
   spare.begin()
-  const steps=clock.advance(age,player.rate)
+  const steps=clock.advance(age,arena.score.ended?FINALE_RATE:player.rate)
   simulate(steps,clock.dt)
   arena.score.tick(age)
   const drawing=performance.now()
@@ -504,11 +528,18 @@ function frame(now) {
   drawn=done-drawing
   budget.record(simulated,drawn)
   clock.record(steps,simulated/1000,drawn/1000)
-  if(arena.score.ended) {
-    changeScreen('end')
-    audio.play('end')
-    background()
-  }
+  if(arena.score.ended)finish(age)
+}
+// The run is over, and the career knows it from the first moment on. The last picture
+// stands a little longer, slow and without the display. Then the page tells the rest.
+function finish(age){
+  finale??={page:conclude(arena,career),left:FINALE}
+  document.body.classList.add('finale')
+  finale.left-=age
+  if(finale.left>0)return
+  changeScreen('end',finale.page)
+  audio.play('end')
+  background()
 }
 // Decides on size and detail for this frame.
 function pace(age,now){
@@ -533,7 +564,7 @@ function pace(age,now){
   return rendering
 }
 function simulate(steps,dt){
-  arena.daytime.follow(ui.settings.look)
+  arena.daytime.follow(chosenLook())
   if(arena.charges)arena.charges.held=input.held('KeyY')
   player.look(dt,input,ui.settings)
   // Mouse look and flight remain responsive during time dilation. The rigid
@@ -570,8 +601,8 @@ function draw(rendering,age){
   look(arena,player,view,age)
   if(!paint(run,view,clock.dt))return recover()
   capture.drawn(graphics)
-  if(performanceInfo)measure(view,age)
-  audio.update(player.eye,player.dir,player.velocity.length(),player.slow,!!arena.beam,!!arena.held,arena,fx)
+  if(showsTimes)measure(view,age)
+  audio.update(player.eye,player.dir,player.velocity.length(),!!view.slow,!!arena.beam,!!arena.held,arena,fx)
   overlay(run,view)
 }
 function paint({arena,player,fx,device},view,dt){
@@ -598,12 +629,10 @@ function overlay({arena,player,fx},view){
   if(!targetCanvas.hidden)targets.draw(arena,view,player,marks,enemies)
   const tool=TOOLS[player.weapon]
   const solid=arena.held||player.cleanView?null:player.craft?player.craft.aim:arena.physics.ray(player.eye,player.dir,175,null,true)
-  const target=solid?.obj
   const aim=tool.reach&&!arena.held&&!player.cleanView&&!player.vanished&&!player.craft?
     bladeRay(arena,player.eye,player.dir,reachOf(arena,tool),solid):solid
   // From the seat of a car a meteor goes to what is under the crosshair, see command() in pilot.js.
   const sight=player.craft?toward.subVectors(player.craft.aim.p,player.eye).normalize():player.dir
-  const label=target?.vehicle?'vehicle':['desk','chair'].includes(target?.kind)?target.kind:''
   const news=guide.look(arena,player,elapsed)
   if(news)ui.notify(news,4200)
   ui.update({
@@ -611,14 +640,15 @@ function overlay({arena,player,fx},view){
     throwState:arena.held&&!player.cleanView?throwState(arena,player.eye,player.dir):null,
     meteor:player.weapon===3&&!arena.held&&!player.craft?.armed&&!player.cleanView&&!player.vanished?meteorSight(arena,player.eye,sight):null,
     edgeAim:input.edgeAim,
-    fps:ui.settings.fps?budget.fps:null,score:arena.score,weapon:player.weapon,cooldowns:arena.cooldowns,heat:arena.heat,overheat:arena.overheat,
-    flying:player.flying,slow:player.slow,holding:!!arena.held,tether:!!player.tether,
+    fps:ui.settings.fps?budget.fps:null,score:arena.score,weapon:player.weapon,cooldowns:arena.cooldowns,
+    heat:arena.heat,overheat:arena.overheat,cutterHeat:arena.cutterHeat,cutterHot:arena.cutterHot,
+    slow:player.slow,slowLeft:player.slowLeft,slowMost:player.slowMost,holding:!!arena.held,
+    prompt:player.cleanView?null:promptOf(arena,player,solid),
     melee:arena.melee,targetDistance:aim?.dist??Infinity,reach:tool.reach&&reachOf(arena,tool),
-    target:label,cleanView:player.cleanView,hidden:player.vanished,arrival:player.arrival,response:arena.response,
-    hit:fx.hit,yaw:player.yaw,height:player.eye.y,speed:player.velocity.length(),time:elapsed,
+    cleanView:player.cleanView,hidden:player.vanished,response:arena.response,
+    hit:fx.hit,yaw:player.yaw,height:player.eye.y,time:elapsed,
     locked:input.locked||input.padded,firing:input.held('Fire')||input.held('Enter'),
-    craft:player.craft,near:guide.near,mask:player.mask,tip:guide.tip,
-    rules:arena.rules?.print??'',label:inputLabel
+    craft:player.craft,rules:arena.rules?.print??'',label:inputLabel
   })
 }
 function loop(now) {

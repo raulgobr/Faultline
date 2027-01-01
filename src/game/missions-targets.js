@@ -2,12 +2,13 @@ import {clamp,vec} from './common.js'
 import {landAt} from './world.js'
 import {GONE as BLOWN} from './areas/refinery-fire.js'
 
-// What the missions are about. A target is a record around something in the
+// What the operations are about. A target is a record around something in the
 // city, so that the goals need not know what it is:
-//   name     for the texts
-//   at       where the marker goes, or null once there is nothing to mark
-//   left()   how much of it still stands, 1 to 0
-//   hurt()   whether it has taken damage that one to be spared must not have
+//   name       for the texts
+//   at         where the marker goes, or null once there is nothing to mark
+//   left()     how much of it still stands, 1 to 0
+//   hurt()     whether it has taken damage that one to be spared must not have
+//   near(p,r)  whether a blow of this radius reaches it. The medals count those
 // A finder returns a target, a list of them, or one of these two words.
 export const MISSING='missing'      // this city never had one
 export const GONE='gone'            // destroyed earlier in this run
@@ -22,12 +23,15 @@ export function pick(list,usable=()=>true){
   if(!list.length)return MISSING
   return list.find(usable)??GONE
 }
-// Several finds at once. One that is absent keeps the whole mission from starting.
+// Several finds at once. One that is absent keeps the whole operation from starting.
 export function all(found){
   for(const a of Object.values(found))if(a===MISSING)return a
   for(const a of Object.values(found))if(a===GONE)return a
   return found
 }
+
+// A blow reaches something round if it goes off this close to it, and not high above.
+const within=(p,r,o,radius,top=Infinity)=>Math.hypot(p.x-o.x,p.z-o.z)<r+radius&&p.y<top+r
 
 // --- buildings ------------------------------------------------------------------------
 const height=b=>b.floorsAtStart??b.rows.length
@@ -39,6 +43,7 @@ export function towerTarget(b,name){
   return {
     name:name??(b.name?title(b.name):'the building'),obj:b,at:vec(b.x,b.top+5,b.z),
     left:()=>clamp((b.rows.length-low)/(from-low),0,1),
+    near:(p,r)=>Math.max(Math.abs(p.x-b.x)-b.w*.5,Math.abs(p.z-b.z)-b.d*.5)<r&&p.y<b.top+r,
     // What a missile of the F-16s or a wreck of the city's own forces has started
     // is not held against the player.
     hurt(){
@@ -72,7 +77,8 @@ export function structureTarget(s,name=s.name){
   return {
     name,obj:s,at:vec(s.p.x,s.p.y+s.height+4,s.p.z),
     left:()=>s.down?0:clamp((standing(s)-RUIN)/(1-RUIN),.01,1),
-    hurt:()=>standing(s)<full-1e-6
+    hurt:()=>standing(s)<full-1e-6,
+    near:(p,r)=>within(p,r,s.p,s.radius??0,s.p.y+s.height)
   }
 }
 // All that fit, by area, category (a row of the statistics) and a pattern for the name.
@@ -92,7 +98,7 @@ export function tanks(arena,n){
   if(!vessels?.length)return MISSING
   const full=vessels.filter(v=>v.state<BLOWN).sort((a,b)=>b.r-a.r)
   return full.length<n?GONE:full.map(v=>({name:'Tank',obj:v,at:vec(v.p.x,v.p.y+v.top+4,v.p.z),
-    left:()=>1-v.state/BLOWN,hurt:()=>v.state>0}))
+    left:()=>1-v.state/BLOWN,hurt:()=>v.state>0,near:(p,r)=>within(p,r,v.p,v.r,v.p.y+v.top)}))
 }
 
 // The Ferris wheel counts as soon as it has left its axle, see areas/pier-wheel.js.
@@ -100,14 +106,16 @@ export function ferrisWheel(arena){
   const {wheel}=arena.rides??{}
   if(!wheel)return MISSING
   const loose=()=>wheel.loose
-  return loose()?GONE:{name:'Ferris wheel',obj:wheel,at:wheel.p,left:()=>loose()?0:1,hurt:loose}
+  return loose()?GONE:{name:'Ferris wheel',obj:wheel,at:wheel.p,left:()=>loose()?0:1,hurt:loose,
+    near:(p,r)=>within(p,r,wheel.p,(wheel.s?.y??0)*.5)}
 }
 
+const GROUNDS=130           // metres from the switchyard to the fence of the power station
 // What feeds the whole city: the halls, see power.js, and the switchyard, see
 // areas/power-plant.js. With one of them all of it goes dark.
 export function station(arena){
   const found=pick((arena.power?.sources??[]).filter(s=>s.kind==='station'),s=>s.alive)
-  return absent(found)?found:{name:'Nuclear power station',obj:found,at:found.p}
+  return absent(found)?found:{name:'Nuclear power station',obj:found,at:found.p,near:(p,r)=>within(p,r,found.p,GROUNDS)}
 }
 
 // --- boats, bridges, vehicles ----------------------------------------------------------
@@ -117,7 +125,8 @@ export function boatTarget(boat,name){
     name,obj:boat,
     get at(){return boat.gone||boat.under?null:at.set(boat.p.x,(boat.make?.tall??10)-1,boat.p.z)},
     left:()=>!boat.afloat||boat.broken||boat.gone?0:clamp(boat.hp/from,.02,1),
-    hurt:()=>boat.hp<from*.98
+    hurt:()=>boat.hp<from*.98,
+    near:(p,r)=>within(p,r,boat.p,(boat.s?.x??0)*.5)
   }
 }
 export function boat(arena,craft,name){
@@ -125,13 +134,21 @@ export function boat(arena,craft,name){
   return absent(found)?found:boatTarget(found,name)
 }
 const closed=b=>!b.roadOpen
-const middle=b=>{
-  const u=b.deck[b.deck.length>>1],turn=-b.k*Math.PI/2,along=-(u.start+u.end)*.5
-  return vec(b.road*Math.cos(turn)-along*Math.sin(turn),14,b.road*Math.sin(turn)+along*Math.cos(turn))
+// A point of the bridge, so many metres from the middle of the island.
+const onBridge=({road,k},out,y=14)=>{
+  const turn=-k*Math.PI/2
+  return vec(road*Math.cos(turn)+out*Math.sin(turn),y,road*Math.sin(turn)-out*Math.cos(turn))
 }
+const ROADWAY=9             // metres from the middle of a bridge to its railing
 const PARKED=30             // metres to its place, further away somebody has taken it
 const spans={0:'Northbank Bridge',1:'West Harbor Bridge',2:'South Bridge',3:'East Harbor Bridge'}
-export const bridgeTarget=b=>({name:spans[b.k]??'the bridge',obj:b,at:middle(b),left:()=>closed(b)?0:1,hurt:()=>closed(b)})
+// `shore` and `far` are its two ends, on the island and across the water.
+export function bridgeTarget(b){
+  const from=b.deck[0].start,to=b.deck.at(-1).end,half=(to-from)*.5,[long,wide]=b.k%2?[half,ROADWAY]:[ROADWAY,half]
+  const at=onBridge(b,(from+to)*.5)
+  return {name:spans[b.k]??'the bridge',obj:b,at,shore:onBridge(b,from),far:onBridge(b,to),left:()=>closed(b)?0:1,hurt:()=>closed(b),
+    near:(p,r)=>Math.abs(p.x-at.x)<long+r&&Math.abs(p.z-at.z)<wide+r}
+}
 // The bridges that still carry a road. `most` says how many may be down already.
 export function bridges(arena,most=0){
   const list=arena.bridges??[]
@@ -145,12 +162,12 @@ export function openBridge(arena,order=[1,3,0,2]){
   return absent(found)?found:bridgeTarget(found)
 }
 // Something that waits for the player: `kinds` as in arena.garage. The marker goes to
-// the next one when this one is gone.
+// the next one when this one is gone. `places` are those of all that wait.
 export function parked(arena,kinds,area=null){
   const plan=(arena.city.parked??[]).filter(a=>kinds.includes(a.kind)&&(!area||a.area===area))
   if(!plan.length)return MISSING
   const fits=a=>kinds.includes(a.kind)&&a.obj?.body&&plan.some(b=>Math.hypot(b.x-a.p.x,b.z-a.p.z)<PARKED)
   const first=()=>(arena.garage??[]).find(fits),now=first()
   if(!now)return arena.hangar?GONE:MISSING
-  return {name:now.name,obj:now.obj,get at(){return first()?.p??null}}
+  return {name:now.name,obj:now.obj,get at(){return first()?.p??null},get places(){return arena.garage.filter(fits).map(a=>a.p)}}
 }

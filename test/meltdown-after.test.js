@@ -8,20 +8,20 @@ import {SurfaceHistory} from '../src/game/history-map.js'
 import {Response} from '../src/game/response.js'
 import {blame} from '../src/game/score.js'
 import {onLand} from '../src/game/world.js'
+import {missionOf} from '../src/game/missions-list.js'
 import {blast} from './helpers/meltdown.js'
 
-const offer=(a,id)=>a.missions.offers().find(o=>o.mission.id===id).state
-
-test('missions about the station are won by its end, and not offered again',async t=>{
+test('the operation of the station is won by its end, and not offered again',async t=>{
   const {a,run,boom}=await blast(t,vec(330,40,-330))
-  assert.equal(offer(a,'cooling'),'ready')
-  assert.ok(a.missions.start('cooling'))
+  const dark=missionOf('dark')
+  assert.equal(a.missions.stateOf(dark),'ready')
+  assert.ok(a.missions.start('dark'))
   boom()
   run(4)
   assert.ok(a.missions.result,'it has ended')
-  assert.equal(a.missions.result.mission.id,'cooling')
   assert.ok(a.missions.result.points>0,a.missions.result.why)
-  for(const id of ['cooling','dark'])assert.equal(offer(a,id),'gone',id)
+  assert.equal(a.missions.stateOf(dark),'closed')
+  assert.equal(dark.find(a),'gone')
 })
 
 test('no patrol, truck or engine is sent to the ruins, but aircraft still come',async t=>{
@@ -54,7 +54,7 @@ test('airliners in the wave are hit when it reaches them, and only in its reach'
   assert.ok(hits.get('near')[1]>=250&&hits.get('half')[1]>=560)
 })
 
-for(const foreign of [true,false])test(foreign?'nobody pays or is hunted for a dome that a disaster has broken':
+for(const foreign of [true,false])test(foreign?'nobody pays for a dome that a disaster has broken':
   'a dome that the player has broken pays, whoever hit it before',async t=>{
   const {a,reactor,run}=await blast(t,vec(330,40,-330)),s=reactor.cooling.domes[1].o,before=a.score.total
   const hit=(unpaid,m,amount)=>blame(a,unpaid,()=>a.structures.strike(m,amount,m.p.clone(),vec(1,0,0)))
@@ -67,7 +67,6 @@ for(const foreign of [true,false])test(foreign?'nobody pays or is hunted for a d
   reactor.left=.01
   run(1/60)
   assert.equal(reactor.state,'blast')
-  assert.equal(a.response.level,foreign?2:6)
   const won=a.score.total-before
   assert.ok(foreign?won===0:won>=25000,'points '+won)
 })
@@ -108,9 +107,11 @@ test('burnt ground goes on across the line between two squares of the map of mar
   assert.equal(history.banks.length,2)
 })
 
-test('a counter crackles in the zone, and faster close to the pit',async t=>{
-  const {reactor,player,heard,run,boom}=await blast(t,vec(330,40,-330)),{p}=reactor
+test('in the sandbox the stars go to the top, and a counter crackles in the zone, faster close to the pit',async t=>{
+  const {a,reactor,player,heard,run,boom}=await blast(t,vec(330,40,-330)),{p}=reactor
+  a.score.mode='sandbox'
   boom()
+  assert.equal(a.response.level,6)
   run(9)
   assert.equal(reactor.state,'after')
   assert.ok(!heard.includes('reactorDose'),'outside of it there is nothing to hear')
