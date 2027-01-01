@@ -17,7 +17,7 @@ const engines={
   giant:{texture:'diesel',idle:470,top:1750,ratios:[2.8,4.6,7.2,11,16],hz:130,level:.3,road:1.7},
   crawler:{texture:'diesel',idle:620,top:2000,ratios:[2.4,4.2,7.5],hz:140,level:.26,tracks:.26}
 }
-const kinds={tank:'tank',apc:'armour',truck:'lorry',engine:'lorry',tanker:'lorry',coach:'lorry',bus:'lorry',logger:'lorry',tipper:'lorry',straw:'lorry',tractor:'lorry',combine:'lorry',groomer:'lorry',camper:'van',ambulance:'van',van:'van',
+const kinds={tank:'tank',apc:'armour',truck:'lorry',engine:'lorry',tanker:'lorry',coach:'lorry',bus:'lorry',logger:'lorry',tipper:'lorry',straw:'lorry',tractor:'lorry',combine:'lorry',groomer:'lorry',camper:'van',ambulance:'van',works:'van',van:'van',
   lorry:'lorry',armytruck:'lorry',schoolbus:'lorry',harvester:'lorry',dumper:'giant',dozer:'crawler',
   apronbus:'lorry',crashtender:'lorry',fueller:'lorry',catering:'lorry',deicer:'lorry',highloader:'lorry',pushback:'lorry',towtug:'van',beltloader:'van',airstairs:'van',service:'van'}
 export const engineOf=obj=>engines[kinds[obj?.kind]??'petrol']

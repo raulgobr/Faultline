@@ -30,6 +30,13 @@ export class Balance{
     this.usual.set(this.now)
     this.total=this.sum()
   }
+  // Somebody from this place is gone for good, and nobody comes for him.
+  forgo(x,z){
+    const shore=shoreOf(x,z)
+    if(this.usual[shore]<=0)return
+    this.usual[shore]--
+    this.total--
+  }
   sum(){return this.now.reduce((a,b)=>a+b,0)}
   // `drivers` are those who have no car at the moment. Whoever has come to the
   // shore he was sent to turns where he likes.

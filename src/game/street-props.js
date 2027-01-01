@@ -13,7 +13,8 @@ const boughs=[18,32,46],crowns=[60,110,180]
 const bulks=[220,360,520],stems=[320,480,700],woods=[800,1150,1500]
 const CELL=56,MARGIN=14
 const beside=d=>Math.max(0,Math.abs(d)-CELL*.5)**2
-// The lenses that updateSignals recolours. All else on a lamp is fixed.
+// The lenses that updateSignals recolours, and the boards of district-lamps.js. All else
+// on a lamp is fixed.
 const lens=a=>a.signal||a.shape==='rod'&&a.s.x===.26
 const opaque=a=>a.mat!==M.GLASS&&a.mat!==M.GLOW
 // Blocks far off are in the shadow map of the whole city only, where a texel is
@@ -93,7 +94,7 @@ export class StreetProps{
         this.blocks.push(block)
       }
       block.props.push(o)
-      if(o.kind==='lamp'&&o.parts.some(lens))block.lamps.push(o)
+      if((o.kind==='lamp'||o.kind==='sign')&&o.parts.some(lens))block.lamps.push(o)
       this.still.set(o,block)
     }
   }

@@ -189,7 +189,8 @@ export function arrive(arena,u,target,sequence,fire=null,patient=false){
       return true
     }
   }
-  return held||connected(target,arena.areas)?false:ferryOver(arena,u,target)
+  // No landing craft for a repair van: where no road leads, nobody mends anything.
+  return held||u.kind==='works'||connected(target,arena.areas)?false:ferryOver(arena,u,target)
 }
 
 // A way for a unit that is in the streets already, on along its own street or

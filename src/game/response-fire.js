@@ -11,7 +11,7 @@ import {shotAt} from './pilot.js'
 import {gravity,weight} from './gravity.js'
 
 // They help and never fight. They come on their own calls, not with a star.
-export const RESCUE={engine:true,ambulance:true}
+export const RESCUE={engine:true,ambulance:true,works:true}
 const spare=vec(),sight=vec(),observer=vec(),flightDir=vec(),closest=vec()
 const toward=vec(),turned=vec(),wanted=vec(),inverse=quat()
 const settleTime=.64

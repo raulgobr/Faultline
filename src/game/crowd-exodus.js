@@ -20,8 +20,13 @@ const KINDS={
   woods:{reach:240,slow:7,after:9},
   plane:{reach:75,slow:.6,after:5},
   // Out through the doors to the forecourt, for as long as the terminal is being emptied.
-  hall:{reach:33,slow:7,after:75}
+  hall:{reach:33,slow:7,after:75},
+  // Over the edge of a district that has just fallen. Later nobody strolls in there.
+  fallen:{slow:8,after:80,homes:true},
+  deserted:{quiet:true,after:3}
 }
+export const STAYS=10     // one in so many does not leave a fallen district
+const AROUND=260          // metres from the player to the edge of a deserted one that counts
 const TURNS=22            // everybody looks round once in this many ticks
 const REFRESH=.25         // seconds between two looks at the causes
 const KEEP=3.5            // seconds of panic left after the last look
@@ -44,16 +49,19 @@ export function gap(line,x,z){
   }
   return least
 }
+// Metres from a place to the nearest edge of a box, less than nothing outside.
+const depth=({left,right,top,bottom},x,z)=>Math.min(x-left,right-x,z-top,bottom-z)
 class Zone{
   constructor(){
     this.kind=''
     this.rule=null
+    this.box=null        // of a whole district, which one leaves by the nearest edge
     this.line=[]
     this.p=vec()
     this.reach=this.until=0
     this.table=null
   }
-  gap(x,z){return gap(this.line,x,z)}
+  gap(x,z){return this.box?this.reach-depth(this.box,x,z):gap(this.line,x,z)}
 }
 
 export class Exodus{
@@ -64,27 +72,34 @@ export class Exodus{
     this.next=this.cursor=this.doors=0
   }
   // Keeps a zone going, or opens one. `line` is a point or a line: x, z, x, z …
-  keep(kind,line,y=6,reach=KINDS[kind].reach){
+  keep(kind,line,y=6,reach=KINDS[kind].reach,box=null){
     const {crowd,zones}=this,rule=KINDS[kind]
     let zone=null
-    for(const z of zones)if(z.kind===kind&&(kind!=='plane'||gap(z.line,line[0],line[1])<200))zone=z
+    for(const z of zones)if(z.kind===kind&&z.box===box&&(kind!=='plane'||gap(z.line,line[0],line[1])<200))zone=z
     const fresh=!zone
     if(fresh)zones.push(zone=new Zone())
     zone.until=crowd.time+rule.after
     if(!fresh&&zone.reach===reach&&zone.line.length===line.length&&line.every((v,i)=>Math.abs(v-zone.line[i])<MOVED))return zone
     zone.kind=kind
     zone.rule=rule
+    zone.box=box
     zone.line=[...line]
     zone.reach=reach
     zone.p.set(line.at(-2),y,line.at(-1))
+    if(rule.quiet)return zone
     this.roads??=new Roads(crowd.nodes)
     zone.table=this.roads.ways((x,z)=>zone.gap(x,z),reach,zone.table)
     return zone
+  }
+  district(kind,box){
+    const {left,right,top,bottom}=box
+    return this.keep(kind,[(left+right)/2,(top+bottom)/2],8,Math.min(right-left,bottom-top)/2,box)
   }
   // The zone that somebody at this place has to leave first, or null.
   over(x,z,margin=0){
     let worst=null,most=Infinity
     for(const zone of this.zones){
+      if(zone.rule===KINDS.deserted)continue
       const share=(zone.gap(x,z)-margin)/zone.reach
       if(share<1&&share<most){most=share;worst=zone}
     }
@@ -95,6 +110,8 @@ export class Exodus{
     const {crowd,zones}=this,{time,arena}=crowd
     if(time>=this.next){
       this.next=time+REFRESH
+      // In the first step, which nobody sees, and not when the first district falls.
+      if(arena.districts)this.roads??=new Roads(crowd.nodes)
       this.causes(arena)
       for(let i=zones.length-1;i>=0;i--)if(zones[i].until<time)zones.splice(i,1)
     }
@@ -109,7 +126,7 @@ export class Exodus{
       this.homes()
     }
   }
-  causes({reactor,wildfire,airtraffic,reservoir}){
+  causes({reactor,wildfire,airtraffic,reservoir,districts}){
     if(reactor){
       const {state,p}=reactor
       if(state==='alarm'||state==='critical'||state==='blast')this.keep('meltdown',[p.x,p.z],12)
@@ -119,6 +136,8 @@ export class Exodus{
     if(plumes?.length)this.fire(plumes)
     if(airtraffic)for(const plane of airtraffic.planes)if(plane.state==='falling')this.fall(plane)
     if(reservoir?.state==='running')this.wave()
+    const {eye}=this.crowd
+    if(districts?.down)for(const {down,box} of districts.list)if(down&&depth(box,eye.x,eye.z)>-AROUND)this.district('deserted',box)
   }
   // The column that is nearest to the player, and with it all the others close by.
   fire(plumes){
@@ -155,6 +174,7 @@ export class Exodus{
       if(a.flight)this.arrived(a)
       return
     }
+    if(zone.box&&a.id%STAYS===0)return
     if(a.panic>0){
       a.panic=Math.max(a.panic,KEEP)
       if(!a.flight){a.flight=1;this.face(a)}

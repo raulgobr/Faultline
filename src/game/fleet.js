@@ -13,6 +13,7 @@ import {helicopter} from './fleet-helicopter.js'
 import {dozer,dumper,DOZER_SIZE,DUMPER_SIZE} from './areas/quarry-fleet.js'
 import {tractor,combine,TRACTOR_SIZE,COMBINE_SIZE} from './farm-machines.js'
 import {groomer,GROOMER_SIZE} from './areas/highmoor-fleet.js'
+import {worksVan,WORKS_SIZE,WORKS_MASS} from './repairs-van.js'
 
 const STEEL=0x9ea5a8, GLASS=0x193043, X=vec(1,0,0)
 const steering=quat()
@@ -37,7 +38,8 @@ const models={
   ambulance:[2.2,2.8,6.6,4.6,m=>ambulance(m,wheel)],
   dumper:[...DUMPER_SIZE,60,m=>dumper(m,wheel)],
   dozer:[...DOZER_SIZE,38,dozer],
-  groomer:[...GROOMER_SIZE,9.5,groomer]
+  groomer:[...GROOMER_SIZE,9.5,groomer],
+  works:[...WORKS_SIZE,WORKS_MASS,m=>worksVan(m,wheel)]
 }
 
 // Large turned and domed parts get the fine cylinder and sphere.

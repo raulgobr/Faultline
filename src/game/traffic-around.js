@@ -31,6 +31,9 @@ const BACK=10,SPREAD=30,STAYS=20,ON_FOOT=4,SLOW=4
 // the side. A parked one only needs its own length. Beside a player who has been there
 // for a while nobody appears at all.
 const ROOM={ahead:12,behind:7},ASIDE=1.1,BESIDE=45
+// Metres from the player at which somebody has left a fallen district for good, behind
+// him and in his picture.
+const LEFT=90,LEFT_SEEN=340
 
 const FAR_OFF=24           // no car reaches as far as this
 
@@ -138,10 +141,10 @@ export class Surroundings{
     const {cars}=arena
     for(let n=0;n<CARS&&cars.length;n++){
       if(++this.car>=cars.length)this.car=0
-      const car=cars[this.car],d=away(car.p,eye)
-      if(d<GONE||car.stays>arena.time||!idle(car)||d<EVER&&inPicture(car.p,eye,dir))continue
+      const car=cars[this.car],d=away(car.p,eye),{leaving}=car
+      if(d<(leaving?LEFT:GONE)||car.stays>arena.time||!idle(car)||d<(leaving?LEFT_SEEN:EVER)&&inPicture(car.p,eye,dir))continue
       const line=listOf(car)
-      this.waiting.push(car.speed&&this.pace<=Math.max(ON_FOOT,car.velocity)?returning(line,eye,arena.time):line)
+      if(!leaving)this.waiting.push(car.speed&&this.pace<=Math.max(ON_FOOT,car.velocity)?returning(line,eye,arena.time):line)
       arena.remove(car)
       arena.trafficGrid.count=-1
       return

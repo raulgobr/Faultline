@@ -229,7 +229,14 @@ export function planTurn(car,pos,side,crossing,gridState){
   if(car.turn||crossing-pos>43||car.planned===crossing)return car.turn
   car.planned=crossing
   car.refused=0
-  return chooseTurn(car,pos,side,crossing,gridState)
+  if(!gridState?.shut)return chooseTurn(car,pos,side,crossing,gridState)
+  // Nobody drives into a fallen district, unless no other street is left.
+  const at=Math.round(crossing*car.sign/PITCH),across=lineOf(car.street),free=sign=>turnsInto(1-car.axis,at,across,sign,car,gridState)
+  gridState.shunned=true
+  gridState.shunned=goesOn(car.axis,across,at,car.sign,car,gridState)||free(1)||free(-1)
+  const turn=chooseTurn(car,pos,side,crossing,gridState)
+  gridState.shunned=false
+  return turn
 }
 
 // The stretch of a street that begins at lattice point `at`, seen with this sign.
@@ -238,7 +245,7 @@ const deckFrom=(axis,line,at,sign)=>deckAhead(axis,line,next(at,sign))
 const stands=(k,car,grid)=>!!(grid?.bridges?grid.bridges[k]:car.bridge)?.roadOpen
 // Does the street go on there? A bridge only counts for as long as it stands.
 function goesOn(axis,line,at,sign,car,grid){
-  if(!isOpen(grid?.net??oldNet,axis,line,next(at,sign)))return false
+  if(!isOpen(grid?.net??oldNet,axis,line,next(at,sign))||grid?.shunned&&grid.shut(axis,line,next(at,sign)))return false
   const k=deckFrom(axis,line,at,sign)
   return k<0||stands(k,car,grid)
 }
