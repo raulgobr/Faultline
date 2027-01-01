@@ -15,7 +15,8 @@ const WORDS={
   aircraft:['Aircraft destroyed','aircraft destroyed'],boat:['Boat sunk','boats sunk'],landing:['Landing craft sunk','landing craft sunk'],
   officer:['Officer killed','officers killed'],trooper:['Soldier killed','soldiers killed'],
   firefighter:['Firefighter killed','firefighters killed'],medic:['Paramedic killed','paramedics killed'],
-  civilian:['Civilian killed','civilians killed']
+  civilian:['Civilian killed','civilians killed'],
+  meteor:['Meteor strike','meteor strikes'],act:['Nine districts are down','']
 }
 const NUMBERS=['','','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve']
 export const inWords=(kind,n)=>n===1?WORDS[kind][0]:`${NUMBERS[n]??n} ${WORDS[kind][1]}`

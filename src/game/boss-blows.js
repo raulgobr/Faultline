@@ -1,10 +1,10 @@
 import {UP} from './common.js'
 
-// The city beats Goliath. A tower that comes down on him and a transformer that blows up
-// next to him take a good part of him each, while the weapons only nibble at his plates.
+// The city beats Goliath. A tower that comes down on him takes a third of him and a
+// transformer that blows up next to him a sixth, while the weapons only nibble at his plates.
 // For the solver a tower is a hundred small hits. Here it is one blow that nobody misses:
 // he staggers and stands there blind, sparks run over his steel, and a tower breaks a knee.
-const TOWER=.34,BOX=.25            // shares of a whole Goliath
+const TOWER=.34,BOX=.17            // shares of a whole Goliath
 const HEAVY=150,HIGH=-4            // damage of one hit by a falling block, metres above the middle of the hull
 const SURE=600,WITHIN=2            // so much of that in so many seconds is a tower on his head
 const AFTER=8                      // seconds in which the rest of the same collapse adds nothing

@@ -195,17 +195,17 @@ test('a mission tells a defeat itself',()=>{
   assert.equal(news.length,0)
 })
 
-test('Time attack knows no haul',()=>{
-  const {arena,haul,news,earn,stars,defeat}=run({mode:'rush'})
+test('the free sandbox pays nothing and knows no haul',()=>{
+  const {arena,haul,news,earn,stars,defeat}=run({mode:'sandbox'})
   stars(4)
   earn(900)
   stars(4)
-  assert.deepEqual([haul.hunted,haul.worth,haul.safe],[false,0,900])
+  assert.deepEqual([haul.hunted,haul.worth,haul.safe,haul.add(500)],[false,0,0,0])
   defeat()
   arena.perks.settle()
-  assert.deepEqual([arena.career.points,news[0].sub],[900,'You are back with full armor'])
+  assert.deepEqual([arena.career.points,news[0].sub],[0,'You are back with full armor'])
   haul.leave()
-  assert.equal(arena.career.last,undefined,'the title page tells of free play only')
+  assert.equal(arena.career.last,undefined,'the title page tells of ordinary runs only')
 })
 
 test('fractions of points add up over many hits',()=>{

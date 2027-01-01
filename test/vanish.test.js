@@ -231,12 +231,12 @@ test('a jump takes the whole charge when they see him, and nothing when it fails
   assert.ok(Math.abs(other.cloak.left-6)<.05)
 })
 
-test('unseen, without stars and in a time attack V and the jump are free',()=>{
+test('unseen and without stars V and the jump are free',()=>{
   const unseen=play()
   unseen.arena.physics.ray=()=>({dist:3})
   unseen.wait(3)
   assert.ok(unseen.response.searching)
-  for(const run of [unseen,play({level:0}),play({mode:'rush'})]){
+  for(const run of [unseen,play({level:0})]){
     const {player,cloak,pressV,openMap,jump,wait}=run
     pressV()
     wait(20)
@@ -284,11 +284,11 @@ test('an R that finds no room costs nothing',()=>{
   assert.deepEqual([said.at(-1),cloak.left],['Plaza obstructed',8])
 })
 
-test('R is free unseen, without stars and in a time attack, and what the city does to him always is',()=>{
+test('R is free unseen and without stars, and what the city does to him always is',()=>{
   const unseen=play()
   unseen.arena.physics.ray=()=>({dist:3})
   unseen.wait(3)
-  for(const run of [unseen,play({level:0}),play({mode:'rush'})]){
+  for(const run of [unseen,play({level:0})]){
     for(let i=0;i<2;i++){
       run.player.eye.set(0,2,0)
       run.pressR()

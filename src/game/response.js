@@ -5,7 +5,6 @@ import {arrive,headstart,homeward,givenUp,driveUnit,streetAccess,streetTarget} f
 import {openStations} from './stations.js'
 import {flightEnvelope,adjustOrbit,separationFloor} from './flight.js'
 import {fireReachable} from './fire-access.js'
-import {pedestrianHead} from './crowd-model.js'
 import {cover,flyIn} from './spawn-sight.js'
 import {tendGarage} from './garage.js'
 import {enter,flySortie} from './sortie.js'
@@ -19,7 +18,9 @@ import {difficultyOf} from './difficulty.js'
 import {giveAway,lightUp,lostWords,sightRange} from './visibility.js'
 import {Command} from './command.js'
 import {StarReasons} from './star-reasons.js'
-import {LONGER,Lifelines} from './lifelines.js'
+import {Lifelines} from './lifelines.js'
+import {AIR,VISION,Disguise,Witness,coming,rangeOf,sighted} from './response-sight.js'
+import {GOLIATH,RATINGS,TOP,callNext,dueAt,lastAct} from './response-stars.js'
 import {RESCUE,launch,rifle,aim,hurt,advanceShots} from './response-fire.js'
 import {period,loseControl,descend,surrender,damage} from './response-losses.js'
 import {depart,flyHome,driveHome,idlest,standDown,reviewParked} from './response-withdraw.js'
@@ -31,16 +32,6 @@ const severity={
   truck:70,ambulance:35,landing:90,petrol:90,structure:75,crane:90,tankfarm:90,train:45,aircraft:95,reactor:2600,
   civilian:9,officer:17,trooper:17,firefighter:13,medic:13
 }
-const ratings=[0,1,205,430,745,1130,1650,2600]
-const delays=[15,30,42,45,51,60,90,Infinity]
-// Someone who tears down a lot of the city does not have to wait for the next
-// star. From about three buildings on every interval shrinks, down to these
-// seconds at about six. Three are just enough for the beeps before a star.
-const HASTY=[5,3,3,3,3,3,60,Infinity],RUIN=[450,950]
-// But every star lasts at least so long, or nobody would get to know it. This counts
-// from the moment when it came. The wait above begins anew whenever they find the
-// player again.
-const LASTS=[0,20,25,30,35,40,0,0]
 const labels=['','Patrol dispatched','Police backup','Military support','Tank division','Army deployed','F-16 air strike','Goliath deployed']
 const health={patrol:75,engine:95,helicopter:125,apc:160,tank:240,fighter:110,truck:130,ambulance:85}
 // The star from which on each of them may fire. The police always may.
@@ -60,13 +51,10 @@ function reinforcementOrder(target,streets){
 
 const guns=new Set(['shoot','auto','shotgun']),weapons=new Set([...guns,'throw','well','meteor','cutterPulse','melee'])
 const horizontal=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-const AIR={helicopter:true,fighter:true}
 // A star does not fade while the first ones are on their way, for this long.
 const EXPECTED=75,WELCOME=11
-const coming=u=>u.route?.travel<u.route?.lead||!!u.aboard
-const spare=vec(),sight=vec(),observer=vec()
+const spare=vec(),sight=vec()
 const bank=new Euler(0,0,0,'YXZ'),attitude=quat()
-const vision={fighter:420,helicopter:207,tank:159,apc:129,truck:140,patrol:76}
 // Aircraft hurry to the scene and home again.
 const TRANSIT=36
 // Seconds for which a call waits for a street that the player cannot see.
@@ -90,14 +78,13 @@ function coversFire(u,fire,t){
 // Seconds between the last confirmed sighting and the first fading star, and from
 // each star to the next.
 const SIGHT_COOLDOWN=9
-const SILENT=.35          // share of their sight that counts while the radio is dead
 
 // Each star adds active units. Heat tracks physical damage before the arcade
 // combo multiplier, so one long combo cannot skip every response tier.
 export class Response {
   constructor(arena,player){
     this.arena=arena
-    this.profile=difficultyOf(arena.difficulty)
+    this.profile=difficultyOf(arena.difficulty,arena.tour)
     this.player=player
     this.rng=seeded(173912)
     this.lastKnown=player.eye.clone()
@@ -132,8 +119,12 @@ export class Response {
     this.veiled=false
     this.lostIn=''
     this.since=this.starAt=this.minorDamage=this.faded=0
+    this.called=this.calledAt=0  // the star that a meteor has called, and when
     this.reasons=new StarReasons()
-    arena.score.onIncident=(kind,n)=>this.report((severity[kind]||0)*n,kind,n)
+    // `share` is less for what nobody lived in, see score.js.
+    arena.score.onIncident=(kind,n,share=1)=>this.report((severity[kind]||0)*n*share,kind,n)
+    this.witness=new Witness(this)
+    this.disguise=new Disguise(this)
     this.medics=new Medics(this)
     // A fire that every engine goes to first, {life,p,until}.
     this.urgent=null
@@ -143,13 +134,13 @@ export class Response {
 
   get hidden(){return this.player.vanished}
   // The level that the sandbox holds, or -1 in the ordinary game, see rules.js.
-  get fixed(){return Math.min(this.arena.rules?.stars??-1,ratings.length-1)}
+  get fixed(){return Math.min(this.arena.rules?.stars??-1,GOLIATH)}
+  // The level that stays as it is, by the sandbox or in the last act, or -1.
+  get held(){return this.fixed<0&&lastAct(this.arena)?GOLIATH:this.fixed}
   get targetLevel(){
-    if(this.fixed>=0)return this.fixed
+    if(this.held>=0)return this.held
     let target=this.level
-    // The seventh star is a machine, and there is only one of it.
-    const top=this.arena.boss?.ready?7:6
-    while(target<top && this.points>=ratings[target+1])target++
+    while(target<TOP && this.points>=RATINGS[target+1])target++
     return target
   }
   get pending(){
@@ -166,11 +157,11 @@ export class Response {
     return !!this.level&&!this.hidden&&this.hadObservers&&!this.searching&&this.lostAt===undefined
   }
   get label(){
-    if(!this.level)return this.points>0?'Report pending':''
+    if(!this.level)return this.points>0?this.witness.seen?'Report pending':'Nobody saw you yet':''
     if(this.incoming<Infinity)return 'Missile incoming'
-    if(this.searching)return this.areaReported?'Search expanding':this.lostIn||'Searching'
-    // With fixed stars the seventh stays while the machine lies in the street.
-    const level=this.level===7&&!this.arena.boss?.alive?6:this.level
+    if(this.searching)return this.disguise.on?'In disguise':this.areaReported?'Search expanding':this.lostIn||'Searching'
+    // The seventh may be there before the machine, and with fixed stars after it as well.
+    const level=this.level===GOLIATH&&!this.arena.boss?.alive?TOP:this.level
     return this.lines.cause(level,this.profile.waves[level].counts)||labels[level]
   }
 
@@ -182,7 +173,7 @@ export class Response {
   // while they see him, and without a star. It only begins with the search: in the
   // moments before, behind every corner, nobody has lost him yet.
   get unseen(){
-    if(!this.searching||!this.level||this.hidden||this.fixed>=0)return Infinity
+    if(!this.searching||!this.level||this.hidden||this.held>=0)return Infinity
     return (Math.max(0,this.coolAt-this.arena.time)+(this.level-1)*SIGHT_COOLDOWN)/this.lines.haste(this.player.eye)
   }
 
@@ -211,6 +202,7 @@ export class Response {
         this.alarm=t+11
       }
     }
+    this.disguise.event(kind,p,size,weapons.has(kind))
     if(this.hidden || t-this.disabled<3)return
     if(weapons.has(kind)){
       giveAway(this.arena)
@@ -219,6 +211,7 @@ export class Response {
       // Firing reveals your location and warrants a patrol. Shooting
       // into the sky cannot accumulate a military response.
       this.report(0,guns.has(kind)?'shots':'damage')
+      if(kind==='meteor')callNext(this)
     }else if(kind==='hit'&&!this.searching){
       // Small hits can help a report along, but windows and cosmetic
       // damage alone can never escalate past the first star.
@@ -229,17 +222,7 @@ export class Response {
     }
   }
 
-  schedule(){
-    // Keep the 15 second first report. Multiple serious incidents can
-    // shorten later dispatches, with a lower limit on each interval.
-    const excess=this.level>0&&this.level<7?this.points/ratings[this.level+1]-1:0
-    const rate=1+clamp(excess*.78,0,1.5)
-    const haste=clamp((this.points-RUIN[0])/(RUIN[1]-RUIN[0]),0,1)
-    const wait=delays[this.level]/rate
-    const next=this.since+(haste?wait+(Math.min(wait,HASTY[this.level])-wait)*haste:wait)
-    // Without the fort nobody asks for more as quickly.
-    this.advance=Math.max(next,this.starAt+LASTS[this.level])+(this.level&&this.lines.dead('command')?LONGER:0)
-  }
+  schedule(){this.advance=dueAt(this)}
 
   // `n` of a `kind`, for the words that go with the next star, see star-reasons.js.
   report(amount,kind='',n=1){
@@ -248,7 +231,8 @@ export class Response {
     if(!this.points){
       this.since=t
       this.remember()
-      this.reasons.clear()
+      this.forget()
+      this.witness.ask()
     }
     this.reasons.add(kind,n,amount)
     this.points=Math.min(4500,Math.max(1,this.points+amount))
@@ -262,12 +246,17 @@ export class Response {
     if(this.level<=level)return
     const t=this.arena.time
     this.level=level
-    this.points=ratings[level]
+    this.points=RATINGS[level]
     this.minorDamage=this.warning=0
     this.since=this.starAt=t
-    this.reasons.clear()
+    this.forget()
     this.schedule()
     this.coolAt=t+17
+  }
+  // Why the present star has come, and what has called the next one.
+  forget(){
+    this.reasons.clear()
+    this.called=0
   }
 
   remember(){
@@ -320,62 +309,8 @@ export class Response {
     this.arena.emit('reacquire',this.player.eye.clone(),this.level)
   }
 
-  // Metres from which one of them makes out the player where he is now.
-  rangeOf(kind,unit=null){
-    // Without their radio nobody passes on what he sees from far away, and aircraft that
-    // search need the radar as well. Only the worse of the two counts: with both of them
-    // a helicopter would find nobody from where it circles, not even in its own light.
-    const heard=this.arena.meridian?.silent>0?SILENT:1,led=this.searching&&AIR[kind]?this.command.keen:1
-    return Math.min(heard,led)*sightRange(this.arena,this.player.eye,vision[kind],unit)
-  }
-  sighted(){
-    const {arena,player}=this
-    this.veiled=false
-    const visible=(p,height,kind,unit)=>{
-      observer.copy(p)
-      observer.y+=height
-      const d=sight.subVectors(player.eye,observer).length()
-      // Firefighters and medics have no range at all.
-      if(!(d<=this.rangeOf(kind,unit))){
-        if(d<=vision[kind])this.veiled=true
-        return false
-      }
-      return d<.1||!cover(arena,observer,sight.multiplyScalar(1/d),d-.06,unit)
-    }
-    if(arena.boss?.alive){
-      this.hadObservers=true
-      if(arena.boss.watching)return true
-    }
-    for(const u of this.units){
-      if(u.hp<=0||!vision[u.kind]||u.failing||u.leaving||u.dislodged&&!u.stopped||!u.p)continue
-      // Dismounted officers have individual sight lines below.
-      if(u.kind==='patrol'&&u.crew?.length===2)continue
-      // Jets are far away most of the time and do not count as a witness there,
-      // and neither does anybody who is still on the way into the city.
-      if((u.kind==='fighter'||coming(u))&&u.p.distanceTo(player.eye)>vision[u.kind])continue
-      this.hadObservers=true
-      if(visible(u.p,u.kind==='helicopter'?-.65:(u.s?.y??2)*.5+.32,u.kind,u))return true
-    }
-    // A dismounted officer can see around a corner while the car cannot.
-    for(const a of arena.crowd?.armed||[]){
-      if(a.soldier){
-        // Soldiers look round all the time, see soldiers.js. Ask them.
-        this.hadObservers=true
-        if(a.soldier.sees&&!a.dead)return true
-        const d=a.p.distanceTo(player.eye)
-        if(d<vision.truck&&d>this.rangeOf('truck'))this.veiled=true
-        continue
-      }
-      if(a.dead||!(a.unit?.hp>0)||!this.units.includes(a.unit))continue
-      this.hadObservers=true
-      // Follow the same kneel and recovery as the model. A conscious
-      // officer may still report a sighting, but cannot see over cover.
-      if(a.injury&&a.face&&a.style?.size&&Number.isFinite(a.speed)&&Number.isFinite(a.phase)){
-        if(visible(pedestrianHead(a,spare),0,a.role,null))return true
-      }else if(visible(a.p,1.56*(a.style?.size||1),a.role,null))return true
-    }
-    return false
-  }
+  rangeOf(kind,unit=null){return rangeOf(this,kind,unit)}
+  sighted(){return sighted(this)}
 
   search(t){
     if(t<this.observe)return
@@ -415,20 +350,20 @@ export class Response {
     }
   }
 
-  // Without a report and without a countdown.
-  fix(level){
+  // Without a report and without a countdown. `cause` names it, see star-reasons.js.
+  fix(level,cause='reactor'){
     const rises=level>this.level
     this.level=level
-    this.points=ratings[level]
+    this.points=RATINGS[level]
     this.warning=0
     this.since=this.starAt=this.arena.time
     this.coolAt=this.since+17
+    this.forget()
     this.schedule()
     this.remember()
-    // Nothing has caused stars that are held. In the ordinary game only a reactor brings
-    // them all at once, and by then most players are far away and out of sight.
-    if(this.fixed>=0||!rises)this.reasons.clear()
-    else this.reasons.explain(this.since,'reactor')
+    // Nothing has caused stars that the sandbox holds. In the ordinary game a reactor or the
+    // last act brings them all at once, and by then most players are out of sight.
+    if(this.fixed<0&&rises)this.reasons.explain(this.since,cause)
     if(rises)this.arena.emit('alert',this.player.eye.clone(),level)
     if(level)return
     this.hadObservers=this.searching=false
@@ -439,13 +374,15 @@ export class Response {
     this.faded=t
     if(this.wasHidden!==!!this.hidden)this.phase(!!this.hidden)
     if(this.hidden)return
-    // In a block without current the end of the search comes closer by more than the clock.
+    // In a dark block and in a fallen district the end of the search comes closer by more
+    // than the clock.
     if(this.searching)this.coolAt-=passed*(this.lines.haste(this.player.eye)-1)
-    const {fixed}=this
-    if(fixed>=0&&fixed!==this.level&&t-this.disabled>=3)this.fix(fixed)
+    const {held}=this
+    if(held>=0&&held!==this.level&&t-this.disabled>=3)this.fix(held,'act')
     if(this.level)this.search(t)
+    else if(this.points)this.witness.step()
     // It neither rises nor fades.
-    if(fixed>=0)return
+    if(held>=0)return
     if(this.pending){
       // A reported collapse stays in the queue even if the player stops
       // firing while responders are on their way. Handle one tier at a time.
@@ -462,17 +399,17 @@ export class Response {
       this.warning=0
       this.level++
       this.since=this.starAt=t
-      this.reasons.explain(t)
+      this.reasons.explain(t,this.called===this.level?'meteor':'')
       this.schedule()
       this.coolAt=t+17
       this.arena.emit('alert',this.player.eye.clone(),this.level)
     }else if(t>=this.coolAt && this.level){
       this.warning=0
       this.level--
-      this.points=ratings[this.level]
+      this.points=RATINGS[this.level]
       this.minorDamage=0
       this.since=this.starAt=t
-      this.reasons.clear()
+      this.forget()
       this.schedule()
       this.coolAt=t+SIGHT_COOLDOWN
       if(!this.level){
@@ -489,7 +426,7 @@ export class Response {
     if(kind==='patrol'&&eye.y-origin.y>=12)return false
     // Nobody fires at what he cannot make out himself, whatever the radio says.
     const d=eye.distanceTo(origin),reach=FIRES_FROM[kind]??0
-    return this.level>=(ENLISTED[kind]??1)&&d<reach&&d<sightRange(this.arena,eye,Math.max(reach,vision[kind]??0),unit)
+    return this.level>=(ENLISTED[kind]??1)&&d<reach&&d<sightRange(this.arena,eye,Math.max(reach,VISION[kind]??0),unit)
   }
 
 
@@ -502,7 +439,7 @@ export class Response {
   // Keep the first arrivals when the player lowers difficulty. Jets can peel
   // off immediately. Drivers wait until their wheels are clear of the ramp.
   updateDifficulty(){
-    const profile=difficultyOf(this.arena.difficulty),previous=this.profile
+    const profile=difficultyOf(this.arena.difficulty,this.arena.tour),previous=this.profile
     if(profile===previous)return profile
     this.profile=profile
     if(profile.patrol>previous.patrol)return profile
@@ -545,7 +482,7 @@ export class Response {
         (x,z)=>Math.max(target.y+17+u.band,this.clearance(x,z)+3),u.p)
       u.inbound=true
       u.q.copy(rot(0,Math.atan2(u.p.x-target.x,u.p.z-target.z)))
-    }else if(arrive(this.arena,u,target,this.convoy?.calling?this.convoy.sequence:n,fire,this.canWait(kind))===false){
+    }else if(this.drive(u,target,n,fire)===false){
       // No way through. The next attempt can use the same vehicle.
       this.spare[kind]=u
       return null
@@ -555,6 +492,12 @@ export class Response {
     this.arena.physics.attach(u,true)
     this.units.push(u)
     return u
+  }
+
+  drive(u,target,n,fire){
+    const go=()=>arrive(this.arena,u,target,this.convoy?.calling?this.convoy.sequence:n,fire,this.canWait(u.kind))
+    const sent=go()
+    return sent===false&&this.lines.dare(u)?go():sent
   }
 
   // Whether an engine was called in this step. Every call searches the streets

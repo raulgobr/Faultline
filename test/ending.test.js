@@ -74,9 +74,9 @@ test('his fall doubles the haul, and the page opens once he has burnt out',()=>{
   run(9)
   assert.equal(score.ended,false)
   boss.state='wreck'
-  run(2)
+  run(.5)
   assert.equal(score.ended,false)
-  run(2)
+  run(1.5)
   assert.equal(score.ended,true)
 })
 

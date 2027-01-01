@@ -57,9 +57,9 @@ test('the bar is there only while the charge runs or refills, and the seconds on
   assert.ok(!shown())
 })
 
-test('nobody sees a bar who does not pay: unseen, without stars, in a time attack, in a city without a charge',t=>{
+test('nobody sees a bar who does not pay: unseen, without stars, in a city without a charge',t=>{
   const page=openPage(t),shown=()=>!page.getElementById('cloak').hidden,draw=makeCloak()
-  for(const change of [{watched:false},{level:0},{mode:'rush'}]){
+  for(const change of [{watched:false},{level:0}]){
     const {cloak,hide,wait}=hunt(change)
     hide()
     wait(5)
@@ -98,11 +98,9 @@ test('the display of the game draws it, and the word above it stays alone',t=>{
 
 test('the words on the map: free, paid, and not yet',()=>{
   assert.deepEqual(jumpWords(undefined),['Reappear','You are invisible while the map is open.',''])
-  for(const change of [{level:0},{mode:'rush'}]){
-    const {cloak,hide}=hunt(change)
-    hide()
-    assert.deepEqual(jumpWords(cloak),jumpWords(undefined))
-  }
+  const calm=hunt({level:0})
+  calm.hide()
+  assert.deepEqual(jumpWords(calm.cloak),jumpWords(undefined))
   const unseen=hunt({watched:false})
   unseen.hide()
   assert.deepEqual(jumpWords(unseen.cloak),['Reappear · free','Nobody sees you, and you stay invisible. The jump is free.','good'])

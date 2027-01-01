@@ -1,7 +1,7 @@
 // Vanishing in front of the hunters costs a charge. Whoever has them on his heels can hide
 // with V for a few seconds, or spend all of it on a jump, on the map or with R to the plaza.
 // Out of their sight all of that is free, so it pays to get behind a building first. Without
-// stars, and in time attack, there is no charge at all.
+// stars there is no charge at all.
 export const HOLDS=8      // seconds that a full charge hides somebody
 export const FILLS=40     // seconds from empty to full
 const LEAST=1             // seconds that have to be left for V
@@ -25,7 +25,7 @@ export class Cloak{
     this.empty=null         // to be called when nothing is left
   }
   // Stars that the sandbox holds count like any others.
-  get hunted(){return this.arena.score.mode!=='rush'&&!!this.arena.response?.level}
+  get hunted(){return !!this.arena.response?.level}
   // Whether vanishing costs something now. Nobody watches an invisible player, so for him it
   // matters how he has vanished.
   get seen(){

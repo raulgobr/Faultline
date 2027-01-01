@@ -6,8 +6,8 @@ const DT=1/60
 // A run with nothing but the hunt and the charge. `eyes` tells whether somebody has a clear
 // line of sight. `watched` is what the pursuit makes of it: nobody has an invisible player in
 // sight, nor one who has just come back.
-function run({mode='free',level=3,watched=true}={}){
-  const arena={time:10,score:{mode},response:{level,eyes:watched,blindUntil:-1,
+function run({level=3,watched=true}={}){
+  const arena={time:10,response:{level,eyes:watched,blindUntil:-1,
     sighted(){return this.eyes},
     get watched(){return !!this.level&&this.eyes&&!player.vanished&&arena.time>=this.blindUntil}}}
   const player={vanished:false},cloak=arena.cloak=new Cloak(arena,player),told=[]
@@ -249,16 +249,4 @@ test('stars that are taken away while he is invisible take the limit away',()=>{
   wait(30)
   assert.ok(player.vanished&&!cloak.counting&&cloak.jumpIn===0)
   assert.equal(cloak.left,8)
-})
-
-test('time attack has no charge',()=>{
-  const {cloak,player,hide,show,openMap,jump,wait}=run({mode:'rush'})
-  hide()
-  wait(30)
-  assert.ok(player.vanished&&!cloak.counting)
-  show()
-  openMap()
-  assert.equal(cloak.jumpIn,0)
-  jump()
-  assert.deepEqual([cloak.left,cloak.readyIn],[8,0])
 })

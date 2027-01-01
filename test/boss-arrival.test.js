@@ -19,17 +19,6 @@ test('the machine costs nothing and is nowhere until it is called',t=>{
   assert.equal(boss.model,null)
 })
 
-test('the seventh star waits for a machine that is ready',t=>{
-  const {arena,response,boss}=bossRun(t,{level:0})
-  response.level=6
-  response.points=4500
-  assert.equal(response.targetLevel,7)
-  boss.readyAt=arena.time+100
-  assert.equal(response.targetLevel,6)
-  arena.boss=null
-  assert.equal(response.targetLevel,6)
-})
-
 test('seven stars call it in the sandbox only, a run waits for its last act',t=>{
   const run=bossRun(t),{boss,arena}=run
   run.step(1)

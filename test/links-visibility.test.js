@@ -91,11 +91,13 @@ test('the night ends in the beam of a helicopter, and for this helicopter only',
   const range=unit=>sightRange(arena,player.eye,207,unit)
   r.searching=true
   stepSearchlight(u,r,arena,dt)
-  near(range(u),207*.36,'it looks elsewhere')
+  near(range(u),25,'it looks elsewhere, and the street is dark')
   r.searching=false
   for(let i=0;i<240;i++){arena.time+=dt;stepSearchlight(u,r,arena,dt)}
   assert.equal(range(u),207)
-  near(range({...u}),207*.36,'another one')
+  near(range({...u}),25,'another one')
+  // With a lamp of his own, or from a tank, it is as dark as for everybody.
+  near(range({...u,kind:'tank'}),207*.36)
 })
 test('a tank loses the player when the light goes out, the radio says why, and one shot brings it back',()=>{
   const {arena,player,r,advance,events}=scene(),u=tank(28,-25)

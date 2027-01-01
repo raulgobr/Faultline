@@ -50,10 +50,10 @@ test('with most of Cinder Point gone the stations run dry two minutes later, and
   a.refinery.gone++
   wait(DRY-5)
   assert.ok(lines.dead('fuel')&&!station.dry)
-  assert.deepEqual(news(),['Cinder Point burns'])
+  assert.deepEqual(news(),[])
   wait(10)
   assert.ok(a.petrol.every(s=>s.dry))
-  assert.deepEqual(news(),['Cinder Point burns','Petrol stations are dry'])
+  assert.deepEqual(news(),['Petrol stations are dry'])
   a.activate(pump)
   a.blast(station.tank.clone().setY(1),14)
   run(12)

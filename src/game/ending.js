@@ -17,7 +17,7 @@ import {SHARE} from './pay.js'
 const SILENCE=4          // seconds between the ninth district and Goliath
 const AGAIN=1            // seconds until he is called again, if he found no way to the player
 const WAIT=26            // seconds that one end waits for the other, a countdown and a little more
-const REST=3             // seconds of quiet after the last explosion, before the page opens
+const REST=1             // second of quiet after the last explosion. The page waits three more, see main.js
 const WAVE=8             // and seconds after the blast, while its wave runs over the city
 const LONGEST=16         // seconds of his fall that are shown at most
 const ARMY=['helicopter','fighter','tank','apc','truck','landing']
