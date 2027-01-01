@@ -4,7 +4,7 @@ Claude Code has the project, on `main` in `~/Desktop/Destroyer`. Only one of Cla
 
 **Alpha 0.17.0** has steps 3, 4 and 5 of the plan **Lifelines**. All five steps are built. The owner ordered the last three together on 1 January 2027, 18:05, and lifted both stops. Open **Desktop → Destroyer → Faultline.html** and choose **Play**. Reloading resets the city. Progress is stored as `faultline.prefs.v1`.
 
-**Not on GitHub yet.** The last [release](https://github.com/raulgobr/Faultline/releases/tag/v0.16.0) is 0.16.0. README.md already links to a release of 0.17.0, so push, tag and release belong together and need a fresh yes.
+**On GitHub** since 1 January 2027: `main`, the tag and the [release of 0.17.0](https://github.com/raulgobr/Faultline/releases/tag/v0.17.0). That yes is used up. The next push needs a fresh one.
 
 What is new: 18 districts fall by their lines, repair vans, gifts that last, Goliath after the ninth district, a result page and a next city, seven tools, 24 inputs, one window on **Tab**, seven upgrades, operations on the spot, a free sandbox. Time attack, the list of missions and the grapple are gone.
 
